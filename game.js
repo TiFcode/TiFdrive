@@ -1,3 +1,4 @@
+import {findBay} from './parking.mjs'
 import {gardens,pathRibbon,distantCars} from './boulevard.js'
 import {crowdRenderer,bikeModel} from './street.js'
 import {prioritize,protect} from './pilot.mjs'
@@ -36,6 +37,11 @@ for(let i=-B;i<=B;i+=L){
  box(i+6.5*a,.01,j+80,.14,.02,138,0xffefdc);box(j+80,.01,i+6.5*a,138,.02,.14,0xffefdc)
  }
  }
+}
+// Separate the parking strips visually from the driving lanes.
+for(let i=-320;i<=320;i+=160)for(let j=-320;j<320;j+=160)for(const side of [-1,1]){
+ box(i+8.32*side,.004,j+80,3.47,.012,126,0x899093)
+ box(j+80,.004,i+8.32*side,126,.012,3.47,0x899093)
 }
 const updateSignals=world(S,box,rnd)
 for(let a of [-1,1]){box(a*331,1,0,1,2,665,0x6a8a54);box(0,1,a*331,665,2,1,0x6a8a54)}
@@ -115,7 +121,7 @@ let fleet=[],cop,walk=null,choice=0,options=[],stride=0,chill=false,reverse=fals
 const beacon=new T.Mesh(new T.ConeGeometry(.45,1,6),new T.MeshBasicMaterial({color:0x55ffcc}));S.add(beacon);beacon.rotation.z=pi
 function makeFleet(model){
  let palette=[0xfafafa,0xb81c27,0x2459a4,0x292f38,0xc0c9d1,0x00746b,0xf6f5ea,0x414653,0xd18d32]
- const far=distantCars(model,palette)
+ const bays=[];const far=distantCars(model,palette)
  const movingBike=bikeModel(true),parkedBike=bikeModel(false)
  for(let i=0;i<680;i++){
  let g=i?new T.Group:player;S.add(g);let shell=model.clone()
@@ -132,7 +138,11 @@ function makeFleet(model){
  const n=i-120,vary=n%2,road=Math.floor(n/2)%5,block=Math.floor(n/20)%4,slot=Math.floor(n/80)
  g.axis=vary?'x':'z';g.dir=Math.floor(n/10)%2?1:-1
  g.position[g.axis]=-320+block*160+[23,36,51,76,88,111,135][slot]+(rnd()-.5)*5
- g.position[vary?'z':'x']=(road-2)*160+g.dir*(vary?8:-8)
+ const target=g.position[g.axis],line=(road-2)*160
+ let bay=findBay(g.axis,line,g.dir,target,bays,120)
+ if(!bay){g.dir*=-1;bay=findBay(g.axis,line,g.dir,target,bays,640)}
+ if(!bay){S.remove(g);continue}
+ bays.push(bay);g.position.set(bay.x,0,bay.z)
  g.rotation.y=vary?-Math.PI/2*g.dir:g.dir>0?Math.PI:0;g.park=true;g.v=0
  }else if(i){
  const n=i-1,along=n%2,lane=Math.floor(n/4)%5
@@ -177,16 +187,15 @@ function change(){
  if(!walk){
  // Pull over on the nearest clear curb, outside the intersection.
  const horiz=Math.abs(sin(yaw))>.7,axis=horiz?'x':'z',side=horiz?'z':'x'
- player.axis=axis;player.dir=Math.sign(horiz?sin(yaw):-cos(yaw));player.curb=true
- player.position.set(x,0,z)
- const pos=player.position,origin=pos[axis]
- pos[side]=round(pos[side]/160)*160+player.dir*(horiz?7.9:-7.9)
- for(let n=0;n<110;n++){
-  let t=origin+(n%2?1:-1)*Math.ceil(n/2)*6
-  if(abs(t)>301||gap(t)<19||fleet.some(g=>g!==player&&g.park&&abs(g.position[side]-pos[side])<2&&abs(g.position[axis]-t)<6))continue
-  pos[axis]=t;break
- }
- player.rotation.set(0,horiz?-pi/2*player.dir:player.dir>0?pi:0,0);player.v=0;player.park=true;if(player===cop)cop.retired=true;v=0;walk=footpath(x,z)
+ const dir=Math.sign(horiz?sin(yaw):-cos(yaw)),line=round((horiz?z:x)/160)*160
+ const occupied=fleet.filter(g=>g!==player&&g.curb).map(g=>{
+ const [u,w]=warp(g.position.x,g.position.z);return {u,w}
+ })
+ const pos=findBay(axis,line,dir,horiz?x:z,occupied,640)||findBay(axis,line,-dir,horiz?x:z,occupied,640)
+ if(!pos){tell('Nu există loc liber pe această stradă');return}
+ player.axis=axis;player.dir=Math.sign(((horiz?pos.z:pos.x)-line)*(horiz?1:-1));player.curb=true
+ player.position.set(pos.x,0,pos.z)
+ player.rotation.set(0,horiz?-pi/2*player.dir:player.dir>0?pi:0,0);player.v=0;player.park=true;if(player===cop)cop.retired=true;v=0;walk=footpath(pos.x,pos.z)
  ;[x,z,yaw]=sidewalk(walk);me.visible=true;stride=0;lastStep=-.46;choice=0
  options=fleet.filter(g=>!g.bike).sort((a,b)=>a.position.distanceToSquared(me.position.set(x,0,z))-b.position.distanceToSquared(me.position))
  options.splice(options.indexOf(player),1);options.unshift(player)
