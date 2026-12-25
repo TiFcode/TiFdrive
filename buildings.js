@@ -1,4 +1,6 @@
-import models from './delft.json'
+import models from './city-models.json'
+const lookup=new Map(models.map(g=>[g.country+g.slot,g]))
+export const cityName=code=>lookup.get(code+0).city
 import * as T from 'three'
 import {warp} from './pilot.mjs'
 const walls=[require('./surfaces/Facade018A_1K-JPG_Color.jpg'),require('./surfaces/Facade020A_1K-JPG_Color.jpg'),require('./surfaces/Facade021A_1K-JPG_Color.jpg'),require('./surfaces/Facade021B_1K-JPG_Color.jpg'),require('./surfaces/Facade022A_1K-JPG_Color.jpg'),require('./surfaces/Facade022B_1K-JPG_Color.jpg'),require('./surfaces/Facade023A_1K-JPG_Color.jpg'),require('./surfaces/Facade023B_1K-JPG_Color.jpg'),require('./surfaces/Facade024A_1K-JPG_Color.jpg'),require('./surfaces/Facade024B_1K-JPG_Color.jpg'),require('./surfaces/Facade025A_1K-JPG_Color.jpg'),require('./surfaces/Facade025B_1K-JPG_Color.jpg')]
@@ -13,8 +15,8 @@ function texture(url,color=true){
 }
 const masonry=walls.map((url,i)=>new T.MeshStandardMaterial({map:texture(url),normalMap:texture(normals[i],false),roughness:.48,metalness:.16,side:T.DoubleSide,vertexColors:true}))
 const tiles=roofs.map(url=>new T.MeshStandardMaterial({map:texture(url),roughness:.85,side:T.DoubleSide,vertexColors:true}))
-export function building(S,id,x,z,wall,trim){
- const {v,f}=models[id], points=v.map(([a,b,c])=>new T.Vector3(a,c,-b))
+export function building(S,id,x,z,wall,trim,code,slot){
+ const {v,f}=lookup.get(code+slot), points=v.map(([a,b,c])=>new T.Vector3(a,c,-b))
  const bounds=new T.Box3().setFromPoints(points),center=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3())
  center.y=bounds.min.y
  const scale=Math.min(26/Math.max(size.x,size.z),43/size.y)
@@ -25,7 +27,7 @@ export function building(S,id,x,z,wall,trim){
  p.x=u-a;p.z=w-b
  }
  const pos=[],col=[],uv=[],order=[[],[]]
- const style=id%walls.length,repeat=[26,27,42,42,31,31,33,33,47,47,38,38][style]
+ const style=(id*7+slot*3)%walls.length,repeat=[26,27,42,42,31,31,33,33,47,47,38,38][style]
  const height=size.y*scale,period=height/Math.max(1,Math.round(height/repeat))
 
  for(const face of f){
@@ -51,5 +53,5 @@ export function building(S,id,x,z,wall,trim){
  geo.setIndex(order.flat());geo.addGroup(0,order[0].length,0);geo.addGroup(order[0].length,order[1].length,1)
  const mat=[masonry[style],tiles[Math.floor(id/4)%tiles.length]]
  const mesh=new T.Mesh(geo,mat)
- mesh.position.set(a,.2,b);S.add(mesh)
+ mesh.userData.site=code+slot;mesh.position.set(a,.23,b);S.add(mesh)
 }

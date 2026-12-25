@@ -1,0 +1,2066 @@
+{
+ "ro": {
+  "city": "București",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/9379/5930.pbf",
+  "sites": [
+   {
+    "lat": 44.432026,
+    "lon": 26.096464,
+    "parts": 64
+   },
+   {
+    "lat": 44.428249,
+    "lon": 26.100259,
+    "parts": 20
+   },
+   {
+    "lat": 44.432526,
+    "lon": 26.099415,
+    "parts": 17
+   },
+   {
+    "lat": 44.423535,
+    "lon": 26.094957,
+    "parts": 13
+   },
+   {
+    "lat": 44.43215,
+    "lon": 26.101413,
+    "parts": 19
+   },
+   {
+    "lat": 44.424561,
+    "lon": 26.097931,
+    "parts": 12
+   },
+   {
+    "lat": 44.427499,
+    "lon": 26.087598,
+    "parts": 1
+   },
+   {
+    "lat": 44.422442,
+    "lon": 26.086916,
+    "parts": 1
+   }
+  ]
+ },
+ "at": {
+  "city": "Viena",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/8937/5681.pbf",
+  "sites": [
+   {
+    "lat": 48.208481,
+    "lon": 16.373166,
+    "parts": 47
+   },
+   {
+    "lat": 48.198287,
+    "lon": 16.371871,
+    "parts": 14
+   },
+   {
+    "lat": 48.196675,
+    "lon": 16.379766,
+    "parts": 13
+   },
+   {
+    "lat": 48.209651,
+    "lon": 16.390907,
+    "parts": 6
+   },
+   {
+    "lat": 48.208748,
+    "lon": 16.379199,
+    "parts": 11
+   },
+   {
+    "lat": 48.209445,
+    "lon": 16.369989,
+    "parts": 4
+   },
+   {
+    "lat": 48.208856,
+    "lon": 16.374286,
+    "parts": 1
+   }
+  ]
+ },
+ "ch": {
+  "city": "Berna",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/8530/5766.pbf",
+  "sites": [
+   {
+    "lat": 46.946504,
+    "lon": 7.444239,
+    "parts": 1
+   },
+   {
+    "lat": 46.945142,
+    "lon": 7.439312,
+    "parts": 9
+   },
+   {
+    "lat": 46.946937,
+    "lon": 7.435983,
+    "parts": 6
+   },
+   {
+    "lat": 46.948545,
+    "lon": 7.4391,
+    "parts": 5
+   },
+   {
+    "lat": 46.948024,
+    "lon": 7.440734,
+    "parts": 4
+   },
+   {
+    "lat": 46.946622,
+    "lon": 7.436948,
+    "parts": 4
+   },
+   {
+    "lat": 46.948142,
+    "lon": 7.443961,
+    "parts": 2
+   }
+  ]
+ },
+ "de": {
+  "city": "Berlin",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/8800/5373.pbf",
+  "sites": [
+   {
+    "lat": 52.518596,
+    "lon": 13.376099,
+    "parts": 10
+   },
+   {
+    "lat": 52.509989,
+    "lon": 13.369701,
+    "parts": 48
+   },
+   {
+    "lat": 52.52013,
+    "lon": 13.37477,
+    "parts": 11
+   },
+   {
+    "lat": 52.514231,
+    "lon": 13.380203,
+    "parts": 14
+   }
+  ]
+ },
+ "dk": {
+  "city": "Copenhaga",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/8764/5128.pbf",
+  "sites": [
+   {
+    "lat": 55.675717,
+    "lon": 12.579053,
+    "parts": 34
+   },
+   {
+    "lat": 55.675291,
+    "lon": 12.570271,
+    "parts": 32
+   },
+   {
+    "lat": 55.676295,
+    "lon": 12.570236,
+    "parts": 16
+   },
+   {
+    "lat": 55.677054,
+    "lon": 12.579378,
+    "parts": 7
+   },
+   {
+    "lat": 55.667122,
+    "lon": 12.586221,
+    "parts": 4
+   },
+   {
+    "lat": 55.676608,
+    "lon": 12.58357,
+    "parts": 4
+   }
+  ]
+ },
+ "se": {
+  "city": "Stockholm",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/9014/4818.pbf",
+  "sites": [
+   {
+    "lat": 59.327598,
+    "lon": 18.068029,
+    "parts": 28
+   },
+   {
+    "lat": 59.324668,
+    "lon": 18.064594,
+    "parts": 14
+   },
+   {
+    "lat": 59.329754,
+    "lon": 18.070505,
+    "parts": 17
+   },
+   {
+    "lat": 59.330437,
+    "lon": 18.07046,
+    "parts": 13
+   },
+   {
+    "lat": 59.32848,
+    "lon": 18.078183,
+    "parts": 10
+   },
+   {
+    "lat": 59.325095,
+    "lon": 18.062941,
+    "parts": 10
+   },
+   {
+    "lat": 59.32577,
+    "lon": 18.070396,
+    "parts": 6
+   }
+  ]
+ },
+ "no": {
+  "city": "Oslo",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/8681/4766.pbf",
+  "sites": [
+   {
+    "lat": 59.907553,
+    "lon": 10.746734,
+    "parts": 17
+   },
+   {
+    "lat": 59.910486,
+    "lon": 10.745522,
+    "parts": 11
+   },
+   {
+    "lat": 59.909527,
+    "lon": 10.753306,
+    "parts": 11
+   },
+   {
+    "lat": 59.907861,
+    "lon": 10.760909,
+    "parts": 14
+   }
+  ]
+ },
+ "fi": {
+  "city": "Helsinki",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/9327/4742.pbf",
+  "sites": [
+   {
+    "lat": 60.170379,
+    "lon": 24.952182,
+    "parts": 35
+   },
+   {
+    "lat": 60.168505,
+    "lon": 24.959934,
+    "parts": 26
+   },
+   {
+    "lat": 60.172577,
+    "lon": 24.939849,
+    "parts": 25
+   },
+   {
+    "lat": 60.169459,
+    "lon": 24.950097,
+    "parts": 4
+   }
+  ]
+ },
+ "nl": {
+  "city": "Amsterdam",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/8414/5384.pbf",
+  "sites": [
+   {
+    "lat": 52.373148,
+    "lon": 4.891335,
+    "parts": 18
+   },
+   {
+    "lat": 52.374365,
+    "lon": 4.898064,
+    "parts": 38
+   },
+   {
+    "lat": 52.373946,
+    "lon": 4.891777,
+    "parts": 17
+   },
+   {
+    "lat": 52.373594,
+    "lon": 4.894359,
+    "parts": 22
+   },
+   {
+    "lat": 52.372782,
+    "lon": 4.889974,
+    "parts": 15
+   },
+   {
+    "lat": 52.367761,
+    "lon": 4.888069,
+    "parts": 10
+   }
+  ]
+ },
+ "be": {
+  "city": "Bruxelles",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/8390/5496.pbf",
+  "sites": [
+   {
+    "lat": 50.846526,
+    "lon": 4.351937,
+    "parts": 5
+   },
+   {
+    "lat": 50.845921,
+    "lon": 4.355734,
+    "parts": 4
+   },
+   {
+    "lat": 50.841135,
+    "lon": 4.352606,
+    "parts": 5
+   },
+   {
+    "lat": 50.846903,
+    "lon": 4.357425,
+    "parts": 4
+   },
+   {
+    "lat": 50.846181,
+    "lon": 4.357288,
+    "parts": 1
+   },
+   {
+    "lat": 50.837346,
+    "lon": 4.357181,
+    "parts": 1
+   },
+   {
+    "lat": 50.847472,
+    "lon": 4.35256,
+    "parts": 1
+   }
+  ]
+ },
+ "gb": {
+  "city": "Londra",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/8186/5448.pbf",
+  "sites": [
+   {
+    "lat": 51.499404,
+    "lon": -0.12741,
+    "parts": 77
+   },
+   {
+    "lat": 51.507798,
+    "lon": -0.124152,
+    "parts": 66
+   },
+   {
+    "lat": 51.501325,
+    "lon": -0.124861,
+    "parts": 44
+   },
+   {
+    "lat": 51.504048,
+    "lon": -0.124856,
+    "parts": 27
+   }
+  ]
+ },
+ "ie": {
+  "city": "Dublin",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/7906/5311.pbf",
+  "sites": [
+   {
+    "lat": 53.343142,
+    "lon": -6.277513,
+    "parts": 16
+   },
+   {
+    "lat": 53.33955,
+    "lon": -6.27153,
+    "parts": 8
+   },
+   {
+    "lat": 53.343461,
+    "lon": -6.267717,
+    "parts": 12
+   },
+   {
+    "lat": 53.343771,
+    "lon": -6.273541,
+    "parts": 15
+   }
+  ]
+ },
+ "fr": {
+  "city": "Paris",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/8298/5636.pbf",
+  "sites": [
+   {
+    "lat": 48.850995,
+    "lon": 2.334847,
+    "parts": 63
+   },
+   {
+    "lat": 48.853964,
+    "lon": 2.334497,
+    "parts": 23
+   },
+   {
+    "lat": 48.852088,
+    "lon": 2.345724,
+    "parts": 41
+   },
+   {
+    "lat": 48.852973,
+    "lon": 2.34991,
+    "parts": 18
+   },
+   {
+    "lat": 48.855802,
+    "lon": 2.344478,
+    "parts": 72
+   },
+   {
+    "lat": 48.854368,
+    "lon": 2.346751,
+    "parts": 14
+   }
+  ]
+ },
+ "es": {
+  "city": "Madrid",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/8022/6177.pbf",
+  "sites": [
+   {
+    "lat": 40.415753,
+    "lon": -3.714469,
+    "parts": 34
+   },
+   {
+    "lat": 40.417968,
+    "lon": -3.714237,
+    "parts": 1
+   },
+   {
+    "lat": 40.418908,
+    "lon": -3.713776,
+    "parts": 1
+   },
+   {
+    "lat": 40.425252,
+    "lon": -3.730674,
+    "parts": 9
+   },
+   {
+    "lat": 40.425429,
+    "lon": -3.730941,
+    "parts": 9
+   },
+   {
+    "lat": 40.425965,
+    "lon": -3.73177,
+    "parts": 6
+   },
+   {
+    "lat": 40.418151,
+    "lon": -3.714174,
+    "parts": 1
+   },
+   {
+    "lat": 40.428129,
+    "lon": -3.716233,
+    "parts": 12
+   },
+   {
+    "lat": 40.418506,
+    "lon": -3.714783,
+    "parts": 1
+   }
+  ]
+ },
+ "pt": {
+  "city": "Lisabona",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/7776/6278.pbf",
+  "sites": [
+   {
+    "lat": 38.714682,
+    "lon": -9.127484,
+    "parts": 15
+   },
+   {
+    "lat": 38.707811,
+    "lon": -9.135145,
+    "parts": 1
+   },
+   {
+    "lat": 38.708441,
+    "lon": -9.136815,
+    "parts": 1
+   },
+   {
+    "lat": 38.714977,
+    "lon": -9.124684,
+    "parts": 1
+   }
+  ]
+ },
+ "it": {
+  "city": "Roma",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/8760/6088.pbf",
+  "sites": [
+   {
+    "lat": 41.897593,
+    "lon": 12.498457,
+    "parts": 32
+   },
+   {
+    "lat": 41.89464,
+    "lon": 12.483077,
+    "parts": 47
+   },
+   {
+    "lat": 41.890183,
+    "lon": 12.492279,
+    "parts": 1
+   },
+   {
+    "lat": 41.890649,
+    "lon": 12.492554,
+    "parts": 1
+   },
+   {
+    "lat": 41.889955,
+    "lon": 12.492226,
+    "parts": 1
+   },
+   {
+    "lat": 41.900327,
+    "lon": 12.487129,
+    "parts": 15
+   },
+   {
+    "lat": 41.890142,
+    "lon": 12.492683,
+    "parts": 1
+   }
+  ]
+ },
+ "gr": {
+  "city": "Atena",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/9271/6321.pbf",
+  "sites": [
+   {
+    "lat": 37.965131,
+    "lon": 23.729963,
+    "parts": 21
+   },
+   {
+    "lat": 37.972957,
+    "lon": 23.726091,
+    "parts": 1
+   },
+   {
+    "lat": 37.968774,
+    "lon": 23.726082,
+    "parts": 1
+   },
+   {
+    "lat": 37.969048,
+    "lon": 23.726494,
+    "parts": 1
+   },
+   {
+    "lat": 37.96946,
+    "lon": 23.727279,
+    "parts": 1
+   },
+   {
+    "lat": 37.969503,
+    "lon": 23.725925,
+    "parts": 1
+   }
+  ]
+ },
+ "tr": {
+  "city": "Istanbul",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/9510/6142.pbf",
+  "sites": [
+   {
+    "lat": 41.008537,
+    "lon": 28.979973,
+    "parts": 34
+   },
+   {
+    "lat": 41.005351,
+    "lon": 28.976732,
+    "parts": 72
+   },
+   {
+    "lat": 41.009827,
+    "lon": 28.980977,
+    "parts": 5
+   },
+   {
+    "lat": 41.007921,
+    "lon": 28.979711,
+    "parts": 1
+   }
+  ]
+ },
+ "ma": {
+  "city": "Casablanca",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/7845/6567.pbf",
+  "sites": [
+   {
+    "lat": 33.583685,
+    "lon": -7.623949,
+    "parts": 1
+   },
+   {
+    "lat": 33.584455,
+    "lon": -7.610267,
+    "parts": 1
+   },
+   {
+    "lat": 33.593345,
+    "lon": -7.617109,
+    "parts": 1
+   },
+   {
+    "lat": 33.594044,
+    "lon": -7.609063,
+    "parts": 1
+   },
+   {
+    "lat": 33.588649,
+    "lon": -7.618454,
+    "parts": 1
+   },
+   {
+    "lat": 33.595441,
+    "lon": -7.61751,
+    "parts": 1
+   },
+   {
+    "lat": 33.585164,
+    "lon": -7.619327,
+    "parts": 1
+   }
+  ]
+ },
+ "tn": {
+  "city": "Tunis",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/8655/6388.pbf",
+  "sites": [
+   {
+    "lat": 36.799108,
+    "lon": 10.180135,
+    "parts": 1
+   },
+   {
+    "lat": 36.800006,
+    "lon": 10.17996,
+    "parts": 1
+   },
+   {
+    "lat": 36.799126,
+    "lon": 10.180809,
+    "parts": 1
+   },
+   {
+    "lat": 36.801853,
+    "lon": 10.185478,
+    "parts": 1
+   }
+  ]
+ },
+ "dz": {
+  "city": "Alger",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/8331/6389.pbf",
+  "sites": [
+   {
+    "lat": 36.774688,
+    "lon": 3.056729,
+    "parts": 1
+   },
+   {
+    "lat": 36.776185,
+    "lon": 3.059914,
+    "parts": 1
+   },
+   {
+    "lat": 36.775287,
+    "lon": 3.06008,
+    "parts": 1
+   },
+   {
+    "lat": 36.774894,
+    "lon": 3.060124,
+    "parts": 1
+   }
+  ]
+ },
+ "eg": {
+  "city": "Cairo",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/9613/6757.pbf",
+  "sites": [
+   {
+    "lat": 30.047441,
+    "lon": 31.233635,
+    "parts": 1
+   },
+   {
+    "lat": 30.042793,
+    "lon": 31.234946,
+    "parts": 1
+   },
+   {
+    "lat": 30.038732,
+    "lon": 31.224617,
+    "parts": 1
+   },
+   {
+    "lat": 30.035071,
+    "lon": 31.227601,
+    "parts": 1
+   }
+  ]
+ },
+ "ae": {
+  "city": "Dubai",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/10707/7006.pbf",
+  "sites": [
+   {
+    "lat": 25.197208,
+    "lon": 55.274156,
+    "parts": 34
+   },
+   {
+    "lat": 25.187695,
+    "lon": 55.265403,
+    "parts": 21
+   },
+   {
+    "lat": 25.201435,
+    "lon": 55.270661,
+    "parts": 18
+   },
+   {
+    "lat": 25.185899,
+    "lon": 55.262092,
+    "parts": 1
+   }
+  ]
+ },
+ "qa": {
+  "city": "Doha",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/10537/7001.pbf",
+  "sites": [
+   {
+    "lat": 25.295492,
+    "lon": 51.539027,
+    "parts": 1
+   },
+   {
+    "lat": 25.285329,
+    "lon": 51.53022,
+    "parts": 5
+   },
+   {
+    "lat": 25.289273,
+    "lon": 51.544703,
+    "parts": 1
+   },
+   {
+    "lat": 25.290305,
+    "lon": 51.544621,
+    "parts": 1
+   }
+  ]
+ },
+ "om": {
+  "city": "Muscat",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/10849/7087.pbf",
+  "sites": [
+   {
+    "lat": 23.58376,
+    "lon": 58.388754,
+    "parts": 1
+   },
+   {
+    "lat": 23.575373,
+    "lon": 58.38352,
+    "parts": 1
+   },
+   {
+    "lat": 23.583196,
+    "lon": 58.387941,
+    "parts": 1
+   },
+   {
+    "lat": 23.583175,
+    "lon": 58.390054,
+    "parts": 1
+   }
+  ]
+ },
+ "sa": {
+  "city": "Riyadh",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/10316/7030.pbf",
+  "sites": [
+   {
+    "lat": 24.711348,
+    "lon": 46.67441,
+    "parts": 1
+   },
+   {
+    "lat": 24.711265,
+    "lon": 46.67168,
+    "parts": 1
+   },
+   {
+    "lat": 24.71023,
+    "lon": 46.672186,
+    "parts": 1
+   },
+   {
+    "lat": 24.711313,
+    "lon": 46.676762,
+    "parts": 1
+   }
+  ]
+ },
+ "ir": {
+  "city": "Teheran",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/10532/6451.pbf",
+  "sites": [
+   {
+    "lat": 35.678068,
+    "lon": 51.420211,
+    "parts": 1
+   },
+   {
+    "lat": 35.690417,
+    "lon": 51.436976,
+    "parts": 1
+   },
+   {
+    "lat": 35.687171,
+    "lon": 51.418852,
+    "parts": 1
+   },
+   {
+    "lat": 35.679469,
+    "lon": 51.422109,
+    "parts": 1
+   }
+  ]
+ },
+ "uz": {
+  "city": "Samarkand",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/11240/6223.pbf",
+  "sites": [
+   {
+    "lat": 39.654644,
+    "lon": 66.974894,
+    "parts": 14
+   },
+   {
+    "lat": 39.655536,
+    "lon": 66.975509,
+    "parts": 15
+   },
+   {
+    "lat": 39.654919,
+    "lon": 66.976488,
+    "parts": 9
+   },
+   {
+    "lat": 39.652526,
+    "lon": 66.975934,
+    "parts": 1
+   }
+  ]
+ },
+ "in": {
+  "city": "Mumbai",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/11506/7313.pbf",
+  "sites": [
+   {
+    "lat": 18.939867,
+    "lon": 72.835456,
+    "parts": 1
+   },
+   {
+    "lat": 18.940673,
+    "lon": 72.834283,
+    "parts": 1
+   },
+   {
+    "lat": 18.95554,
+    "lon": 72.836547,
+    "parts": 7
+   },
+   {
+    "lat": 18.94592,
+    "lon": 72.83469,
+    "parts": 1
+   }
+  ]
+ },
+ "np": {
+  "city": "Kathmandu",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/12074/6878.pbf",
+  "sites": [
+   {
+    "lat": 27.704902,
+    "lon": 85.307959,
+    "parts": 23
+   },
+   {
+    "lat": 27.703744,
+    "lon": 85.306467,
+    "parts": 8
+   },
+   {
+    "lat": 27.704264,
+    "lon": 85.306173,
+    "parts": 11
+   },
+   {
+    "lat": 27.703999,
+    "lon": 85.306772,
+    "parts": 4
+   },
+   {
+    "lat": 27.703958,
+    "lon": 85.306275,
+    "parts": 6
+   },
+   {
+    "lat": 27.70828,
+    "lon": 85.318908,
+    "parts": 5
+   }
+  ]
+ },
+ "bt": {
+  "city": "Thimphu",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/12271/6890.pbf",
+  "sites": [
+   {
+    "lat": 27.469625,
+    "lon": 89.638119,
+    "parts": 1
+   },
+   {
+    "lat": 27.471324,
+    "lon": 89.639187,
+    "parts": 1
+   },
+   {
+    "lat": 27.471177,
+    "lon": 89.638676,
+    "parts": 1
+   },
+   {
+    "lat": 27.472242,
+    "lon": 89.635559,
+    "parts": 1
+   }
+  ]
+ },
+ "lk": {
+  "city": "Colombo",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/11825/7875.pbf",
+  "sites": [
+   {
+    "lat": 6.932577,
+    "lon": 79.843919,
+    "parts": 3
+   },
+   {
+    "lat": 6.932537,
+    "lon": 79.842974,
+    "parts": 2
+   },
+   {
+    "lat": 6.93395,
+    "lon": 79.842301,
+    "parts": 1
+   },
+   {
+    "lat": 6.93218,
+    "lon": 79.844847,
+    "parts": 2
+   },
+   {
+    "lat": 6.933307,
+    "lon": 79.842983,
+    "parts": 1
+   },
+   {
+    "lat": 6.933861,
+    "lon": 79.845137,
+    "parts": 1
+   },
+   {
+    "lat": 6.938345,
+    "lon": 79.842035,
+    "parts": 4
+   }
+  ]
+ },
+ "th": {
+  "city": "Bangkok",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/12765/7560.pbf",
+  "sites": [
+   {
+    "lat": 13.739538,
+    "lon": 100.502158,
+    "parts": 1
+   },
+   {
+    "lat": 13.74778,
+    "lon": 100.500609,
+    "parts": 1
+   },
+   {
+    "lat": 13.746813,
+    "lon": 100.500084,
+    "parts": 1
+   },
+   {
+    "lat": 13.743533,
+    "lon": 100.494314,
+    "parts": 1
+   },
+   {
+    "lat": 13.752584,
+    "lon": 100.489342,
+    "parts": 1
+   },
+   {
+    "lat": 13.743316,
+    "lon": 100.494423,
+    "parts": 1
+   }
+  ]
+ },
+ "vn": {
+  "city": "Hanoi",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/13009/7212.pbf",
+  "sites": [
+   {
+    "lat": 21.024182,
+    "lon": 105.857825,
+    "parts": 8
+   },
+   {
+    "lat": 21.025454,
+    "lon": 105.847225,
+    "parts": 9
+   },
+   {
+    "lat": 21.028314,
+    "lon": 105.85424,
+    "parts": 8
+   },
+   {
+    "lat": 21.025582,
+    "lon": 105.856011,
+    "parts": 3
+   }
+  ]
+ },
+ "cn": {
+  "city": "Beijing",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/13489/6207.pbf",
+  "sites": [
+   {
+    "lat": 39.913961,
+    "lon": 116.390893,
+    "parts": 27
+   },
+   {
+    "lat": 39.912263,
+    "lon": 116.391008,
+    "parts": 58
+   },
+   {
+    "lat": 39.91897,
+    "lon": 116.390663,
+    "parts": 20
+   },
+   {
+    "lat": 39.912652,
+    "lon": 116.39523,
+    "parts": 26
+   },
+   {
+    "lat": 39.92106,
+    "lon": 116.394811,
+    "parts": 26
+   },
+   {
+    "lat": 39.917839,
+    "lon": 116.390704,
+    "parts": 10
+   },
+   {
+    "lat": 39.917005,
+    "lon": 116.390769,
+    "parts": 14
+   }
+  ]
+ },
+ "jp": {
+  "city": "Tokyo",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/14552/6451.pbf",
+  "sites": [
+   {
+    "lat": 35.684806,
+    "lon": 139.761413,
+    "parts": 20
+   },
+   {
+    "lat": 35.682434,
+    "lon": 139.753006,
+    "parts": 42
+   },
+   {
+    "lat": 35.683444,
+    "lon": 139.766608,
+    "parts": 6
+   },
+   {
+    "lat": 35.682581,
+    "lon": 139.764304,
+    "parts": 5
+   }
+  ]
+ },
+ "kr": {
+  "city": "Seul",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/13970/6343.pbf",
+  "sites": [
+   {
+    "lat": 37.586506,
+    "lon": 126.974883,
+    "parts": 6
+   },
+   {
+    "lat": 37.590533,
+    "lon": 126.967231,
+    "parts": 1
+   },
+   {
+    "lat": 37.57975,
+    "lon": 126.975967,
+    "parts": 1
+   },
+   {
+    "lat": 37.584111,
+    "lon": 126.977301,
+    "parts": 1
+   }
+  ]
+ },
+ "tw": {
+  "city": "Taipei",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/13724/7014.pbf",
+  "sites": [
+   {
+    "lat": 25.033973,
+    "lon": 121.564497,
+    "parts": 25
+   },
+   {
+    "lat": 25.035265,
+    "lon": 121.562618,
+    "parts": 42
+   },
+   {
+    "lat": 25.038206,
+    "lon": 121.569175,
+    "parts": 38
+   },
+   {
+    "lat": 25.037517,
+    "lon": 121.56442,
+    "parts": 35
+   }
+  ]
+ },
+ "my": {
+  "city": "Kuala Lumpur",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/12821/8048.pbf",
+  "sites": [
+   {
+    "lat": 3.158234,
+    "lon": 101.712157,
+    "parts": 1
+   },
+   {
+    "lat": 3.155818,
+    "lon": 101.711897,
+    "parts": 2
+   },
+   {
+    "lat": 3.158174,
+    "lon": 101.713033,
+    "parts": 6
+   },
+   {
+    "lat": 3.151876,
+    "lon": 101.71372,
+    "parts": 6
+   }
+  ]
+ },
+ "sg": {
+  "city": "Singapore",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/12918/8133.pbf",
+  "sites": [
+   {
+    "lat": 1.289366,
+    "lon": 103.863211,
+    "parts": 26
+   },
+   {
+    "lat": 1.291245,
+    "lon": 103.857499,
+    "parts": 43
+   },
+   {
+    "lat": 1.292593,
+    "lon": 103.859613,
+    "parts": 22
+   },
+   {
+    "lat": 1.285422,
+    "lon": 103.85118,
+    "parts": 19
+   }
+  ]
+ },
+ "id": {
+  "city": "Jakarta",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/13053/8473.pbf",
+  "sites": [
+   {
+    "lat": -6.175405,
+    "lon": 106.827167,
+    "parts": 34
+   },
+   {
+    "lat": -6.179304,
+    "lon": 106.821605,
+    "parts": 1
+   },
+   {
+    "lat": -6.179293,
+    "lon": 106.820907,
+    "parts": 1
+   },
+   {
+    "lat": -6.170369,
+    "lon": 106.826467,
+    "parts": 2
+   }
+  ]
+ },
+ "ph": {
+  "city": "Manila",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/13697/7520.pbf",
+  "sites": [
+   {
+    "lat": 14.591518,
+    "lon": 120.973587,
+    "parts": 19
+   },
+   {
+    "lat": 14.591656,
+    "lon": 120.972525,
+    "parts": 12
+   },
+   {
+    "lat": 14.593636,
+    "lon": 120.975739,
+    "parts": 20
+   },
+   {
+    "lat": 14.588915,
+    "lon": 120.975344,
+    "parts": 13
+   }
+  ]
+ },
+ "au": {
+  "city": "Sydney",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/15073/9831.pbf",
+  "sites": [
+   {
+    "lat": -33.857677,
+    "lon": 151.20803,
+    "parts": 19
+   },
+   {
+    "lat": -33.868393,
+    "lon": 151.209287,
+    "parts": 4
+   },
+   {
+    "lat": -33.861663,
+    "lon": 151.207557,
+    "parts": 1
+   },
+   {
+    "lat": -33.861713,
+    "lon": 151.206914,
+    "parts": 1
+   }
+  ]
+ },
+ "nz": {
+  "city": "Wellington",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/16146/10258.pbf",
+  "sites": [
+   {
+    "lat": -41.278437,
+    "lon": 174.776625,
+    "parts": 8
+   },
+   {
+    "lat": -41.28035,
+    "lon": 174.776209,
+    "parts": 16
+   },
+   {
+    "lat": -41.279053,
+    "lon": 174.780369,
+    "parts": 23
+   },
+   {
+    "lat": -41.284568,
+    "lon": 174.774579,
+    "parts": 10
+   }
+  ]
+ },
+ "us": {
+  "city": "New York",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/4824/6157.pbf",
+  "sites": [
+   {
+    "lat": 40.760928,
+    "lon": -73.997638,
+    "parts": 32
+   },
+   {
+    "lat": 40.762883,
+    "lon": -73.988482,
+    "parts": 26
+   },
+   {
+    "lat": 40.752958,
+    "lon": -73.986669,
+    "parts": 45
+   },
+   {
+    "lat": 40.749809,
+    "lon": -73.989003,
+    "parts": 22
+   }
+  ]
+ },
+ "ca": {
+  "city": "Ottawa",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/4746/5866.pbf",
+  "sites": [
+   {
+    "lat": 45.425089,
+    "lon": -75.699891,
+    "parts": 54
+   },
+   {
+    "lat": 45.423282,
+    "lon": -75.700597,
+    "parts": 53
+   },
+   {
+    "lat": 45.424652,
+    "lon": -75.697404,
+    "parts": 54
+   },
+   {
+    "lat": 45.421902,
+    "lon": -75.702861,
+    "parts": 47
+   },
+   {
+    "lat": 45.421958,
+    "lon": -75.705528,
+    "parts": 33
+   },
+   {
+    "lat": 45.421429,
+    "lon": -75.703949,
+    "parts": 23
+   }
+  ]
+ },
+ "mx": {
+  "city": "Ciudad de México",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/3680/7290.pbf",
+  "sites": [
+   {
+    "lat": 19.433933,
+    "lon": -99.132611,
+    "parts": 5
+   },
+   {
+    "lat": 19.434347,
+    "lon": -99.13307,
+    "parts": 1
+   },
+   {
+    "lat": 19.432472,
+    "lon": -99.131294,
+    "parts": 1
+   },
+   {
+    "lat": 19.431468,
+    "lon": -99.1329,
+    "parts": 1
+   }
+  ]
+ },
+ "cu": {
+  "city": "Havana",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/4443/7109.pbf",
+  "sites": [
+   {
+    "lat": 23.135275,
+    "lon": -82.359539,
+    "parts": 1
+   },
+   {
+    "lat": 23.137183,
+    "lon": -82.35779,
+    "parts": 4
+   },
+   {
+    "lat": 23.122707,
+    "lon": -82.374302,
+    "parts": 1
+   },
+   {
+    "lat": 23.136897,
+    "lon": -82.359586,
+    "parts": 1
+   },
+   {
+    "lat": 23.134744,
+    "lon": -82.358262,
+    "parts": 1
+   },
+   {
+    "lat": 23.138118,
+    "lon": -82.357852,
+    "parts": 1
+   },
+   {
+    "lat": 23.134226,
+    "lon": -82.358135,
+    "parts": 1
+   }
+  ]
+ },
+ "br": {
+  "city": "Brasília",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/6013/8920.pbf",
+  "sites": [
+   {
+    "lat": -15.798345,
+    "lon": -47.875547,
+    "parts": 17
+   },
+   {
+    "lat": -15.799732,
+    "lon": -47.863412,
+    "parts": 3
+   },
+   {
+    "lat": -15.807639,
+    "lon": -47.85978,
+    "parts": 1
+   },
+   {
+    "lat": -15.807204,
+    "lon": -47.87007,
+    "parts": 1
+   },
+   {
+    "lat": -15.802566,
+    "lon": -47.865392,
+    "parts": 1
+   },
+   {
+    "lat": -15.796783,
+    "lon": -47.867255,
+    "parts": 1
+   }
+  ]
+ },
+ "ar": {
+  "city": "Buenos Aires",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/5535/9872.pbf",
+  "sites": [
+   {
+    "lat": -34.60186,
+    "lon": -58.373704,
+    "parts": 22
+   },
+   {
+    "lat": -34.604235,
+    "lon": -58.372806,
+    "parts": 18
+   },
+   {
+    "lat": -34.608179,
+    "lon": -58.370271,
+    "parts": 1
+   },
+   {
+    "lat": -34.599703,
+    "lon": -58.370309,
+    "parts": 8
+   }
+  ]
+ },
+ "pe": {
+  "city": "Lima",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/4686/8744.pbf",
+  "sites": [
+   {
+    "lat": -12.044803,
+    "lon": -77.029749,
+    "parts": 19
+   },
+   {
+    "lat": -12.04959,
+    "lon": -77.027007,
+    "parts": 18
+   },
+   {
+    "lat": -12.053993,
+    "lon": -77.030432,
+    "parts": 7
+   },
+   {
+    "lat": -12.051555,
+    "lon": -77.028111,
+    "parts": 9
+   },
+   {
+    "lat": -12.057578,
+    "lon": -77.034954,
+    "parts": 1
+   },
+   {
+    "lat": -12.045263,
+    "lon": -77.031159,
+    "parts": 1
+   },
+   {
+    "lat": -12.04474,
+    "lon": -77.030959,
+    "parts": 1
+   },
+   {
+    "lat": -12.046754,
+    "lon": -77.029678,
+    "parts": 7
+   },
+   {
+    "lat": -12.04497,
+    "lon": -77.031624,
+    "parts": 1
+   }
+  ]
+ },
+ "cl": {
+  "city": "Santiago",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/4976/9808.pbf",
+  "sites": [
+   {
+    "lat": -33.443641,
+    "lon": -70.652418,
+    "parts": 1
+   },
+   {
+    "lat": -33.432986,
+    "lon": -70.659725,
+    "parts": 1
+   },
+   {
+    "lat": -33.438164,
+    "lon": -70.656396,
+    "parts": 1
+   },
+   {
+    "lat": -33.438301,
+    "lon": -70.653421,
+    "parts": 1
+   },
+   {
+    "lat": -33.438001,
+    "lon": -70.644707,
+    "parts": 1
+   },
+   {
+    "lat": -33.443347,
+    "lon": -70.659174,
+    "parts": 2
+   },
+   {
+    "lat": -33.441097,
+    "lon": -70.651727,
+    "parts": 1
+   }
+  ]
+ },
+ "co": {
+  "city": "Bogotá",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/4820/7982.pbf",
+  "sites": [
+   {
+    "lat": 4.602543,
+    "lon": -74.072394,
+    "parts": 1
+   },
+   {
+    "lat": 4.601383,
+    "lon": -74.071367,
+    "parts": 1
+   },
+   {
+    "lat": 4.597416,
+    "lon": -74.075527,
+    "parts": 1
+   },
+   {
+    "lat": 4.59871,
+    "lon": -74.07569,
+    "parts": 1
+   }
+  ]
+ },
+ "za": {
+  "city": "Cape Town",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/9030/9835.pbf",
+  "sites": [
+   {
+    "lat": -33.92687,
+    "lon": 18.419867,
+    "parts": 3
+   },
+   {
+    "lat": -33.925867,
+    "lon": 18.423287,
+    "parts": 1
+   },
+   {
+    "lat": -33.92704,
+    "lon": 18.422316,
+    "parts": 1
+   },
+   {
+    "lat": -33.928429,
+    "lon": 18.426793,
+    "parts": 1
+   }
+  ]
+ },
+ "ke": {
+  "city": "Nairobi",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/9867/8250.pbf",
+  "sites": [
+   {
+    "lat": -1.290514,
+    "lon": 36.823902,
+    "parts": 16
+   },
+   {
+    "lat": -1.285654,
+    "lon": 36.821272,
+    "parts": 18
+   },
+   {
+    "lat": -1.288583,
+    "lon": 36.823138,
+    "parts": 4
+   },
+   {
+    "lat": -1.293058,
+    "lon": 36.815887,
+    "parts": 11
+   },
+   {
+    "lat": -1.29226,
+    "lon": 36.820552,
+    "parts": 9
+   },
+   {
+    "lat": -1.291369,
+    "lon": 36.820525,
+    "parts": 1
+   }
+  ]
+ },
+ "et": {
+  "city": "Addis Abeba",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/9956/7780.pbf",
+  "sites": [
+   {
+    "lat": 9.012304,
+    "lon": 38.762349,
+    "parts": 1
+   },
+   {
+    "lat": 9.004864,
+    "lon": 38.767319,
+    "parts": 2
+   },
+   {
+    "lat": 9.011515,
+    "lon": 38.769114,
+    "parts": 1
+   },
+   {
+    "lat": 9.013843,
+    "lon": 38.769451,
+    "parts": 1
+   },
+   {
+    "lat": 9.005675,
+    "lon": 38.779909,
+    "parts": 1
+   },
+   {
+    "lat": 8.999663,
+    "lon": 38.778251,
+    "parts": 1
+   },
+   {
+    "lat": 8.994088,
+    "lon": 38.772725,
+    "parts": 1
+   }
+  ]
+ },
+ "gh": {
+  "city": "Accra",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/8182/7938.pbf",
+  "sites": [
+   {
+    "lat": 5.55573,
+    "lon": -0.200754,
+    "parts": 4
+   },
+   {
+    "lat": 5.555299,
+    "lon": -0.207755,
+    "parts": 5
+   },
+   {
+    "lat": 5.551874,
+    "lon": -0.203586,
+    "parts": 1
+   },
+   {
+    "lat": 5.555342,
+    "lon": -0.207428,
+    "parts": 5
+   }
+  ]
+ },
+ "ng": {
+  "city": "Lagos",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/8346/7897.pbf",
+  "sites": [
+   {
+    "lat": 6.453352,
+    "lon": 3.387756,
+    "parts": 1
+   },
+   {
+    "lat": 6.450314,
+    "lon": 3.391173,
+    "parts": 1
+   },
+   {
+    "lat": 6.451471,
+    "lon": 3.38998,
+    "parts": 1
+   },
+   {
+    "lat": 6.462543,
+    "lon": 3.384207,
+    "parts": 1
+   }
+  ]
+ },
+ "pl": {
+  "city": "Varșovia",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/9148/5394.pbf",
+  "sites": [
+   {
+    "lat": 52.230641,
+    "lon": 21.012893,
+    "parts": 9
+   },
+   {
+    "lat": 52.229095,
+    "lon": 21.010416,
+    "parts": 18
+   },
+   {
+    "lat": 52.235645,
+    "lon": 21.012316,
+    "parts": 11
+   },
+   {
+    "lat": 52.237174,
+    "lon": 21.00793,
+    "parts": 9
+   },
+   {
+    "lat": 52.228845,
+    "lon": 21.019862,
+    "parts": 1
+   },
+   {
+    "lat": 52.231041,
+    "lon": 21.02236,
+    "parts": 9
+   }
+  ]
+ },
+ "cz": {
+  "city": "Praga",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/8848/5550.pbf",
+  "sites": [
+   {
+    "lat": 50.087216,
+    "lon": 14.418436,
+    "parts": 21
+   },
+   {
+    "lat": 50.086975,
+    "lon": 14.420263,
+    "parts": 6
+   },
+   {
+    "lat": 50.089928,
+    "lon": 14.415464,
+    "parts": 12
+   },
+   {
+    "lat": 50.08672,
+    "lon": 14.416008,
+    "parts": 4
+   },
+   {
+    "lat": 50.088336,
+    "lon": 14.425037,
+    "parts": 6
+   },
+   {
+    "lat": 50.0889,
+    "lon": 14.416245,
+    "parts": 7
+   },
+   {
+    "lat": 50.080469,
+    "lon": 14.432978,
+    "parts": 8
+   }
+  ]
+ },
+ "hu": {
+  "city": "Budapesta",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/9058/5728.pbf",
+  "sites": [
+   {
+    "lat": 47.507094,
+    "lon": 19.045637,
+    "parts": 1
+   },
+   {
+    "lat": 47.508805,
+    "lon": 19.047342,
+    "parts": 1
+   },
+   {
+    "lat": 47.509654,
+    "lon": 19.047549,
+    "parts": 1
+   },
+   {
+    "lat": 47.508176,
+    "lon": 19.04926,
+    "parts": 1
+   }
+  ]
+ },
+ "hr": {
+  "city": "Zagreb",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/8919/5840.pbf",
+  "sites": [
+   {
+    "lat": 45.814487,
+    "lon": 15.979856,
+    "parts": 14
+   },
+   {
+    "lat": 45.814037,
+    "lon": 15.976716,
+    "parts": 1
+   },
+   {
+    "lat": 45.813726,
+    "lon": 15.978373,
+    "parts": 1
+   },
+   {
+    "lat": 45.81463,
+    "lon": 15.975906,
+    "parts": 1
+   },
+   {
+    "lat": 45.815184,
+    "lon": 15.97537,
+    "parts": 1
+   },
+   {
+    "lat": 45.814984,
+    "lon": 15.977547,
+    "parts": 1
+   }
+  ]
+ },
+ "is": {
+  "city": "Reykjavík",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/7194/4354.pbf",
+  "sites": [
+   {
+    "lat": 64.141796,
+    "lon": -21.92671,
+    "parts": 28
+   },
+   {
+    "lat": 64.147016,
+    "lon": -21.924236,
+    "parts": 1
+   },
+   {
+    "lat": 64.145052,
+    "lon": -21.908805,
+    "parts": 3
+   },
+   {
+    "lat": 64.146694,
+    "lon": -21.92346,
+    "parts": 1
+   },
+   {
+    "lat": 64.147295,
+    "lon": -21.925106,
+    "parts": 1
+   },
+   {
+    "lat": 64.140698,
+    "lon": -21.926122,
+    "parts": 1
+   }
+  ]
+ },
+ "ua": {
+  "city": "Kyiv",
+  "source": "https://tiles.openfreemap.org/planet/20261220_080001_pt/14/9580/5524.pbf",
+  "sites": [
+   {
+    "lat": 50.452902,
+    "lon": 30.514272,
+    "parts": 26
+   },
+   {
+    "lat": 50.444954,
+    "lon": 30.50878,
+    "parts": 81
+   },
+   {
+    "lat": 50.448862,
+    "lon": 30.513371,
+    "parts": 23
+   },
+   {
+    "lat": 50.44532,
+    "lon": 30.504948,
+    "parts": 13
+   },
+   {
+    "lat": 50.455952,
+    "lon": 30.505786,
+    "parts": 6
+   },
+   {
+    "lat": 50.448177,
+    "lon": 30.505492,
+    "parts": 1
+   },
+   {
+    "lat": 50.454733,
+    "lon": 30.50827,
+    "parts": 2
+   },
+   {
+    "lat": 50.451581,
+    "lon": 30.51448,
+    "parts": 1
+   },
+   {
+    "lat": 50.447378,
+    "lon": 30.502596,
+    "parts": 1
+   },
+   {
+    "lat": 50.447595,
+    "lon": 30.51551,
+    "parts": 1
+   }
+  ]
+ }
+}

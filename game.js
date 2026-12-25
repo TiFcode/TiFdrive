@@ -492,10 +492,11 @@ function step(dt){
 }
 const m=$('map').getContext('2d')
 import regions from './regions.cjs'
+import {cityName} from './buildings.js'
 import atlas from './atlas.png'
 const names=new Intl.DisplayNames(['ro'],{type:'region'})
 const sites=regions.map(([code],id)=>{
- const i=Math.floor(id/16)*160-240,j=Math.floor(id/4)%4*160-240,a=id%4<2?-1:1,b=id%2?-1:1
+ const i=Math.floor(id/16)*160-240,j=Math.floor(id/4)%4*160-240,a=id%4<2?-1:1,b=id%2?1:-1
  return {id,name:names.of(code.toUpperCase()),flags:[[i+a*33,j+b*61],[i+a*61,j+b*33]]}
 })
 const visited=new Set()
@@ -526,6 +527,7 @@ function tour(){
  if(before!==visited.size||id!==lastCountry||!$('country').textContent){
  lastCountry=id
  if(before!==visited.size){try{localStorage.drivePassport=JSON.stringify([...visited])}catch{}}
+ $('city').textContent=id<0?'':cityName(regions[id][0])
  $('flag').hidden=id<0
  if(id>=0)$('flag').style.backgroundPosition=(id%8*100/7)+'% '+(Math.floor(id/8)*100/7)+'%'
  $('country').textContent=(id<0?'Țări':sites[id].name)+' · '+visited.size+'/'+sites.length

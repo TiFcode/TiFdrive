@@ -10,8 +10,10 @@ Converted Ogg Opus to MP3; recording and conversion remain CC BY-SA 4.0.
 Horn and footstep sound effects: OpenAI Sound. Three.js: see three-license.txt.
 Flags: flag-icons by Lipis and contributors (MIT). https://github.com/lipis/flag-icons — see flags-license.txt
 
-© 3DBAG by tudelft3d and 3DGI — https://3dbag.nl/ CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Delft LoD2.2 CityJSON via https://api.3dbag.nl/ . Selected, reindexed, rescaled, repositioned, triangulated and stylized.
+City geometry © OpenStreetMap contributors https://www.openstreetmap.org/copyright
+Via OpenFreeMap https://openfreemap.org/ and OpenMapTiles https://openmaptiles.org/ (CC BY 4.0 schema).
+Derived database city-models.json and city-sources.json: ODbL 1.0 https://opendatacommons.org/licenses/odbl/1-0/
+https://github.com/TiFcode/TiFdrive — selected building polygons and parts, rendering heights (including estimates), projected, extruded, scaled and styled for gameplay.
 Facade materials: ambientCG.com (CC0), Facade018A, 020A, 021A/B through 025A/B, Color and NormalGL, downsampled.
 Roof tiles: Poly Haven (CC0) https://polyhaven.com/a/clay_roof_tiles https://polyhaven.com/a/grey_roof_tiles https://polyhaven.com/a/red_slate_roof_tiles_01
 
