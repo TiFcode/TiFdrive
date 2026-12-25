@@ -1,3 +1,5 @@
+import {Tracking,roll} from './tracking.js'
+const tracking=new Tracking()
 import {plan,remaining,advance,ceiling} from './comfort.mjs'
 import {findBay} from './parking.mjs'
 import {gardens,pathRibbon,distantCars} from './boulevard.js'
@@ -261,7 +263,7 @@ function change(){
  resetBody();if(!walk&&player.bend){pilot.arc=player.bend.arc;player.bend=null}ui()
 }
 function pause(){cancelDrag();active=false;keys={};audio.quiet();$('panel').hidden=false;$('resume').hidden=!started}
-function play(run){
+function play(run){tracking.reset();view=0;
  flight=null;nextLaunch=10;airTime=0
  turning=null
  protect(null);prioritize(null)
@@ -360,7 +362,7 @@ strip.onkeydown=e=>{
 }
 
 $('mute').onclick=()=>{$('mute').textContent=audio.mute()?'Sunet OFF':'Sunet ON'}
-$('resume').onclick=resumeGame;$('go').onclick=()=>play(true);$('free').onclick=()=>play(false);$('menu').onclick=()=>active?pause():started&&resumeGame();$('cam').onclick=()=>view=(view+1)%3
+$('resume').onclick=resumeGame;$('go').onclick=()=>play(true);$('free').onclick=()=>play(false);$('menu').onclick=()=>active?pause():started&&resumeGame();$('cam').onclick=()=>{view=(view+1)%3;tracking.manual(view)}
 const aliases={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'}
 onkeydown=e=>{let k=e.key.toLowerCase();keys[aliases[k]||k]=1;if(!e.repeat){if(['a','d'].includes(aliases[k]||k))requestTurn((aliases[k]||k)==='a'?-1:1);if(k==='b')shift(!reverse);if(k==='escape')$('menu').click();if(k==='c')$('cam').click();if(k==='tab')e.preventDefault();let action={h:'horn',e:'enter',tab:'pick',m:'mute',q:'power'}[k];if(active&&action)$(action).click();if(k==='r'&&active&&!walk){x=round(x/L)*L;z=round(z/L)*L;x+=4;v=yaw=0;resetBody()}if(k==='enter'&&!started)$('go').click()}}
 onkeyup=e=>{let k=e.key.toLowerCase();keys[aliases[k]||k]=0}
@@ -403,6 +405,11 @@ function edgeTurn(g,dt){
  return true
 }
 function step(dt){
+ const px0=x,pz0=z,py0=yaw
+ simulate(dt)
+ if(!walk)roll(player,px0,pz0,py0,x,z,yaw)
+}
+function simulate(dt){
  sim+=dt
  let turn=(keys.d||0)-(keys.a||0)
  if(turning)turnStep(dt)
@@ -634,12 +641,17 @@ function frame(now){
  C.fov=ease(C.fov,(innerWidth<innerHeight?66:58),6,dt);C.updateProjectionMatrix()
  if(!started){C.position.set(wx+4,2.4,wz+6);C.lookAt(wx-1.6,1,wz+1)}
  else{
- const angle=heading(x,z,camYaw),f=new V(sin(angle),0,-cos(angle))
+ const angle=heading(x,z,camYaw)
  const ahead=heading(x+sin(yaw)*7,z-cos(yaw)*7,yaw)
- const lead=angle+Math.atan2(sin(ahead-angle),cos(ahead-angle))*.55+camLead*.52
- let d=walk?3.9:[11,15,2.8][view]+Math.min(1.7,abs(v)*.041),h=walk?2.45:[5.6,9,2.1][view]
- while(d>1.5&&Math.min(gap(x-sin(camYaw)*d),gap(z+cos(camYaw)*d))>13)d-=.3
- C.position.set(wx,0,wz).addScaledVector(f,-d);C.position.y=h+body.y*.25;C.lookAt(wx+sin(lead)*6,walk?1.38:view===2?1:1.55,wz-cos(lead)*6)}
+ const diff=Math.atan2(sin(ahead-angle),cos(ahead-angle))
+ const lead=angle+diff*.55+camLead*.52
+ const bend=turning?-.6:pilot.arc?pilot.arc.side*.65:diff*2.7+camLead*1.1
+ const shot=tracking.update(active&&!walk?dt:0,view,v,bend)
+ view=shot.view
+ const orbit=angle-(walk?0:shot.side),f=new V(sin(orbit),0,-cos(orbit))
+ const d=walk?3.9:shot.d,h=walk?2.45:shot.h,aim=walk?6:shot.aim
+ C.position.set(wx,0,wz).addScaledVector(f,-d);C.position.y=h+body.y*.25
+ C.lookAt(wx+sin(lead)*aim,walk?1.38:.96+aim*.08,wz-cos(lead)*aim)}
  sky.position.copy(C.position)
  let voices=[]
  for(let g of fleet){
