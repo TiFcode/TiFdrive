@@ -219,7 +219,7 @@ $('horn').onclick=()=>{if(active&&!walk)audio.honk()}
 $('power').onclick=()=>{chill=!chill;ui()}
 const strip=$('reverse'),thumb=strip.querySelector('i')
 let drag=null,parked=false,holdTimer
-setInterval(()=>{if(active&&!walk&&reverse&&!parked)audio.reversePulse()},500)
+setInterval(()=>{if(active&&!walk&&reverse&&!parked)audio.reversePulse()},1000)
 function updateShiftVisibility(){
  $('uturn').hidden=!active||!!walk||!!turning
  const hide=!!turning||!active||!!walk||!canShift(v)

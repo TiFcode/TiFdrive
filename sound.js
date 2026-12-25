@@ -48,6 +48,6 @@ export function reversePulse(){
  if(!ctx||muted)return
  const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime
  o.frequency.value=820;o.connect(g);g.connect(bus)
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.11,t+.012);g.gain.linearRampToValueAtTime(0,t+.17)
- o.start(t);o.stop(t+.18)
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.11,t+.012);g.gain.setValueAtTime(.11,t+.47);g.gain.linearRampToValueAtTime(0,t+.5)
+ o.start(t);o.stop(t+.5)
 }
