@@ -32,7 +32,7 @@ export function move(p,ds,speed){
  const q=p.arc
  q.s+=ds
  const t=max(0,min(PI/2,q.s/q.r)),f=q.y,u=q.side
- const along=-13+q.r*sin(t),right=4+u*q.r*(1-cos(t))
+ const along=-13+q.r*sin(t),right=(q.offset??4)+u*q.r*(1-cos(t))
  p.x=q.i+sin(f)*along+cos(f)*right;p.z=q.j-cos(f)*along+sin(f)*right;p.y=f+u*t
  if(q.s>=PI/2*q.r||q.s<0){const extra=q.s<0?q.s:q.s-PI/2*q.r;p.arc=null;move(p,extra,speed)}
  return

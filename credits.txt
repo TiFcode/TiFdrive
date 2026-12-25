@@ -14,3 +14,26 @@ Flags: flag-icons by Lipis and contributors (MIT). https://github.com/lipis/flag
 Delft LoD2.2 CityJSON via https://api.3dbag.nl/ . Selected, reindexed, rescaled, repositioned, triangulated and stylized.
 Facade materials: ambientCG.com (CC0), Facade018A, 020A, 021A/B through 025A/B, Color and NormalGL, downsampled.
 Roof tiles: Poly Haven (CC0) https://polyhaven.com/a/clay_roof_tiles https://polyhaven.com/a/grey_roof_tiles https://polyhaven.com/a/red_slate_roof_tiles_01
+
+Roadster: original artistic model from https://github.com/0GiS0/tesla-roadster-demo (scaled and animated in flight).
+MIT License
+
+Copyright (c) 2026 Gisela Torres (@0GiS0)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

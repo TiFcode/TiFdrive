@@ -29,7 +29,7 @@ body:has(#panel:not([hidden])) #tools{display:none}
 @media(max-height:520px){#reverse{top:51%;height:clamp(106px,35dvh,155px)}footer{right:80px}}
 #tools #enter{background:#ffdf53;color:#191c32;font-size:17px;font-weight:1000;letter-spacing:1px;box-shadow:0 3px 0 #ad7822,0 0 15px #ffd54855}#tools #enter.walking{background:#61ffdf;font-size:13px}@media(max-height:540px),(max-width:800px){#tools #enter{font-size:13px;padding:8px 11px}}
 </style>
-<header><article><strong>TiF<b>drive</b></strong><small id=region>PORT AURORA</small></article><article id=hud>MODEL 3 • HIGHLAND</article><button id=cam>CAM</button><button id=menu>☰</button></header>
+<header><article><strong>TiF<b>drive</b></strong><small id=region>PORT AURORA</small></article><article id=hud>MODEL 3 • HIGHLAND</article><button id=settings aria-label="Setări avansate">⚙</button><button id=cam>CAM</button><button id=menu>☰</button></header>
 <div id=tools><button id=power>STANDARD</button><button id=enter>WALK</button><button id=pick hidden>Tab · Schimbă</button><button id=horn>H · Claxon</button><button id=mute>Sunet ON</button></div><button hidden id=uturn>↶ 180°</button><div id="reverse" role="slider" tabindex="0" aria-label="Sens de mers" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="2" aria-valuenow="2" aria-valuetext="Drive"><span>D</span><b>P</b><i><svg viewBox="0 0 34 68"><defs><linearGradient id="paint"><stop stop-color="#8595a3"/><stop offset=".35" stop-color="#fff"/><stop offset=".72" stop-color="#e3eaf3"/><stop offset="1" stop-color="#778799"/></linearGradient></defs><rect x="3" y="1" width="28" height="66" rx="10" fill="url(#paint)"/><path fill="#14202c" d="M6 19Q17 14 28 19L26 48Q17 56 8 48Z"/><path fill="#36485a" d="M6 19Q17 14 28 19L25 28H9Z"/><path stroke="#fff" stroke-width="2" d="M6 9l5 -4M28 9l-5 -4"/><path stroke="#ff2837" stroke-width="3" d="M6 60l7 3M28 60l-7 3"/></svg></i><span>R</span></div><div id=guide></div><div id=msg></div>
 <footer><canvas id=map width=300 height=300></canvas><article><span id=speed>0</span> km/h<small id=cash></small><b id=heat></b></article></footer>
 <nav><div><button data-k=a>◀</button> <button data-k=d>▶</button></div><div><button data-k=" ">■</button> <button data-k=s>▼</button> <button data-k=w>▲</button></div></nav>
@@ -56,4 +56,34 @@ body:has(#panel:not([hidden])) #tools{display:none}
 #reverse[aria-valuenow="1"] span:first-child{color:#8895a4}
 #reverse.drag i{transition:none}
 @media(orientation:portrait){#guide{bottom:16%;font-size:10px;padding:7px 9px}#msg{top:29%;font-size:12px}}
-</style><div id=tour hidden><div id=passport><i id=flag hidden></i><span id=country></span></div><div id=quest hidden><span id=task></span><button id=photo>📱📸 POZA</button></div></div><canvas id=snapshot hidden></canvas><script>/*BUNDLE*/</script></html>
+#settings{padding:8px;font-size:19px}
+#prefs{background:#11223b;color:white;border:1px solid #65ffdf;border-radius:20px;max-width:84vw}
+#prefs::backdrop{background:#00152fbb}
+#prefs label{display:block;padding:14px 0;font-size:17px}
+#prefs input{width:20px;height:20px;vertical-align:middle}
+#quest{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);pointer-events:auto;font-size:12px;white-space:nowrap;z-index:4}
+#quest:not([hidden]){display:flex;align-items:center}
+#photo{font-size:12px;min-height:36px}
+@media(max-width:700px),(pointer:coarse){
+ #quest{bottom:68px;font-size:11px;padding:3px 6px}
+ #photo{font-size:11px;padding:5px}
+ footer{bottom:113px}
+ #guide{bottom:121px}
+ header #hud{font-size:9px;padding:6px}
+ header strong{font-size:17px}header #region{display:none}
+}
+@media(orientation:portrait){
+ #quest{bottom:68px}
+ footer{bottom:68px}
+ #quest:not([hidden]){width:37vw;flex-direction:column;white-space:normal;text-align:center;gap:3px}
+ #photo{margin:0;width:100%}
+ body:has(#quest:not([hidden])) #guide{bottom:155px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ #quest{bottom:62px}footer{bottom:65px}#guide{bottom:12px}
+ body:has(#quest:not([hidden])) #guide:not(.danger){display:none}
+ #quest:not([hidden]){bottom:6px;max-width:38vw;white-space:normal;left:45%}
+ nav button{width:9vw}
+ #guide.danger{bottom:55px}
+}
+</style><dialog id=prefs><h2>Setări avansate</h2><label><input id=manual type=checkbox> Full manual driving</label><p>A/D sau ◀ ▶ controlează direct direcția.<br>Frânarea de siguranță rămâne activă.</p><form method=dialog><button>Continuă</button></form></dialog><div id=tour hidden><div id=passport><i id=flag hidden></i><span id=country></span></div></div><div id=quest hidden><span id=task></span><button id=photo>📱📸 POZA</button></div><canvas id=snapshot hidden></canvas><script>/*BUNDLE*/</script></html>
