@@ -1,5 +1,5 @@
 const {abs,sin,cos,round,PI,min,max,hypot}=Math
-export const warp=(x,z)=>[x+19*sin(z*.024)+6*sin(z*.063),z+17*sin(x*.027)-6*sin(x*.067)]
+export const warp=(x,z)=>[x+32*sin(z*.019+x*.004)+8*sin(z*.044-x*.007),z+29*sin(x*.021-z*.005)-7*sin(x*.052+z*.006)]
 export function heading(x,z,y){
  const [a,b]=warp(x,z),[c,d]=warp(x+sin(y)*.1,z-cos(y)*.1)
  return Math.atan2(c-a,b-d)
@@ -11,20 +11,20 @@ export function protect(j){protectedCrossing=j}
 export function signal(x,z,horizontal,time){
  if(protectedCrossing?.i===x&&protectedCrossing.j===z)return 0
  if(preferred?.i===x&&preferred.j===z){
- const t=(time+48+((x+z)/80%5)*4)%48
+ const t=(time+48+((x+z)/160%5)*4)%48
  return !!horizontal===!!preferred.a?(t<10||t>=14?2:t<11?1:0):(t>=11.2&&t<13.2?2:t>=13.2&&t<13.8?1:0)
  }
- let t=(time+80+((x+z)/80%4)*2+(horizontal?10:0))%20
+ let t=(time+160+((x+z)/160%4)*2+(horizontal?10:0))%20
  return t<7?2:t<9?1:0
 }
 export function approach(x,z,y){
- let a=round(sin(y)),b=-round(cos(y)),u=x*a+z*b,k=Math.ceil((u-.01)/80)*80
- return {a,b,d:k-u,i:a?k*a:round(x/80)*80,j:b?k*b:round(z/80)*80}
+ let a=round(sin(y)),b=-round(cos(y)),u=x*a+z*b,k=Math.ceil((u-.01)/160)*160
+ return {a,b,d:k-u,i:a?k*a:round(x/160)*160,j:b?k*b:round(z/160)*160}
 }
 export function turnPlan(x,z,y,side){
  let {a,b,d,i,j}=approach(x,z,y)
- if(d<12.99){d+=80;i+=a*80;j+=b*80}
- if(abs(i)>320||abs(j)>320||abs(i-side*b*80)>320||abs(j+side*a*80)>320)return null
+ if(d<12.99){d+=160;i+=a*160;j+=b*160}
+ if(abs(i)>320||abs(j)>320||abs(i-side*b*160)>320||abs(j+side*a*160)>320)return null
  return {i,j,side,y,r:13-side*4,limit:50}
 }
 export function move(p,ds,speed){
@@ -55,7 +55,7 @@ export function hazard(p,speed,back,others,time){
  if(!p.arc)danger(edge,'LIMITĂ DRUM')
  if(!p.arc&&!back){
  let j=approach(p.x,p.z,f)
- if(j.d<15){j.i+=80*j.a;j.j+=80*j.b;j.d+=80}
+ if(j.d<15){j.i+=160*j.a;j.j+=160*j.b;j.d+=160}
  const phase=signal(j.i,j.j,j.a,time)
  if(abs(j.i)<=320&&abs(j.j)<=320&&phase!==2&&j.d>=15&&(phase===0||j.d-18>stop-1))danger(j.d-18,'SEMAFOR')
  }

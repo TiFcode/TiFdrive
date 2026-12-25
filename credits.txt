@@ -9,3 +9,6 @@ https://creativecommons.org/licenses/by-sa/4.0/
 Converted Ogg Opus to MP3; recording and conversion remain CC BY-SA 4.0.
 Horn and footstep sound effects: OpenAI Sound. Three.js: see three-license.txt.
 Flags: flag-icons by Lipis and contributors (MIT). https://github.com/lipis/flag-icons — see flags-license.txt
+
+© 3DBAG by tudelft3d and 3DGI — https://3dbag.nl/ CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Delft LoD2.2 CityJSON via https://api.3dbag.nl/ . Selected, reindexed, rescaled, repositioned, triangulated and stylized.

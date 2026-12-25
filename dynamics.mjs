@@ -22,7 +22,7 @@ export function drive(s,v,t,gas,brake,reverse,turn,chill){
 export function relief(x,z){
  let h=.009*sin(x*1.72+z*1.26)+.005*cos(x*3.1-z*3.16)+.014*sin(x*.34+z*.44)
  for(let [a,b] of [[x,z],[z,x]]){
- let p=a-round(a/80)*80,q=b-round(b/80)*80
+ let p=a-round(a/160)*160,q=b-round(b/160)*160
  if(abs(p)<9){
  h-=.043*max(0,1-((abs(p)-3.2)**2+(q-24)**2)/.39)
  h-=.064*max(0,1-((abs(p)-4.8)**2/1.1+(q+29)**2/.55))

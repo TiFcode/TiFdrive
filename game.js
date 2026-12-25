@@ -24,22 +24,22 @@ function box(x,y,z,w,h,d,c){if(Math.max(w,d)>25&&y>=0){
  const nx=Math.ceil(w/4),nz=Math.ceil(d/4)
  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)tiles.push([x-w/2+w*(i+.5)/nx,y,z-d/2+d*(j+.5)/nz,w/nx,h,d/nz,c])
  }else tiles.push([x,y,z,w,h,d,c])}
-const B=320,L=80
+const B=320,L=160
 box(0,-.17,0,810,.3,810,0x35384c)
 for(let i=-B;i<=B;i+=L){
- for(let j=-B;j<B;j+=8)if(abs(j%80)>=16&&abs(j%80)<=64){
+ for(let j=-B;j<B;j+=8)if(abs(j%160)>=16&&abs(j%160)<=144){
  box(i,.01,j,.15,.02,4,0xffcb71);box(j,.01,i,4,.02,.15,0xffcb71)
  }
  for(let j=-B;j<B;j+=L){
  for(let a of [-1,1]){
- box(i+8*a,.01,j+40,.14,.02,58,0xffefdc);box(j+40,.01,i+8*a,58,.02,.14,0xffefdc)
+ box(i+8*a,.01,j+80,.14,.02,138,0xffefdc);box(j+80,.01,i+8*a,138,.02,.14,0xffefdc)
  }
  }
 }
 const updateSignals=world(S,box,rnd)
 for(let a of [-1,1]){box(a*331,1,0,1,2,665,0x736886);box(0,1,a*331,665,2,1,0x736886)}
 // Grates and asphalt patches are at the same coordinates as the contact profiles.
-for(let i=-320;i<=320;i+=80)for(let j=-320;j<=320;j+=80)for(let a of [-1,1]){
+for(let i=-320;i<=320;i+=160)for(let j=-320;j<=320;j+=160)for(let a of [-1,1]){
  if(j<320)for(let k=-2;k<=2;k++){
  box(i+a*3.2+k*.19,.016,j+24,.145,.03,.95,0x151a25)
  box(j+24,.016,i+a*3.2+k*.19,.95,.03,.145,0x151a25)}
@@ -55,8 +55,8 @@ const mat=new T.MeshLambertMaterial()
 mat.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`
  vec4 mvPosition=instanceMatrix*vec4(transformed,1.);
  vec2 q=mvPosition.xz;
- mvPosition.x+=19.*sin(q.y*.024)+6.*sin(q.y*.063);
- mvPosition.z+=17.*sin(q.x*.027)-6.*sin(q.x*.067);
+ mvPosition.x+=32.*sin(q.y*.019+q.x*.004)+8.*sin(q.y*.044-q.x*.007);
+ mvPosition.z+=29.*sin(q.x*.021-q.y*.005)-7.*sin(q.x*.052+q.y*.006);
  mvPosition=modelViewMatrix*mvPosition;
  gl_Position=projectionMatrix*mvPosition;`)}
 const city=new T.InstancedMesh(cube,mat,tiles.length);city.frustumCulled=false
@@ -92,17 +92,17 @@ function robot(){
 function pose(g,t){g.limbs.forEach((p,i)=>p.rotation.x=(i===0||i===3?1:-1)*t*.42)}
 let me=robot();me.visible=false
 let walkers=[]
-for(let i=-280;i<=280;i+=80)for(let j=-280;j<=280;j+=80)for(let k=0;k<64;k++)
- walkers.push({cx:i,cz:j,s:k*3.5+rnd(),vel:(k%2?1:-1)*1.32,colors:[new T.Color().setHSL(walkers.length*.618034%1,.78,.62),new T.Color().setHSL((walkers.length*.381966+.37)%1,.74,.28)]})
+for(let i=-240;i<=240;i+=160)for(let j=-240;j<=240;j+=160)for(let k=0;k<256;k++)
+ walkers.push({cx:i,cz:j,s:k*2.125+rnd(),vel:(k%2?1:-1)*1.32,colors:[new T.Color().setHSL(walkers.length*.618034%1,.78,.62),new T.Color().setHSL((walkers.length*.381966+.37)%1,.74,.28)]})
 const renderCrowd=crowdRenderer(S)
 function sidewalk(b){
- let n=(b.s%224+224)%224,k=Math.floor(n/56),q=n%56-28
- return [b.cx+[q,28,-q,-28][k],b.cz+[-28,q,28,-q][k],pi/2*(k+1)+(b.vel<0?pi:0)]
+ let n=(b.s%544+544)%544,k=Math.floor(n/136),q=n%136-68
+ return [b.cx+[q,68,-q,-68][k],b.cz+[-68,q,68,-q][k],pi/2*(k+1)+(b.vel<0?pi:0)]
 }
 function footpath(px,pz){
  let best=Infinity,at
- for(let n=0;n<walkers.length;n+=64){let b=walkers[n],a=clamp(px-b.cx,-28,28),c=clamp(pz-b.cz,-28,28)
- for(let s of [28+a,84+c,140-a,196-c]){
+ for(let n=0;n<walkers.length;n+=256){let b=walkers[n],a=clamp(px-b.cx,-68,68),c=clamp(pz-b.cz,-68,68)
+ for(let s of [68+a,204+c,340-a,476-c]){
  let t={cx:b.cx,cz:b.cz,s,vel:1},[u,w]=sidewalk(t),d=hypot(px-u,pz-w)
  if(d<best){at=t;best=d}
  }}
@@ -119,20 +119,20 @@ function makeFleet(model){
  g.add(shell);g.shell=shell
  if(i)g.add(shadow.clone())
  g.idNo=i+1;g.dir=i%4<2?1:-1;g.axis=i%2?'x':'z';g.position[g.axis]=rnd()*640-320
- g.position[i%2?'z':'x']=((i*5)%9-4)*80+g.dir*(i%2?4:-4)
+ g.position[i%2?'z':'x']=((i*5)%5-2)*160+g.dir*(i%2?4:-4)
  g.rotation.y=i%2?-pi/2*g.dir:g.dir>0?pi:0;g.v=8+rnd()*9;g.cruise=g.v
  g.bike=i>=96&&i<120||i>=200;g.curb=i>=120
  if(g.bike){g.remove(shell);g.shell=(g.curb?parkedBike:movingBike).clone();g.add(g.shell);g.children[0].scale.set(.46,1.12,1)}
  if(g.curb){
- const n=((i-120)*53+73)%144,vary=n%2,road=Math.floor(n/2)%9,block=Math.floor(n/18)
+ const n=((i-120)*53+73)%144,vary=n%2,road=Math.floor(n/2)%5,block=Math.floor(n/10)
  g.axis=vary?'x':'z';g.dir=(block+road)%2?1:-1
- g.position[g.axis]=-280+block*80+(vary?6:-6)
- g.position[vary?'z':'x']=(road-4)*80+g.dir*(vary?7.9:-7.9)
+ g.position[g.axis]=-285+Math.floor(block/3)*160+block%3*41+(vary?6:-6)
+ g.position[vary?'z':'x']=(road-2)*160+g.dir*(vary?7.9:-7.9)
  g.rotation.y=vary?-Math.PI/2*g.dir:g.dir>0?Math.PI:0;g.park=true;g.v=0
  }else if(i){
- const n=i-1,along=n%2,lane=Math.floor(n/4)%9
- g.position[g.axis]=-292+Math.floor(n/36)*163+lane*11+(n%4)*14
- g.position[along?'x':'z']=(lane-4)*80+g.dir*(along?-4:4)
+ const n=i-1,along=n%2,lane=Math.floor(n/4)%5
+ g.position[g.axis]=-300+Math.floor(n/20)*103+lane*8+Math.floor(n%4/2)*35
+ g.position[along?'x':'z']=(lane-2)*160+g.dir*(along?-4:4)
  }
  if(i===0){g.position.set(4,0,64);g.rotation.y=0;g.v=0}
  g.homeDir=g.dir;g.homeAxis=g.axis;g.homeCurb=g.curb;g.home=[g.position.clone(),g.rotation.y,g.v];fleet.push(g)
@@ -144,7 +144,7 @@ gate.add(new T.Mesh(new T.CylinderGeometry(6,6,40,32,1,true),new T.MeshBasicMate
 let arrow=new T.Mesh(new T.ConeGeometry(1.2,2,5),ring.material);arrow.rotation.z=pi;gate.add(arrow)
 let keys={},active=false,started=false,mode=false,x=4,z=64,yaw=0,v=0,money=0,time=0,stage=0,heat=0,cool=0,view=0,notice=0,clock=0,record=0
 try{record=+localStorage.tifDrive||0}catch{}
-const route=[[4,-4],[156,-4],[156,-164],[-84,-164],[-84,76],[-244,76],[-244,236],[76,236],[76,76],[4,76]]
+const route=[[4,-4],[156,-4],[156,-164],[-4,-164],[-4,156],[-164,156],[-164,316],[156,316],[156,156],[4,156]]
 function tell(t){$('msg').textContent=t;notice=2}
 const gap=t=>abs(t-round(t/L)*L),blocked=(a,b)=>Math.max(abs(a),abs(b))>327||Math.min(gap(a),gap(b))>7.55
 let pilot={},warning='',beepAt=0,lastTone='',sim=0
@@ -173,7 +173,7 @@ function change(){
  player.axis=axis;player.dir=Math.sign(horiz?sin(yaw):-cos(yaw));player.curb=true
  player.position.set(x,0,z)
  const pos=player.position,origin=pos[axis]
- pos[side]=round(pos[side]/80)*80+player.dir*(horiz?7.9:-7.9)
+ pos[side]=round(pos[side]/160)*160+player.dir*(horiz?7.9:-7.9)
  for(let n=0;n<110;n++){
   let t=origin+(n%2?1:-1)*Math.ceil(n/2)*6
   if(abs(t)>301||gap(t)<19||fleet.some(g=>g!==player&&g.park&&abs(g.position[side]-pos[side])<2&&abs(g.position[axis]-t)<6))continue
@@ -188,7 +188,7 @@ function change(){
  let prev=player;player=options[choice];if(player===cop)stopPursuit()
  if(player.curb){
  const k=player.axis==='x'?'z':'x',pos=player.position
- const lane=round(pos[k]/80)*80+(player.axis==='x'?4:-4)*player.dir
+ const lane=round(pos[k]/160)*160+(player.axis==='x'?4:-4)*player.dir
  if(fleet.some(g=>g!==player&&abs(g.position[k]-lane)<2.7&&abs(g.position[player.axis]-pos[player.axis])<7)){player=prev;tell('Așteaptă să se elibereze banda');return}
  pos[k]=lane;player.curb=false
  }
@@ -202,7 +202,7 @@ function play(run){
  protect(null);prioritize(null)
  stopPursuit()
  for(let g of fleet){g.position.copy(g.home[0]);g.rotation.set(0,g.home[1],0);g.v=g.home[2];g.dir=g.homeDir;g.axis=g.homeAxis;g.curb=g.homeCurb;g.park=g.curb;g.retired=false}
- player=fleet[0];walk=null;me.visible=false;mode=run;x=4;z=64;yaw=v=money=heat=cool=stage=0;beepAt=sim=0;time=240;started=true;resetBody();ui();resumeGame();tell(run?'Treci prin balizele turcoaz':'E · Coboară și explorează')
+ player=fleet[0];walk=null;me.visible=false;mode=run;x=4;z=64;yaw=v=money=heat=cool=stage=0;job=null;nextJob=9;onFoot=false;beepAt=sim=0;time=240;started=true;resetBody();ui();resumeGame();tell(run?'Treci prin balizele turcoaz':'E · Coboară și explorează')
 }
 function resumeGame(){active=true;updateShiftVisibility();$('panel').hidden=true;audio.enable()}
 $('enter').onclick=change
@@ -360,15 +360,84 @@ function step(dt){
  }}
 }
 const m=$('map').getContext('2d')
+import regions from './regions.cjs'
+import atlas from './atlas.png'
+const names=new Intl.DisplayNames(['ro'],{type:'region'})
+const sites=regions.map(([code],id)=>{
+ const i=Math.floor(id/16)*160-240,j=Math.floor(id/4)%4*160-240,a=id%4<2?-1:1,b=id%2?-1:1
+ return {id,name:names.of(code.toUpperCase()),flags:[[i+a*33,j+b*61],[i+a*61,j+b*33]]}
+})
+const visited=new Set()
+try{for(const n of JSON.parse(localStorage.drivePassport||'[]'))if(sites[n])visited.add(n)}catch{}
+$('flag').style.backgroundImage='url('+atlas+')'
+let lastCountry=-1,job=null,nextJob=9,onFoot=false,shoot=false
+const marker=new T.Mesh(new T.OctahedronGeometry(.63),new T.MeshBasicMaterial({color:0xff398d,depthTest:false}))
+marker.renderOrder=900;S.add(marker)
+function locate(t){
+ if(t.foot){const [a,b,r]=sidewalk(t.actor);return [a+cos(r)*.74,b+sin(r)*.74]}
+ return [t.actor.position.x,t.actor.position.z]
+}
+function tour(){
+ $('tour').hidden=!active
+ marker.visible=false
+ if(!active)return
+ let best=37,id=-1
+ for(const s of sites)for(const [a,b] of s.flags){
+ const d=hypot(a-x,b-z)
+ if(d<best){best=d;id=s.id}
+ }
+ if(id!==lastCountry||!$('country').textContent){
+ lastCountry=id
+ if(id>=0&&!visited.has(id)){visited.add(id);try{localStorage.drivePassport=JSON.stringify([...visited])}catch{}}
+ $('flag').hidden=id<0
+ if(id>=0)$('flag').style.backgroundPosition=(id%8*100/7)+'% '+(Math.floor(id/8)*100/7)+'%'
+ $('country').textContent=(id<0?'Țări':sites[id].name)+' · '+visited.size+'/'+sites.length
+ }
+ if(job&&(job.actor===player||sim>job.until)){job=null;nextJob=sim+10}
+ if(!job&&sim>=nextJob){
+ const actors=onFoot?walkers:fleet.filter(g=>!g.bike&&!g.park&&g!==player&&g!==cop&&g.v>1)
+ let list=actors.map(actor=>{const t={actor,foot:onFoot},[a,b]=locate(t);return {...t,d:hypot(a-x,b-z)}}).filter(t=>t.d>45&&t.d<165)
+ if(list.length){
+ job=list[Math.floor(Math.random()*list.length)]
+ job.name=['Alex','Matei','Luca','Eric','Radu','Vlad'][Math.floor(Math.random()*6)]
+ job.until=sim+160;onFoot=!onFoot
+ }}
+ $('quest').hidden=!job
+ if(!job)return
+ const [a,b]=locate(job),d=hypot(a-x,b-z)
+ job.ready=d<=(job.foot?8:19)&&(job.foot?!!walk:!walk)
+ $('task').textContent='Găsește-l pe '+job.name+', '+(job.foot?'merge pe jos!':'e în mașină!')+' · '+Math.ceil(d)+' m'+(job.foot&&!walk?' · WALK':!job.foot&&walk?' · Urcă':'')
+ $('photo').disabled=!job.ready
+ const [u,w]=warp(a,b)
+ marker.visible=d<110;marker.position.set(u,3.2+.22*sin(clock*4),w)
+}
+$('photo').onclick=()=>{if(active&&job?.ready)shoot=true}
+function capture(){
+ shoot=false
+ if(!job?.ready)return
+ const cam=new T.PerspectiveCamera(46,C.aspect,.08,180),[a,b]=locate(job),[u,w]=warp(a,b),[px,pz]=warp(x,z)
+ const angle=Math.atan2(px-u,pz-w),dist=(job.foot?4:8)*Math.max(1,1/C.aspect)
+ cam.position.set(u+sin(angle)*dist,job.foot?2:3,w+cos(angle)*dist);cam.lookAt(u,1,w)
+ marker.visible=false
+ R.render(S,cam)
+ const pic=$('snapshot');pic.width=R.domElement.width;pic.height=R.domElement.height
+ pic.getContext('2d').drawImage(R.domElement,0,0);pic.hidden=false;setTimeout(()=>pic.hidden=true,2400)
+ tell(job.name+' fotografiat! +250 lei');money+=250;job=null;nextJob=sim+24
+}
+
 function draw(){
  m.fillStyle='#111833';m.fillRect(0,0,300,300);m.save();m.translate(150,150);m.rotate(-heading(x,z,yaw));m.scale(.52,.52);let [u,w]=warp(x,z);m.translate(-u,-w)
  m.strokeStyle='#586482';m.lineWidth=17
- for(let i=-320;i<=320;i+=80)for(let k of [0,1]){
+ for(let i=-320;i<=320;i+=160)for(let k of [0,1]){
  m.beginPath();for(let j=-330;j<=330;j+=5)m.lineTo(...warp(k?i:j,k?j:i));m.stroke()}
  function dot(a,b,c,r){m.fillStyle=c;m.beginPath();m.arc(...warp(a,b),r,0,2*pi);m.fill()}
  for(let g of fleet)if(!g.park)dot(g.position.x,g.position.z,'#ffb566',4)
  if(walk)dot(options[choice].position.x,options[choice].position.z,'#5affce',11);if(heat)dot(cop.position.x,cop.position.z,'red',10)
  if(mode){let [a,b]=route[stage],f=Math.min(1,250/hypot(a-x,b-z));dot(x+(a-x)*f,z+(b-z)*f,'#54ffde',14)}
+ if(job){
+ const [a,b]=warp(...locate(job)),k=Math.min(1,245/hypot(a-u,b-w))
+ m.beginPath();m.arc(u+(a-u)*k,w+(b-w)*k,14,0,2*pi);m.fillStyle='#ff2988';m.fill();m.strokeStyle='white';m.lineWidth=4;m.stroke()
+ }
  m.restore();m.fillStyle='white';m.beginPath();m.moveTo(150,130);m.lineTo(163,165);m.lineTo(150,158);m.lineTo(137,165);m.fill()
 }
 let last=performance.now()
@@ -378,15 +447,13 @@ function frame(now){
  updateShiftVisibility()
  let p=new V(x,0,z),[wx,wz]=warp(x,z)
  updateSignals(sim)
- const approachDistance=Math.max(gap(x),gap(z))
- const widen=started&&!walk?clamp((39-approachDistance)/24,0,1):0
- C.fov=ease(C.fov,(innerWidth<innerHeight?75:62)+widen*26,6,dt);C.updateProjectionMatrix()
+ C.fov=ease(C.fov,(innerWidth<innerHeight?75:62),6,dt);C.updateProjectionMatrix()
  if(!started){C.position.set(wx+4,2.4,wz+6);C.lookAt(wx-1.6,1,wz+1)}
  else{
  const angle=heading(x,z,camYaw),f=new V(sin(angle),0,-cos(angle))
  const ahead=heading(x+sin(yaw)*7,z-cos(yaw)*7,yaw)
  const lead=angle+Math.atan2(sin(ahead-angle),cos(ahead-angle))*.55+camLead*.52
- let d=walk?3.9:[8,13,2.8][view]+Math.min(1.7,abs(v)*.041),h=walk?2.45:[3.5,7,2.1][view]+widen*2.35
+ let d=walk?3.9:[8,13,2.8][view]+Math.min(1.7,abs(v)*.041),h=walk?2.45:[3.5,7,2.1][view]
  while(d>1.5&&Math.min(gap(x-sin(camYaw)*d),gap(z+cos(camYaw)*d))>13)d-=.3
  C.position.set(wx,0,wz).addScaledVector(f,-d);C.position.y=h+body.y*.25;C.lookAt(wx+sin(lead)*6,walk?1.38:1,wz-cos(lead)*6)}
  sky.position.copy(C.position)
@@ -399,7 +466,7 @@ function frame(now){
  if(active)audio.mix(voices.sort((a,b)=>a.d-b.d),walk)
  let people=[]
  for(let b of walkers){if(active)b.s+=b.vel*dt
- let [a,c,r]=sidewalk(b);a+=cos(r)*.74;c+=sin(r)*.74;let d=hypot(a-x,c-z);if(d<85&&(!walk||d>1.45))people.push({a,c,r,d,b})}
+ let [a,c,r]=sidewalk(b);a+=cos(r)*.74;c+=sin(r)*.74;let d=hypot(a-x,c-z);if(d<85&&(!walk||d>1.45||job?.actor===b))people.push({a,c,r,d,b})}
  people.sort((a,b)=>a.d-b.d)
  renderCrowd(people)
  beacon.visible=!!walk;gate.visible=mode&&!walk
@@ -413,13 +480,14 @@ function frame(now){
  const q=pilot.plan
  $('guide').textContent=!active?'':walk?(walk.path?.cross&&!walk.path.clear?'AȘTEAPTĂ · TRECERE':walk.turn?(walk.turn<0?'◀ STÂNGA':'DREAPTA ▶'):'WALK · ↑ ↓'):warning||(q?(q.side<0?'◀ STÂNGA':'DREAPTA ▶')+' · '+q.limit+' km/h':pilot.arc?'VIRAJ ASISTAT':reverse?'◀ MARȘARIER':'↑ GHIDARE ACTIVĂ')
  $('guide').className=!walk&&warning?'danger':''
- $('region').textContent=started?district(x,z).toUpperCase()+' · PORT AURORA':'PORT AURORA'
- draw()
+ $('region').textContent=started?'CITY TOUR'+' · PORT AURORA':'PORT AURORA'
+ tour();draw()
  const save=[]
  for(let g of [...fleet,me,gate,beacon])if(g.visible){
  const {x:a,z:b}=g.position;save.push([g,a,b,g.rotation.y])
  const [u,w]=warp(a,b)
  g.rotation.y=-heading(a,b,-g.rotation.y);g.position.x=u;g.position.z=w}
+ if(shoot)capture()
  R.render(S,C)
  for(let [g,a,b,r] of save){g.position.x=a;g.position.z=b;g.rotation.y=r}
  requestAnimationFrame(frame)

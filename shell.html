@@ -33,5 +33,13 @@ body:has(#panel:not([hidden])) #tools{display:none}
 <div id=tools><button id=power>STANDARD</button><button id=enter>WALK</button><button id=pick hidden>Tab · Schimbă</button><button id=horn>H · Claxon</button><button id=mute>Sunet ON</button></div><div id="reverse" role="slider" tabindex="0" aria-label="Sens de mers" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="1" aria-valuenow="1" aria-valuetext="Drive"><span>↑<br>D</span><i></i><span>R<br>↓</span></div><div id=guide></div><div id=msg></div>
 <footer><canvas id=map width=300 height=300></canvas><article><span id=speed>0</span> km/h<small id=cash></small><b id=heat></b></article></footer>
 <nav><div><button data-k=a>◀</button> <button data-k=d>▶</button></div><div><button data-k=" ">■</button> <button data-k=s>▼</button> <button data-k=w>▲</button></div></nav>
-<section id=panel><small>TiFgames　 /　 LONG RANGE RWD</small><h1>PORT<br><b>AURORA</b></h1><p id=info>Se încarcă Tesla Model 3 Highland…</p><button id=go disabled>CURSĂ URBANĂ</button><button id=free disabled>CONDUS LIBER</button><button id=resume hidden>CONTINUĂ</button><a id=credits target=_blank href="https://sketchfab.com/3d-models/tesla-model-3-2024-36c52f3f89f6439c90310f14e8ff33f2">Model 3 · RBLXSupercars / brandonleong28 · CC BY 4.0</a><a href="credits.txt" target="_blank">Credite · sunet urban Berlin / Panjamo</a></section>
-<script>/*BUNDLE*/</script></html>
+<section id=panel><small>TiFgames　 /　 LONG RANGE RWD</small><h1>PORT<br><b>AURORA</b></h1><p id=info>Se încarcă Tesla Model 3 Highland…</p><button id=go disabled>CURSĂ URBANĂ</button><button id=free disabled>CONDUS LIBER</button><button id=resume hidden>CONTINUĂ</button><a style="color:white;font-size:10px" href="credits.txt" target="_blank">© 3DBAG by tudelft3d and 3DGI · CC BY 4.0</a><a id=credits target=_blank href="https://sketchfab.com/3d-models/tesla-model-3-2024-36c52f3f89f6439c90310f14e8ff33f2">Model 3 · RBLXSupercars / brandonleong28 · CC BY 4.0</a><a href="credits.txt" target="_blank">Credite · sunet urban Berlin / Panjamo</a></section>
+<style>
+#tour{position:fixed;top:83px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;width:max-content;max-width:85vw;font-size:13px}
+#passport,#quest{background:#10182eef;padding:5px 10px;border-radius:14px;margin:3px auto;width:fit-content}
+#flag{width:28px;height:21px;background-size:800% 800%;vertical-align:middle;margin-right:6px;display:inline-block}
+#flag[hidden]{display:none}
+#task{color:#ff93c2}#photo{pointer-events:auto;background:#cc206b;color:white;padding:7px;margin-left:6px;font-size:12px}
+#photo:disabled{opacity:.55}#snapshot{position:fixed;left:33%;top:34%;width:34%;border:5px solid white;transform:rotate(-4deg);pointer-events:none}
+@media(max-height:550px),(max-width:700px){#tour{top:103px;font-size:11px}#msg{top:45%}#flag{width:20px;height:15px}}
+</style><div id=tour hidden><div id=passport><i id=flag hidden></i><span id=country></span></div><div id=quest hidden><span id=task></span><button id=photo>📱📸 POZA</button></div></div><canvas id=snapshot hidden></canvas><script>/*BUNDLE*/</script></html>
