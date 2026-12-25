@@ -1,4 +1,4 @@
-import {building} from './buildings.js'
+import {building,skyline} from './buildings.js'
 import * as T from 'three'
 import regions from './regions.cjs'
 import atlas from './atlas.png'
@@ -6,6 +6,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {signal,warp} from './pilot.mjs'
 export function district(x,z){return regions[Math.min(7,Math.max(0,Math.floor((x+320)/80)))*8+Math.min(7,Math.max(0,Math.floor((z+320)/80)))][0]}
 export function world(S,box,rnd){
+ skyline(S)
  const flags=[],lights=[]
  function flag(x,y,z,angle,id){
  const g=new T.PlaneGeometry(7.6,5.7,4,1).rotateY(angle).translate(x,y,z),uv=g.attributes.uv

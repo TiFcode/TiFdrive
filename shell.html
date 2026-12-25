@@ -86,4 +86,6 @@ body:has(#panel:not([hidden])) #tools{display:none}
  nav button{width:9vw}
  #guide.danger{bottom:55px}
 }
+#speech{position:fixed;pointer-events:none;transform:translate(-50%,-100%);background:#fffaf0;color:#142031;border:2px solid #142031;box-shadow:2px 3px #14203185;border-radius:20px;max-width:176px;width:max-content;text-align:center;padding:7px 11px;font:bold 12px/1.2 Arial}
+#speech:after{content:"";position:absolute;bottom:-8px;left:calc(50% + var(--tip) - 6px);width:11px;height:11px;background:#fffaf0;transform:rotate(45deg);border-right:2px solid #142031;border-bottom:2px solid #142031}
 </style><dialog id=prefs><h2>Setări avansate</h2><label><input id=manual type=checkbox> Full manual driving</label><p>A/D sau ◀ ▶ controlează direct direcția.<br>Frânarea de siguranță rămâne activă.</p><form method=dialog><button>Continuă</button></form></dialog><div id=tour hidden><div id=passport><i id=flag hidden></i><span id=country></span><small id=city></small></div></div><div id=quest hidden><span id=task></span><button id=photo>📱📸 POZA</button></div><canvas id=snapshot hidden></canvas><script>/*BUNDLE*/</script></html>

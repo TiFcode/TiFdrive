@@ -85,3 +85,23 @@ export function building(S,id,x,z,wall,trim,code,slot){
  const mesh=new T.Mesh(geo,mat)
  mesh.userData.site=code+slot;mesh.position.set(a,.23,b);S.add(mesh)
 }
+
+// Two staggered rows outside the playable streets, drawn in batches.
+export function skyline(scene){
+ const geometry=new T.BoxGeometry(),uv=geometry.attributes.uv
+ for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*2,uv.getY(i)*10)
+ const batches=masonry.map(()=>[]),dummy=new T.Object3D()
+ let n=0
+ for(const sign of [-1,1])for(const axis of [0,1])for(let row=0;row<2;row++){
+ for(let i=-16;i<=16;i++){
+ const t=i*24+row*12,d=sign*(380+row*35)
+ const [x,z]=warp(axis?t:d,axis?d:t)
+ const h=14+row*21+((n*17)%23)
+ dummy.position.set(x,h/2,z);dummy.scale.set(23,h,23);dummy.rotation.y=.07*Math.sin(n)
+ dummy.updateMatrix();batches[n++%9].push(dummy.matrix.clone())
+ }}
+ batches.forEach((list,k)=>{
+ const g=new T.InstancedMesh(geometry,masonry[k],list.length)
+ list.forEach((m,i)=>g.setMatrixAt(i,m));g.userData.skyline=true;scene.add(g)
+ })
+}

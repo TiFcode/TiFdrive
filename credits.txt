@@ -7,7 +7,7 @@ Ambient sound city street Berlin 2026-05-17 by Panjamo, CC BY-SA 4.0.
 https://commons.wikimedia.org/wiki/File:Ambient_sound_city_street_Berlin_2026-05-17.oga
 https://creativecommons.org/licenses/by-sa/4.0/
 Converted Ogg Opus to MP3; recording and conversion remain CC BY-SA 4.0.
-Horn and footstep sound effects: OpenAI Sound. Three.js: see three-license.txt.
+Horn sound effect: OpenAI Sound. Three.js: see three-license.txt.
 Flags: flag-icons by Lipis and contributors (MIT). https://github.com/lipis/flag-icons — see flags-license.txt
 
 City geometry © OpenStreetMap contributors https://www.openstreetmap.org/copyright
@@ -39,3 +39,4 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+Shoes: sturmankin, concrete_14a_lightshoes_walk.wav, https://freesound.org/people/sturmankin/sounds/272260/ CC0. Edited into individual footsteps, normalized.

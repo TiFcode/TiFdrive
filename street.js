@@ -12,7 +12,7 @@ export function crowdRenderer(scene){
  mesh.setMatrixAt(n,part.matrixWorld);mesh.setColorAt(n++,color)
  }
  for(let {a,c,r,b} of people.slice(0,480)){
- const [x,z]=warp(a,c),s=Math.sin(b.s*4)
+ const [x,z]=warp(a,c),s=b.pair!=null?0:Math.sin(b.s*4)
  root.position.set(x,.19,z);root.rotation.y=-heading(a,c,r);root.updateMatrixWorld()
  let [light,dark]=b.colors
  pod(0,1.66,0,.135,.17,.15,0,light);pod(0,1.66,-.064,.127,.148,.118,0,dark)

@@ -58,9 +58,30 @@ export class Tracking{
  update(dt,view,v,bend){
  if(abs(v)>.2)this.timer-=dt
  if(this.timer<=0){this.close=!this.close;view=this.close?2:0;this.timer=this.close?6+Math.random()*3:13+Math.random()*6}
- this.zoom+=(view===2?1-this.zoom:view===1?-1-this.zoom:-this.zoom)*(1-Math.exp(-1.45*dt))
- this.side+=(max(-.66,min(.66,bend))-this.side)*(1-Math.exp(-3.3*dt))
+ this.zoom+=(view===2?1-this.zoom:view===1?-1-this.zoom:-this.zoom)*(1-Math.exp(-.82*dt))
+ this.side+=(max(-.66,min(.66,bend))-this.side)*(1-Math.exp(-1.85*dt))
  const t=max(0,this.zoom),wide=max(0,-this.zoom)
  return {view,side:this.side,d:11-5.7*t+wide*4+abs(this.side)*t*3.6,h:5.6-3.85*t+wide*3.4,aim:6-4.8*t-abs(this.side)*t*1.65}
+ }
+}
+
+// Smooth the orbit separately from world translation: no extra lag at high speed.
+export class Glide{
+ constructor(){this.ready=false}
+ follow(camera,focus,offset,aim,dt){
+ if(!this.ready){
+ this.offset=offset.clone();this.aim=aim.clone();this.center=focus.clone();this.ready=true
+ }
+ const k=1-Math.exp(-2.15*Math.min(dt,.06))
+ this.offset.lerp(offset,k);this.aim.lerp(aim,k)
+ this.center.lerp(focus,1-Math.exp(-12*dt))
+ const pos=this.offset.clone()
+ const r=Math.hypot(pos.x,pos.z)
+ if(r<2.8){
+ const angle=Math.atan2(pos.x,pos.z)
+ pos.x=2.8*Math.sin(angle);pos.z=2.8*Math.cos(angle)
+ }
+ camera.position.copy(this.center).add(pos)
+ camera.lookAt(this.center.clone().add(this.aim))
  }
 }

@@ -1,15 +1,16 @@
 import street from './city.mp3'
 import horn from './horn.mp3'
-import foot from './step.mp3'
+import foot from './shoes.mp3'
 let ctx,bus,voices=[],muted=false
-const bg=new Audio(street),beep=new Audio(horn),step=new Audio(foot)
-bg.loop=true;beep.volume=.49;step.volume=.6
+const bg=new Audio(street),beep=new Audio(horn)
+bg.loop=true;beep.volume=.49
 function play(el){if(!muted){el.currentTime=0;el.play().catch(()=>{})}}
 export function honk(){play(beep)}
-export function tread(){play(step)}
+let shoes,bag=[]
 export function enable(){
  if(!ctx){
  ctx=new AudioContext();bus=ctx.createGain();bus.connect(ctx.destination)
+ fetch(foot).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(b=>shoes=b).catch(()=>{})
  for(let i=0;i<36;i++){
  let pan=ctx.createStereoPanner(),gain=ctx.createGain()
  gain.gain.value=0;gain.connect(pan);pan.connect(bus)
@@ -20,7 +21,7 @@ export function enable(){
  voices.push({tones,gain,pan})}}
  if(!muted){ctx.resume();bg.volume=.23;bg.play().catch(()=>{})}
 }
-export function quiet(){bg.pause();ctx?.suspend()}
+export function quiet(){window.speechSynthesis?.cancel();bg.pause();ctx?.suspend()}
 export function mute(){muted=!muted;muted?quiet():enable();return muted}
 export function mix(cars,walk){
  if(!ctx||muted)return
@@ -51,3 +52,22 @@ export function reversePulse(){
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.11,t+.012);g.gain.setValueAtTime(.11,t+.47);g.gain.linearRampToValueAtTime(0,t+.5)
  o.start(t);o.stop(t+.5)
 }
+export function tread(){
+ if(!shoes||muted)return
+ if(!bag.length)bag=Array.from({length:Math.round(shoes.duration/.48)},(_,i)=>i)
+ const i=bag.splice(Math.floor(Math.random()*bag.length),1)[0]
+ const src=ctx.createBufferSource(),g=ctx.createGain()
+ src.buffer=shoes;src.playbackRate.value=.95+Math.random()*.1
+ g.gain.value=.45+.21*Math.random();src.connect(g);g.connect(bus);src.start(0,i*.48,.474)
+}
+export function skid(){
+ if(!ctx||muted)return
+ const t=ctx.currentTime,amp=ctx.createGain()
+ amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(.072,t+.055);amp.gain.exponentialRampToValueAtTime(.0001,t+.78);amp.connect(bus)
+ for(const hz of [895,936,1410]){
+ const o=ctx.createOscillator();o.type='triangle'
+ for(let i=0;i<42;i++)o.frequency.linearRampToValueAtTime(hz*(1+.11*Math.sin(i*.27)-i*.004+Math.random()*.046),t+i*.018)
+ o.connect(amp);o.start(t);o.stop(t+.8)
+ }
+}
+export const audible=()=>!!ctx&&!muted&&ctx.state==='running'
