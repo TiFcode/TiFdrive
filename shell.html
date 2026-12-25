@@ -30,7 +30,7 @@ body:has(#panel:not([hidden])) #tools{display:none}
 #tools #enter{background:#ffdf53;color:#191c32;font-size:17px;font-weight:1000;letter-spacing:1px;box-shadow:0 3px 0 #ad7822,0 0 15px #ffd54855}#tools #enter.walking{background:#61ffdf;font-size:13px}@media(max-height:540px),(max-width:800px){#tools #enter{font-size:13px;padding:8px 11px}}
 </style>
 <header><article><strong>TiF<b>drive</b></strong><small id=region>PORT AURORA</small></article><article id=hud>MODEL 3 • HIGHLAND</article><button id=cam>CAM</button><button id=menu>☰</button></header>
-<div id=tools><button id=power>STANDARD</button><button id=enter>WALK</button><button id=pick hidden>Tab · Schimbă</button><button id=horn>H · Claxon</button><button id=mute>Sunet ON</button></div><button hidden id=uturn>↶ 180°</button><div id="reverse" role="slider" tabindex="0" aria-label="Sens de mers" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="1" aria-valuenow="1" aria-valuetext="Drive"><span>↑<br>D</span><i></i><span>R<br>↓</span></div><div id=guide></div><div id=msg></div>
+<div id=tools><button id=power>STANDARD</button><button id=enter>WALK</button><button id=pick hidden>Tab · Schimbă</button><button id=horn>H · Claxon</button><button id=mute>Sunet ON</button></div><button hidden id=uturn>↶ 180°</button><div id="reverse" role="slider" tabindex="0" aria-label="Sens de mers" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="2" aria-valuenow="2" aria-valuetext="Drive"><span>D</span><b>P</b><i><svg viewBox="0 0 34 68"><defs><linearGradient id="paint"><stop stop-color="#8595a3"/><stop offset=".35" stop-color="#fff"/><stop offset=".72" stop-color="#e3eaf3"/><stop offset="1" stop-color="#778799"/></linearGradient></defs><rect x="3" y="1" width="28" height="66" rx="10" fill="url(#paint)"/><path fill="#14202c" d="M6 19Q17 14 28 19L26 48Q17 56 8 48Z"/><path fill="#36485a" d="M6 19Q17 14 28 19L25 28H9Z"/><path stroke="#fff" stroke-width="2" d="M6 9l5 -4M28 9l-5 -4"/><path stroke="#ff2837" stroke-width="3" d="M6 60l7 3M28 60l-7 3"/></svg></i><span>R</span></div><div id=guide></div><div id=msg></div>
 <footer><canvas id=map width=300 height=300></canvas><article><span id=speed>0</span> km/h<small id=cash></small><b id=heat></b></article></footer>
 <nav><div><button data-k=a>◀</button> <button data-k=d>▶</button></div><div><button data-k=" ">■</button> <button data-k=s>▼</button> <button data-k=w>▲</button></div></nav>
 <section id=panel><small>TiFgames　 /　 LONG RANGE RWD</small><h1>PORT<br><b>AURORA</b></h1><p id=info>Se încarcă Tesla Model 3 Highland…</p><button id=go disabled>CURSĂ URBANĂ</button><button id=free disabled>CONDUS LIBER</button><button id=resume hidden>CONTINUĂ</button><a style="color:white;font-size:10px" href="credits.txt" target="_blank">© 3DBAG by tudelft3d and 3DGI · CC BY 4.0</a><a id=credits target=_blank href="https://sketchfab.com/3d-models/tesla-model-3-2024-36c52f3f89f6439c90310f14e8ff33f2">Model 3 · RBLXSupercars / brandonleong28 · CC BY 4.0</a><a href="credits.txt" target="_blank">Credite · sunet urban Berlin / Panjamo</a></section>
@@ -47,4 +47,12 @@ body:has(#panel:not([hidden])) #tools{display:none}
 #passport{font-size:clamp(19px,4vw,25px);padding:6px 12px}
 #flag{width:48px;height:36px;margin-right:9px}
 @media(max-height:550px){#passport{font-size:18px}#flag{width:40px;height:30px}#uturn{top:43%}}
+#reverse{width:63px;height:clamp(144px,30dvh,224px);padding:10px 6px;align-items:flex-start;background:#111720ed}
+#reverse b,#reverse span{color:#8895a4;font:bold 16px Arial;pointer-events:none}
+#reverse i{left:24px;width:32px;height:31%;background:none!important;transition:transform .28s ease-out;pointer-events:none}
+#reverse i:after{display:none}#reverse svg{height:100%;width:100%;filter:drop-shadow(0 2px 3px #000)}
+#reverse[aria-valuenow="2"] i{transform:translateY(-144%)}#reverse[aria-valuenow="0"] i{transform:translateY(44%)}
+#reverse[aria-valuenow="2"] span:first-child,#reverse[aria-valuenow="1"] b{color:#61ffdf}
+#reverse[aria-valuenow="1"] span:first-child{color:#8895a4}
+#reverse.drag i{transition:none}
 </style><div id=tour hidden><div id=passport><i id=flag hidden></i><span id=country></span></div><div id=quest hidden><span id=task></span><button id=photo>📱📸 POZA</button></div></div><canvas id=snapshot hidden></canvas><script>/*BUNDLE*/</script></html>

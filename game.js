@@ -156,7 +156,7 @@ function requestTurn(side){
  pilot.plan=turnPlan(x,z,yaw,side)
  if(!pilot.plan)tell('Nu există stradă în această direcție')
 }
-function resetBody(){pilot={};warning='';body=state();camYaw=yaw;camLead=0;reverse=false;keys={};displayGear()}
+function resetBody(){pilot={};warning='';body=state();camYaw=yaw;camLead=0;parked=false;reverse=false;keys={};displayGear()}
 function ui(){
  $('enter').textContent=walk?'E · URCĂ':'WALK'
  $('enter').classList.toggle('walking',!!walk)
@@ -197,14 +197,14 @@ function change(){
  protect(null);player.park=false;x=player.position.x;z=player.position.z;yaw=-player.rotation.y;v=player.v
  walk=null;me.visible=false;cool=2;tell('Highland #'+player.idNo)
  }
- resetBody();ui()
+ resetBody();if(!walk&&player.bend){pilot.arc=player.bend.arc;player.bend=null}ui()
 }
 function pause(){cancelDrag();active=false;keys={};audio.quiet();$('panel').hidden=false;$('resume').hidden=!started}
 function play(run){
  turning=null
  protect(null);prioritize(null)
  stopPursuit()
- for(let g of fleet){g.position.copy(g.home[0]);g.rotation.set(0,g.home[1],0);g.v=g.home[2];g.dir=g.homeDir;g.axis=g.homeAxis;g.curb=g.homeCurb;g.park=g.curb;g.retired=false}
+ for(let g of fleet){g.position.copy(g.home[0]);g.rotation.set(0,g.home[1],0);g.v=g.home[2];g.dir=g.homeDir;g.axis=g.homeAxis;g.curb=g.homeCurb;g.park=g.curb;g.retired=false;g.bend=null}
  player=fleet[0];walk=null;me.visible=false;mode=run;x=4;z=64;yaw=v=money=heat=cool=stage=0;job=null;nextJob=9;onFoot=false;beepAt=sim=0;time=240;started=true;resetBody();ui();resumeGame();tell(run?'Treci prin balizele turcoaz':'E · Coboară și explorează')
 }
 function resumeGame(){active=true;updateShiftVisibility();$('panel').hidden=true;audio.enable()}
@@ -213,7 +213,8 @@ $('pick').onclick=()=>{if(walk)choice=(choice+1)%options.length}
 $('horn').onclick=()=>{if(active&&!walk)audio.honk()}
 $('power').onclick=()=>{chill=!chill;ui()}
 const strip=$('reverse'),thumb=strip.querySelector('i')
-let drag=null
+let drag=null,parked=false,holdTimer
+setInterval(()=>{if(active&&!walk&&reverse&&!parked)audio.reversePulse()},500)
 function updateShiftVisibility(){
  $('uturn').hidden=!active||!!walk||!!turning
  const hide=!!turning||!active||!!walk||!canShift(v)
@@ -221,12 +222,13 @@ function updateShiftVisibility(){
  if(strip.hidden!==hide)strip.hidden=hide
 }
 function displayGear(){
- strip.setAttribute('aria-valuenow',reverse?'0':'1')
- strip.setAttribute('aria-valuetext',reverse?'Reverse':'Drive')
+ strip.setAttribute('aria-valuenow',parked?'1':reverse?'0':'2')
+ strip.setAttribute('aria-valuetext',parked?'Park':reverse?'Reverse':'Drive')
 }
 let turning=null
 $('uturn').onclick=()=>{
  if(!active||walk||turning)return
+ if(parked){tell("Glisează în D sau R");return}
  if(!canShift(v)){tell('Întoarcere sub 25 km/h');return}
  const y=round((pilot.arc?.y??yaw)/(pi/2))*pi/2,a=round(sin(y)),b=-round(cos(y))
  const axis=x*a+z*b,road=round((-x*b+z*a)/L)*L
@@ -251,13 +253,13 @@ function turnStep(dt){
 }
 function shift(toReverse){
  if(turning)return
- if(!active||walk||toReverse===reverse)return
+ if(!active||walk||(!parked&&toReverse===reverse))return
  if(!canShift(v)){audio.warning(false);tell('D / R numai sub 25 km/h');return}
  pilot.plan=null;pilot.hold='';v=body.acc=player.v=0
- reverse=toReverse;displayGear()
+ parked=false;reverse=toReverse;displayGear()
 }
 function cancelDrag(){
- drag=null;strip.classList.remove('drag');thumb.style.transform=''
+ clearTimeout(holdTimer);drag=null;strip.classList.remove('drag');thumb.style.transform=''
 }
 strip.onpointerdown=e=>{
  e.preventDefault()
@@ -265,11 +267,16 @@ strip.onpointerdown=e=>{
  strip.setPointerCapture(e.pointerId)
  drag={id:e.pointerId,x:e.clientX,y:e.clientY}
  strip.classList.add('drag')
+ holdTimer=setTimeout(()=>{
+ if(!drag||!active||walk||turning||!canShift(v))return
+ cancelDrag();parked=true;reverse=false;player.v=v=body.acc=0;pilot.plan=null;keys={};displayGear();tell('P · Parcare')
+ },1000)
 }
 strip.onpointermove=e=>{
  if(e.pointerId!==drag?.id)return
- const range=strip.clientHeight*.31
- thumb.style.transform='translateY(calc(-50% + '+clamp(e.clientY-drag.y,-range,range)+'px))'
+ if(hypot(e.clientX-drag.x,e.clientY-drag.y)>9)clearTimeout(holdTimer)
+ const range=strip.clientHeight*.29
+ thumb.style.transform='translateY(calc(-50% + '+clamp((parked?0:reverse?range:-range)+e.clientY-drag.y,-range,range)+'px))'
 }
 strip.onpointerup=e=>{
  if(e.pointerId!==drag?.id)return
@@ -297,7 +304,7 @@ function pursuit(dt){
  cop.flash.material.color.set(Math.floor(clock*7)%2?0xff0033:0x0055ff)
  if(!walk&&hypot(dx,dz)<2.7&&abs(v)<3){money=Math.max(0,money-200);time-=5;v=0;stopPursuit();tell('Prins • penalizare')}
  if(!heat){if(!walk&&abs(v)>=3){money+=300;tell('Ai scăpat! +300 lei')}stopPursuit()
- cop.axis='z';cop.dir=1;cop.rotation.set(0,pi,0);cop.park=cop.curb=false;cop.v=8
+ cop.bend=null;cop.axis='z';cop.dir=1;cop.rotation.set(0,pi,0);cop.park=cop.curb=false;cop.v=8
  const lane=x>0?-164:156
  for(let t=-300;t<=300;t+=10)if(!fleet.some(o=>o!==cop&&hypot(o.position.x-lane,o.position.z-t)<10)){
  cop.position.set(lane,0,t);break}
@@ -309,6 +316,23 @@ function pursuit(dt){
  let k=gap(p.x)>.15?'x':gap(p.z)>.15?'z':abs(tx-p.x)>abs(tz-p.z)?'x':'z'
  let n=(k==='x'?tx:tz)-p[k];cop.v=9
  if(n){p[k]+=clamp(n,-9*dt,9*dt);cop.rotation.y=k==='x'?-Math.sign(n)*pi/2:n>0?pi:0}
+}
+function edgeTurn(g,dt){
+ const p=g.position,k=g.axis
+ if(!g.bend){
+ if(p[k]*g.dir<307)return false
+ const y=-g.rotation.y,a=round(sin(y)),b=-round(cos(y)),i=round(p.x/L)*L,j=round(p.z/L)*L
+ let side=g.idNo%3?1:-1
+ if(abs(i-side*b*L)>320||abs(j+side*a*L)>320)side=-side
+ g.bend={x:p.x,z:p.z,y,arc:{i,j,y,side,r:13-4*side,s:0}}
+ }
+ const t=g.bend
+ g.v=clamp(g.v,4,8);move(t,g.v*dt,g.v)
+ p.set(t.x,0,t.z);g.rotation.y=-t.y
+ if(!t.arc){
+ g.axis=abs(sin(t.y))>.5?'x':'z';g.dir=round(g.axis==='x'?sin(t.y):-cos(t.y));g.bend=null
+ }
+ return true
 }
 function step(dt){
  if(turning){turnStep(dt);return}
@@ -352,7 +376,7 @@ function step(dt){
  if(sim>=beepAt||lastTone!==tone&&urgent){audio.warning(urgent);beepAt=sim+(urgent?1:2);lastTone=tone}
  }else lastTone=''
  const gas=keys.w&&!risk.brake,brake=keys.s||keys[' ']||risk.brake
- v=drive(body,v,dt,gas&&!reverse,brake,gas&&reverse,0,chill)
+ v=parked?0:drive(body,v,dt,gas&&!reverse,brake,gas&&reverse,0,chill)
  if(risk.brake&&risk.distance<.36){v=body.acc=0}
  if(pilot.arc)v=clamp(v,-7,pilot.arc.limit/3.6)
  const [px,pz]=warp(x,z),[fx,fz]=warp(x+sin(yaw)*.1,z-cos(yaw)*.1)
@@ -368,6 +392,7 @@ function step(dt){
  cool-=dt
  for(let g of fleet){
  if(g===player||g.park||g===cop&&heat)continue
+ if(edgeTurn(g,dt))continue
  let p=g.position,k=g.axis
  const j=approach(p.x,p.z,-g.rotation.y)
  let desired=g.cruise
@@ -377,11 +402,11 @@ function step(dt){
  if(ahead>0&&ahead<7+g.v*g.v/12&&abs(o.position[other]-p[other])<2.85)desired=0
  }
  g.v=Math.min(g.v+3*dt,Math.max(desired,g.v-8*dt))
- p[k]+=dt*g.dir*g.v;if(abs(p[k])>326)p[k]=-326*g.dir
+ p[k]+=dt*g.dir*g.v
  if(!walk&&cool<=0&&hypot(x-p.x,z-p.z)<3.15){
  v*=.42;body.acc=0;cool=3
  if(!heat&&cop!==player&&!cop.retired){
- heat=23;cop.park=false;cop.flash.visible=true
+ cop.bend=null;heat=23;cop.park=false;cop.flash.visible=true
  cop.position.set(round(x/L)*L+(x>0?-160:160),0,round(z/L)*L);tell('Patrulă la distanță • 23 s')
  }}
  }
@@ -430,20 +455,20 @@ function tour(){
  if(id>=0)$('flag').style.backgroundPosition=(id%8*100/7)+'% '+(Math.floor(id/8)*100/7)+'%'
  $('country').textContent=(id<0?'Țări':sites[id].name)+' · '+visited.size+'/'+sites.length
  }
- if(job&&(job.actor===player||sim>job.until)){job=null;nextJob=sim+10}
+ if(job&&(job.actor===player)){job=null;nextJob=sim+10}
  if(!job&&sim>=nextJob){
  const actors=onFoot?walkers:fleet.filter(g=>!g.bike&&!g.park&&g!==player&&g!==cop&&g.v>1)
  let list=actors.map(actor=>{const t={actor,foot:onFoot},[a,b]=locate(t);return {...t,d:hypot(a-x,b-z)}}).filter(t=>t.d>45&&t.d<165)
  if(list.length){
  job=list[Math.floor(Math.random()*list.length)]
  job.name=['Alex','Matei','Luca','Eric','Radu','Vlad'][Math.floor(Math.random()*6)]
- job.until=sim+160;onFoot=!onFoot
+ onFoot=!onFoot
  }}
  $('quest').hidden=!job
  if(!job)return
  const [a,b]=locate(job),d=hypot(a-x,b-z)
- job.ready=d<=(job.foot?8:19)&&(job.foot?!!walk:!walk)
- $('task').textContent='Găsește-l pe '+job.name+', '+(job.foot?'merge pe jos!':'e în mașină!')+' · '+Math.ceil(d)+' m'+(job.foot&&!walk?' · WALK':!job.foot&&walk?' · Urcă':'')
+ job.ready=d<=(job.foot?8:45)&&(job.foot?!!walk:!walk)
+ $('task').textContent='Găsește-l pe '+job.name+', '+(job.foot?'merge pe jos!':'e în mașină!')+' · '+Math.ceil(d)+' m / '+(job.foot?8:45)+' m'+(job.foot&&!walk?' · WALK':!job.foot&&walk?' · Urcă':'')
  $('photo').disabled=!job.ready
  const [u,w]=warp(a,b)
  marker.visible=d<110;marker.position.set(u,3.2+.22*sin(clock*4),w)
@@ -511,11 +536,11 @@ function frame(now){
  $('hud').textContent='OPTIMUS · #'+target.idNo+' · '+round(p.distanceTo(target.position))+' m'}
  else if(mode){let [a,b]=route[stage];gate.position.set(a,0,b);arrow.position.y=4+sin(clock*3)*.6
  $('hud').innerHTML='<b>◆ '+(stage+1)+' / 10</b>　'+round(hypot(a-x,b-z))+' m　'+Math.ceil(time)+' s'}
- else $('hud').textContent=started?'HIGHLAND #'+player.idNo+' • '+(reverse?'R':'D'):'MODEL 3 • HIGHLAND'
+ else $('hud').textContent=started?'HIGHLAND #'+player.idNo+' • '+(parked?'P':reverse?'R':'D'):'MODEL 3 • HIGHLAND'
  $('speed').textContent=round((walk?walk.speed:abs(v))*3.6);$('cash').textContent=money+' LEI';$('heat').textContent=heat?'★ POLIȚIE '+Math.ceil(heat)+'s':''
  for(let g of S.children)if(g.userData.chunk)g.visible=g.boundingSphere.center.distanceTo(p)<210||g.boundingSphere.radius>100
  const q=pilot.plan
- $('guide').textContent=!active?'':turning?'↶ 180°':walk?(walk.path?.cross&&!walk.path.clear?'AȘTEAPTĂ · TRECERE':walk.turn?(walk.turn<0?'◀ STÂNGA':'DREAPTA ▶'):'WALK · ↑ ↓'):warning||(q?(q.side<0?'◀ STÂNGA':'DREAPTA ▶')+' · '+q.limit+' km/h':pilot.arc?'VIRAJ ASISTAT':reverse?'◀ MARȘARIER':'↑ GHIDARE ACTIVĂ')
+ $('guide').textContent=!active?'':parked?'P · PARCARE':turning?'↶ 180°':walk?(walk.path?.cross&&!walk.path.clear?'AȘTEAPTĂ · TRECERE':walk.turn?(walk.turn<0?'◀ STÂNGA':'DREAPTA ▶'):'WALK · ↑ ↓'):warning||(q?(q.side<0?'◀ STÂNGA':'DREAPTA ▶')+' · '+q.limit+' km/h':pilot.arc?'VIRAJ ASISTAT':reverse?'◀ MARȘARIER':'↑ GHIDARE ACTIVĂ')
  $('guide').className=!walk&&warning?'danger':''
  $('region').textContent=started?'CITY TOUR'+' · PORT AURORA':'PORT AURORA'
  tour();draw()
