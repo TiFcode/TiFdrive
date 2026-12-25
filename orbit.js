@@ -17,7 +17,7 @@ export function orbit(enabled){
  const size=contacts.size===2?distance():0
  if(!size){
  az=clamp(az-(e.clientX-p.x)*.008,-Math.PI,Math.PI)
- el=clamp(el+(e.clientY-p.y)*.006,-1.05,.65)
+ el=clamp(el-(e.clientY-p.y)*.006,-1.05,.65)
  }
  p.x=e.clientX;p.y=e.clientY
  if(size)zoom=clamp(zoom*size/distance(),.36,3.8)
@@ -38,7 +38,7 @@ export function orbit(enabled){
  if(!az&&!el&&zoom===1)return
  focus.copy(center);focus.y=walk?1.12:.94
  s.setFromVector3(delta.copy(camera.position).sub(focus))
- s.theta+=az*blend;s.phi=clamp(s.phi+el*blend,.12,1.56)
+ s.theta+=az*blend;s.phi=clamp(s.phi+el*blend,Math.PI/4,1.56)
  s.radius=clamp(s.radius*Math.pow(zoom,blend),walk?1.6:3.4,42)
  const aim=camera.getWorldDirection(new T.Vector3()).multiplyScalar(camera.position.distanceTo(focus)+4).add(camera.position)
  camera.position.copy(focus).add(delta.setFromSpherical(s))

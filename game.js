@@ -331,7 +331,7 @@ function parkingStep(dt){
  }
 }
 function finishWalk(dest){
- walk=dest
+ walk=dest;walk.startedAt=sim
  ;[x,z,yaw]=sidewalk(walk);me.visible=true;stride=0;lastStep=-.46;choice=0
  options=fleet.filter(g=>!g.bike).sort((a,b)=>a.position.distanceToSquared(me.position.set(x,0,z))-b.position.distanceToSquared(me.position))
  options.splice(options.indexOf(player),1);options.unshift(player)
@@ -788,7 +788,8 @@ function frame(now){
  const shot=tracking.update(active&&!walk?dt:0,view,v,bend)
  view=shot.view
  const orbit=angle-(walk?0:shot.side),f=new V(sin(orbit),0,-cos(orbit))
- const d=walk?3.9:shot.d,h=walk?2.45:shot.h,aim=walk?6:shot.aim
+ const wide=walk?smooth(clamp((sim-walk.startedAt-2)/2.5,0,1)):0
+ const d=walk?3.9+4.4*wide:shot.d,h=walk?2.45+2.35*wide:shot.h,aim=walk?6+wide:shot.aim
  const focus=new V(wx,0,wz)
  let offset=f.multiplyScalar(-d);offset.y=h+body.y*.25
  const aimAt=new V(sin(lead)*aim,walk?1.38:.96+aim*.08,-cos(lead)*aim)
