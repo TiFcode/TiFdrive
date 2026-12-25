@@ -40,3 +40,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 Shoes: sturmankin, concrete_14a_lightshoes_walk.wav, https://freesound.org/people/sturmankin/sounds/272260/ CC0. Edited into individual footsteps, normalized.
+
+Birds: SamsterBirdies, Bird ambience. Coniferous forest dawn chorus. https://freesound.org/people/SamsterBirdies/sounds/745273/ CC0. 48 excerpts, filtered and levelled.
+Asphalt 04 https://polyhaven.com/a/asphalt_04 and Urban Street 01 https://polyhaven.com/a/urban_street_01 — Poly Haven, CC0.

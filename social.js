@@ -1,7 +1,8 @@
+import {dialogues} from "./dialogue.mjs"
 import * as T from 'three'
 import {warp} from './pilot.mjs'
 import {audible} from './sound.js'
-const lines=[
+const lines=[...dialogues,
  ['De ce avem două brațe?','Ca să putem da o mână de ajutor!','Și cu cealaltă?','Salutăm un prieten!'],
  ['Azi am învățat un pas nou.','Îmi arăți și mie?','Sigur. Începem încet.','Uite, doi roboți care dansează!'],
  ['Ce ai în memoria ta preferată?','Prima zi când am ajutat un om.','Eu am salvat primul nostru salut.','Ce frumos că ne-am întâlnit!'],
@@ -40,7 +41,7 @@ export function talk(people,camera,time,active,walk){
  const pick=candidates.find(c=>c.b.pair!=null&&c.b.pair===pair)||candidates.find(c=>c.b.pair!=null)||candidates.find(c=>-c.b.serial===pair)||candidates[0]
  if(!pick)return
  const {b,turn,x,y}=pick;pair=b.pair??-b.serial
- const text=b.pair==null?passing[(turn+b.serial)%passing.length]:lines[(pair+Math.floor(turn/4))%lines.length][turn%4]
+ const text=b.pair==null?passing[(turn+b.serial)%passing.length]:lines[(pair*137+Math.floor(turn/4))%lines.length][turn%4]
  bubble.hidden=false;bubble.textContent=text
  const left=Math.max(90,Math.min(innerWidth-90,x))
  bubble.style.left=left+'px';bubble.style.top=y+'px';bubble.style.setProperty('--tip',(x-left)+'px')

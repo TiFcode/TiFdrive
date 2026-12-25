@@ -41,8 +41,9 @@ export function parkingTraffic(g,dt,fleet){
  }
  if(p.stage===2){
  p.clock+=dt
- if(p.clock<18+g.idNo%17)return true
- if(fleet.some(o=>o!==g&&!o.curb&&abs(o.position[k]-pos[k])<24&&abs(o.position[side]-road-sign*4)<3))return true
+ if(p.clock<5||p.retry>p.clock)return true
+ p.retry=p.clock+.28
+ if(fleet.some(o=>o!==g&&!o.curb&&abs(o.position[k]-pos[k])<17&&abs(o.position[side]-road-sign*4)<3))return true
  p.clock=0;p.stage=3;g.curb=g.park=false
  }
  p.clock+=dt
@@ -55,7 +56,7 @@ export function parkingTraffic(g,dt,fleet){
  g.v=(backup&&!out?-1:1)*10*6*progress*(1-progress)/span
  if(progress>=1){
  g.rotation.y=-base
- if(out){g.pull=null;g.v=0}
+ if(out){g.pull=null;g.v=0;g.trip=0}
  else{pos.set(spot.x,0,spot.z);g.curb=g.park=true;p.stage=2;p.clock=0;g.v=0}
  }
  return true
@@ -96,4 +97,9 @@ export function indicate(g,side,time){
  g.add(g.bulbs)
  }
  g.bulbs.scale.x=side;g.bulbs.visible=true
+}
+
+export function prepareExit(g){
+ const k=g.axis,side=k==='x'?'z':'x',dir=g.dir,sign=k==='x'?dir:-dir
+ g.pull={stage:2,clock:0,k,side,dir,sign,road:round(g.position[side]/160)*160,spot:g.position.clone(),t:g.position[k]*dir,base:-g.rotation.y}
 }

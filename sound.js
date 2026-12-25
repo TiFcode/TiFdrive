@@ -25,6 +25,7 @@ export function quiet(){window.speechSynthesis?.cancel();bg.pause();ctx?.suspend
 export function mute(){muted=!muted;muted?quiet():enable();return muted}
 export function mix(cars,walk){
  if(!ctx||muted)return
+ birdsong()
  bg.volume=walk?.5:.23
  let now=ctx.currentTime
  voices.forEach(({tones,gain,pan},i)=>{
@@ -71,3 +72,19 @@ export function skid(){
  }
 }
 export const audible=()=>!!ctx&&!muted&&ctx.state==='running'
+
+import chorus from './birds.mp3'
+let song,remaining=[],loading=false,nextCall=0
+function birdsong(){
+ if(!song){
+ if(!loading){loading=true;fetch(chorus).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(b=>song=b).catch(()=>{loading=false})}
+ return
+ }
+ if(ctx.currentTime<nextCall)return
+ if(!remaining.length)remaining=Array.from({length:48},(_,i)=>i)
+ const src=ctx.createBufferSource(),gain=ctx.createGain(),pan=ctx.createStereoPanner()
+ const clip=remaining.splice(Math.floor(Math.random()*remaining.length),1)[0]
+ src.buffer=song;pan.pan.value=Math.random()*1.7-.85;gain.gain.value=.18+Math.random()*.16
+ src.connect(gain);gain.connect(pan);pan.connect(bus);src.start(0,clip*2.5,2.49)
+ nextCall=ctx.currentTime+2.7+Math.random()*3.4
+}

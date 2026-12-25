@@ -1,3 +1,5 @@
+import {asphalt,polish,birds} from './citylife.js'
+import {prepareExit} from './traffic.js'
 import {orbit} from './orbit.js'
 import {requestSpace,parkingTraffic,indicate} from './traffic.js'
 import {Tracking,roll,Glide} from './tracking.js'
@@ -33,7 +35,7 @@ function box(x,y,z,w,h,d,c){if(Math.max(w,d)>25&&y>=0){
  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)tiles.push([x-w/2+w*(i+.5)/nx,y,z-d/2+d*(j+.5)/nz,w/nx,h,d/nz,c])
  }else tiles.push([x,y,z,w,h,d,c])}
 const B=320,L=160
-box(0,-.17,0,810,.3,810,0x60636a)
+asphalt(S);const flock=birds(S)
 for(let i=-B;i<=B;i+=L){
  for(let j=-B;j<B;j+=8)if(abs(j%160)>=16&&abs(j%160)<=144){
  box(i,.01,j,.15,.02,4,0xffdc83);box(j,.01,i,4,.02,.15,0xffdc83)
@@ -360,7 +362,7 @@ function play(run){nextPark=8;parking=null;walkQueued=false;redStop=null;skidAt=
  turning=null
  protect(null);prioritize(null)
  stopPursuit()
- for(let g of fleet){g.position.copy(g.home[0]);g.rotation.set(0,g.home[1],0);g.v=g.home[2];g.dir=g.homeDir;g.axis=g.homeAxis;g.curb=g.homeCurb;g.park=g.curb;g.retired=false;g.bend=null;g.pull=null;g.cruiseLimit=null}
+ for(let g of fleet){g.position.copy(g.home[0]);g.rotation.set(0,g.home[1],0);g.v=g.home[2];g.dir=g.homeDir;g.axis=g.homeAxis;g.curb=g.homeCurb;g.park=g.curb;g.trip=null;g.retired=false;g.bend=null;g.pull=null;g.cruiseLimit=null}
  player=fleet[0];walk=null;me.visible=false;mode=run;x=4;z=64;yaw=v=money=heat=cool=stage=0;job=null;nextJob=9;onFoot=false;beepAt=sim=0;time=240;started=true;resetBody();ui();resumeGame();tell(run?'Treci prin balizele turcoaz':'E · Coboară și explorează')
 }
 function resumeGame(){active=true;updateShiftVisibility();$('panel').hidden=true;audio.enable()}
@@ -391,7 +393,7 @@ function sideOfTurn(g){
  if(manual&&gap(x)<25&&gap(z)<25&&abs(body.steer)>.015)return Math.sign(body.steer)
  return pilot.arc?.side||pilot.plan?.side||0
  }
- if(g.pull)return [1,1,0,-1][g.pull.stage]
+ if(g.pull)return g.pull.stage===2?(g.pull.clock>=3.2?-1:0):[1,1,0,-1][g.pull.stage]
  if(g.bend)return g.bend.arc.side
  if(g.park||g===cop&&heat||g.position[g.axis]*g.dir<267)return 0
  const j=approach(g.position.x,g.position.z,-g.rotation.y)
@@ -602,7 +604,15 @@ function simulate(dt){
  const near=fleet.filter(g=>!g.curb&&!g.bike&&g!==player&&g!==job?.actor&&hypot(g.position.x-x,g.position.z-z)<105)
  for(let i=0;i<Math.min(near.length,5);i++)if(yieldCar(near[Math.floor(Math.random()*near.length)],Math.random()<.58))break
  }
- for(const g of fleet)if(g.pull?.stage===2&&g!==player)parkingTraffic(g,dt,fleet)
+ for(const g of fleet){
+ if(g===player||g.bike||g===cop)continue
+ if(g.curb&&!g.pull&&abs(g.position.x-x)<72&&abs(g.position.z-z)<72)prepareExit(g)
+ if(g.pull?.stage===2)parkingTraffic(g,dt,fleet)
+ if(g.trip!=null&&!g.curb&&!g.pull){
+ g.trip+=dt
+ if(g.trip>14+g.idNo%17){if(yieldCar(g,g.idNo%2===0))g.trip=null;else g.trip-=5}
+ }
+ }
  const moving=fleet.filter(g=>!g.curb)
  for(let g of moving){
  if(g===player||g.park||g===cop&&heat)continue
@@ -800,7 +810,7 @@ function frame(now){
  }
  glide.follow(C,focus,offset,aimAt,dt)
  freeLook(C,glide.center,dt,walk)}
- sky.position.copy(C.position)
+ sky.position.copy(C.position);flock(sim,wx,wz);polish(walk?null:player)
  let voices=[]
  for(let g of fleet){
  let a=g.position.x-x,b=g.position.z-z,d=hypot(a,b)
