@@ -1,3 +1,4 @@
+import {gardens,pathRibbon,distantCars} from './boulevard.js'
 import {crowdRenderer,bikeModel} from './street.js'
 import {prioritize,protect} from './pilot.mjs'
 import {accelerate,segment} from './walk.mjs'
@@ -12,11 +13,11 @@ import glb from './model.glb'
 const $=id=>document.getElementById(id),R=new T.WebGLRenderer({antialias:false}),S=new T.Scene,C=new T.PerspectiveCamera(63,1,.09,520),V=T.Vector3,pi=Math.PI,{sin,cos,abs,hypot,round}=Math
 R.domElement.id='world';document.body.append(R.domElement)
 onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setPixelRatio(Math.min(1.5,devicePixelRatio));R.setSize(innerWidth,innerHeight)};onresize()
-S.fog=new T.FogExp2(0xffb49e,.006)
+S.fog=new T.FogExp2(0xb3dbf2,.0052)
 S.environment=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture
-S.add(new T.HemisphereLight(0xffeeff,0xaab4ea,1.65))
-const sun=new T.DirectionalLight(0xffdbac,2.4);sun.position.set(-80,55,40);S.add(sun)
-let sky=new T.Mesh(new T.SphereGeometry(440,40,28),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 v;void main(){vec3 d=normalize(v);float h=max(d.y,0.);vec3 c=mix(vec3(1.,.69,.55),vec3(.34,.32,.69),smoothstep(.0,.44,h));float r=distance(d,normalize(vec3(-.04,.105,-1.)));gl_FragColor=vec4(c+vec3(1.,.65,.24)*(.8*(1.-smoothstep(.069,.071,r))+.33*exp(-9.*r)),1.);}`}))
+S.add(new T.HemisphereLight(0xe0f3ff,0x939485,1.8))
+const sun=new T.DirectionalLight(0xfff1d2,2.65);sun.position.set(-80,55,40);S.add(sun)
+let sky=new T.Mesh(new T.SphereGeometry(440,40,28),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 v;void main(){vec3 d=normalize(v);float h=max(d.y,0.);vec3 c=mix(vec3(.76,.89,.98),vec3(.12,.51,.89),smoothstep(.0,.38,h));float r=distance(d,normalize(vec3(-.82,.57,.4)));gl_FragColor=vec4(c+vec3(1.,.65,.24)*(.8*(1.-smoothstep(.069,.071,r))+.33*exp(-9.*r)),1.);}`}))
 S.add(sky)
 let seed=144,rnd=()=>((seed=seed*16807%2147483647)/2147483647)
 const cube=new T.BoxGeometry,tiles=[],obj=new T.Object3D
@@ -25,19 +26,19 @@ function box(x,y,z,w,h,d,c){if(Math.max(w,d)>25&&y>=0){
  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)tiles.push([x-w/2+w*(i+.5)/nx,y,z-d/2+d*(j+.5)/nz,w/nx,h,d/nz,c])
  }else tiles.push([x,y,z,w,h,d,c])}
 const B=320,L=160
-box(0,-.17,0,810,.3,810,0x35384c)
+box(0,-.17,0,810,.3,810,0x60636a)
 for(let i=-B;i<=B;i+=L){
  for(let j=-B;j<B;j+=8)if(abs(j%160)>=16&&abs(j%160)<=144){
- box(i,.01,j,.15,.02,4,0xffcb71);box(j,.01,i,4,.02,.15,0xffcb71)
+ box(i,.01,j,.15,.02,4,0xffdc83);box(j,.01,i,4,.02,.15,0xffdc83)
  }
  for(let j=-B;j<B;j+=L){
  for(let a of [-1,1]){
- box(i+8*a,.01,j+80,.14,.02,138,0xffefdc);box(j+80,.01,i+8*a,138,.02,.14,0xffefdc)
+ box(i+6.5*a,.01,j+80,.14,.02,138,0xffefdc);box(j+80,.01,i+6.5*a,138,.02,.14,0xffefdc)
  }
  }
 }
 const updateSignals=world(S,box,rnd)
-for(let a of [-1,1]){box(a*331,1,0,1,2,665,0x736886);box(0,1,a*331,665,2,1,0x736886)}
+for(let a of [-1,1]){box(a*331,1,0,1,2,665,0x6a8a54);box(0,1,a*331,665,2,1,0x6a8a54)}
 // Grates and asphalt patches are at the same coordinates as the contact profiles.
 for(let i=-320;i<=320;i+=160)for(let j=-320;j<=320;j+=160)for(let a of [-1,1]){
  if(j<320)for(let k=-2;k<=2;k++){
@@ -48,6 +49,8 @@ for(let i=-320;i<=320;i+=160)for(let j=-320;j<=320;j+=160)for(let a of [-1,1]){
  box(i+a*4.8+k*.35,.015,j-29,.36,.025,w*.7,0x202231)
  box(j-29,.015,i+a*4.8+k*.35,w*.7,.025,.36,0x202231)}
 }
+gardens(S,box)
+const ribbon=pathRibbon(S)
 const sections={}
 for(let t of tiles)(sections[[Math.floor(t[0]/80),Math.floor(t[2]/80)]]??=[]).push(t)
 for(let tiles of Object.values(sections)){
@@ -111,23 +114,25 @@ function footpath(px,pz){
 let fleet=[],cop,walk=null,choice=0,options=[],stride=0,chill=false,reverse=false,camYaw=0,camLead=0,body=state(),lastStep=0
 const beacon=new T.Mesh(new T.ConeGeometry(.45,1,6),new T.MeshBasicMaterial({color:0x55ffcc}));S.add(beacon);beacon.rotation.z=pi
 function makeFleet(model){
- let palette=[0xefefed,0xbc242d,0x31578b,0x464952,0x9ca5b1]
+ let palette=[0xfafafa,0xb81c27,0x2459a4,0x292f38,0xc0c9d1,0x00746b,0xf6f5ea,0x414653,0xd18d32]
+ const far=distantCars(model,palette)
  const movingBike=bikeModel(true),parkedBike=bikeModel(false)
- for(let i=0;i<240;i++){
+ for(let i=0;i<680;i++){
  let g=i?new T.Group:player;S.add(g);let shell=model.clone()
- shell.traverse(o=>{if(o.isMesh&&/doorl2sub11|hoodsub00021/i.test(o.material.name)){o.material=o.material.clone();o.material.color.set(palette[i%5])}})
+ shell.traverse(o=>{if(o.isMesh&&/doorl2sub11|hoodsub00021/i.test(o.material.name)){o.material=o.material.clone();o.material.color.set(palette[i%palette.length])}})
  g.add(shell);g.shell=shell
  if(i)g.add(shadow.clone())
  g.idNo=i+1;g.dir=i%4<2?1:-1;g.axis=i%2?'x':'z';g.position[g.axis]=rnd()*640-320
  g.position[i%2?'z':'x']=((i*5)%5-2)*160+g.dir*(i%2?4:-4)
  g.rotation.y=i%2?-pi/2*g.dir:g.dir>0?pi:0;g.v=8+rnd()*9;g.cruise=g.v
- g.bike=i>=96&&i<120||i>=200;g.curb=i>=120
+ g.bike=i>=96&&i<120||i>=120&&i%11===0;g.curb=i>=120
+ if(!g.bike){g.low=far[i%far.length].clone();g.add(g.low)}
  if(g.bike){g.remove(shell);g.shell=(g.curb?parkedBike:movingBike).clone();g.add(g.shell);g.children[0].scale.set(.46,1.12,1)}
  if(g.curb){
- const n=((i-120)*53+73)%144,vary=n%2,road=Math.floor(n/2)%5,block=Math.floor(n/10)
- g.axis=vary?'x':'z';g.dir=(block+road)%2?1:-1
- g.position[g.axis]=-285+Math.floor(block/3)*160+block%3*41+(vary?6:-6)
- g.position[vary?'z':'x']=(road-2)*160+g.dir*(vary?7.9:-7.9)
+ const n=i-120,vary=n%2,road=Math.floor(n/2)%5,block=Math.floor(n/20)%4,slot=Math.floor(n/80)
+ g.axis=vary?'x':'z';g.dir=Math.floor(n/10)%2?1:-1
+ g.position[g.axis]=-320+block*160+[23,36,51,76,88,111,135][slot]+(rnd()-.5)*5
+ g.position[vary?'z':'x']=(road-2)*160+g.dir*(vary?8:-8)
  g.rotation.y=vary?-Math.PI/2*g.dir:g.dir>0?Math.PI:0;g.park=true;g.v=0
  }else if(i){
  const n=i-1,along=n%2,lane=Math.floor(n/4)%5
@@ -390,14 +395,15 @@ function step(dt){
  camYaw=ease(camYaw,yaw,7,dt);camLead=ease(camLead,clamp(body.rate*.46,-.47,.47),5,dt)
  }
  cool-=dt
- for(let g of fleet){
+ const moving=fleet.filter(g=>!g.curb)
+ for(let g of moving){
  if(g===player||g.park||g===cop&&heat)continue
  if(edgeTurn(g,dt))continue
  let p=g.position,k=g.axis
  const j=approach(p.x,p.z,-g.rotation.y)
  let desired=g.cruise
  if(j.d>=15&&j.d<20+g.v*g.v/10&&signal(j.i,j.j,j.a,sim)!==2){desired=0;if(j.d<=17)g.v=0}
- for(let o of fleet)if(g!==o&&!o.curb){
+ for(let o of moving)if(g!==o){
  let ahead=(o.position[k]-p[k])*g.dir,other=k==='x'?'z':'x'
  if(ahead>0&&ahead<7+g.v*g.v/12&&abs(o.position[other]-p[other])<2.85)desired=0
  }
@@ -509,20 +515,23 @@ function frame(now){
  updateShiftVisibility()
  let p=new V(x,0,z),[wx,wz]=warp(x,z)
  updateSignals(sim)
- C.fov=ease(C.fov,(innerWidth<innerHeight?75:62),6,dt);C.updateProjectionMatrix()
+ ribbon(x,z,yaw,pilot,v,started&&!walk&&!reverse&&!parked&&!turning)
+ for(const g of S.children)if(g.userData.garden)g.visible=g.boundingSphere.center.distanceTo(C.position)<190
+ C.fov=ease(C.fov,(innerWidth<innerHeight?66:58),6,dt);C.updateProjectionMatrix()
  if(!started){C.position.set(wx+4,2.4,wz+6);C.lookAt(wx-1.6,1,wz+1)}
  else{
  const angle=heading(x,z,camYaw),f=new V(sin(angle),0,-cos(angle))
  const ahead=heading(x+sin(yaw)*7,z-cos(yaw)*7,yaw)
  const lead=angle+Math.atan2(sin(ahead-angle),cos(ahead-angle))*.55+camLead*.52
- let d=walk?3.9:[8,13,2.8][view]+Math.min(1.7,abs(v)*.041),h=walk?2.45:[3.5,7,2.1][view]
+ let d=walk?3.9:[11,15,2.8][view]+Math.min(1.7,abs(v)*.041),h=walk?2.45:[5.6,9,2.1][view]
  while(d>1.5&&Math.min(gap(x-sin(camYaw)*d),gap(z+cos(camYaw)*d))>13)d-=.3
- C.position.set(wx,0,wz).addScaledVector(f,-d);C.position.y=h+body.y*.25;C.lookAt(wx+sin(lead)*6,walk?1.38:1,wz-cos(lead)*6)}
+ C.position.set(wx,0,wz).addScaledVector(f,-d);C.position.y=h+body.y*.25;C.lookAt(wx+sin(lead)*6,walk?1.38:view===2?1:1.55,wz-cos(lead)*6)}
  sky.position.copy(C.position)
  let voices=[]
  for(let g of fleet){
  let a=g.position.x-x,b=g.position.z-z,d=hypot(a,b)
- g.visible=d<(g.bike?85:g.curb?37:52)||g===player||g===options[choice]&&!!walk||g===cop&&heat>0
+ g.visible=d<(g.bike?68:112)||g===player||g===options[choice]&&!!walk||g===cop&&heat>0
+ if(g.low&&g.visible){g.low.visible=d>18&&g!==player&&g!==job?.actor;g.shell.visible=!g.low.visible}
  if(!g.park)voices.push({d,v:g.v,acc:g===player?body.acc:0,pan:clamp((a*cos(yaw)+b*sin(yaw))/(d+1),-1,1)})
  }
  if(active)audio.mix(voices.sort((a,b)=>a.d-b.d),walk)

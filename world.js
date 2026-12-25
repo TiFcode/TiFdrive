@@ -34,17 +34,14 @@ export function world(S,box,rnd){
  place(side*350,t);place(t,side*350)
  }
  for(let i=-240,id=0;i<=240;i+=160)for(let j=-240;j<=240;j+=160){
- box(i,.09,j,140,.2,140,0xb1aaa3)
- box(i,.19,j,124,.05,124,0x699661)
+ box(i,.09,j,140,.2,140,0xc3b5a4)
+ box(i,.19,j,124,.05,124,0x72a249)
  for(let a of [-1,1])for(let b of [-1,1]){
  const x=i+a*33,z=j+b*33
  for(let u of [15,45])for(let v of [15,45])place(i+a*u,j+b*v)
  for(const [u,w,angle] of [[x,j+b*61,b===1?0:Math.PI],[i+a*61,z,a*Math.PI/2]]){
  box(u,4,w,.22,8,.22,0x343a4b)
  flag(u,6,w,angle,id)
- }
- for(let n of [-3]){
- box(x+n,2,j+b*58,.6,4,.6,0x644231);box(x+n,5,j+b*58,4,5,4,0x307043)
  }
  id++
  }}
