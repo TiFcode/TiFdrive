@@ -5,7 +5,15 @@ export function heading(x,z,y){
  return Math.atan2(c-a,b-d)
 }
 export const canShift=v=>abs(v)*3.6<7
+let preferred=null,protectedCrossing=null
+export function prioritize(j){preferred=j}
+export function protect(j){protectedCrossing=j}
 export function signal(x,z,horizontal,time){
+ if(protectedCrossing?.i===x&&protectedCrossing.j===z)return 0
+ if(preferred?.i===x&&preferred.j===z){
+ const t=(time+48+((x+z)/80%5)*4)%48
+ return !!horizontal===!!preferred.a?(t<10||t>=14?2:t<11?1:0):(t>=11.2&&t<13.2?2:t>=13.2&&t<13.8?1:0)
+ }
  let t=(time+80+((x+z)/80%4)*2+(horizontal?10:0))%20
  return t<7?2:t<9?1:0
 }

@@ -1,3 +1,6 @@
+import {crowdRenderer,bikeModel} from './street.js'
+import {prioritize,protect} from './pilot.mjs'
+import {accelerate,segment} from './walk.mjs'
 import {world,district} from './world.js'
 import {warp,heading,approach,signal,canShift,turnPlan,move,hazard} from './pilot.mjs'
 import {drive,state,clamp,ease,suspension} from './dynamics.mjs'
@@ -89,16 +92,16 @@ function robot(){
 function pose(g,t){g.limbs.forEach((p,i)=>p.rotation.x=(i===0||i===3?1:-1)*t*.42)}
 let me=robot();me.visible=false
 let walkers=[]
-for(let i=-280;i<=280;i+=80)for(let j=-280;j<=280;j+=80)for(let k=0;k<2;k++)
- walkers.push({cx:i,cz:j,s:rnd()*224,vel:(k?1:-1)*(1+rnd()*.65)})
-const crowd=Array.from({length:14},robot)
+for(let i=-280;i<=280;i+=80)for(let j=-280;j<=280;j+=80)for(let k=0;k<64;k++)
+ walkers.push({cx:i,cz:j,s:k*3.5+rnd(),vel:(k%2?1:-1)*1.32,colors:[new T.Color().setHSL(walkers.length*.618034%1,.78,.62),new T.Color().setHSL((walkers.length*.381966+.37)%1,.74,.28)]})
+const renderCrowd=crowdRenderer(S)
 function sidewalk(b){
  let n=(b.s%224+224)%224,k=Math.floor(n/56),q=n%56-28
  return [b.cx+[q,28,-q,-28][k],b.cz+[-28,q,28,-q][k],pi/2*(k+1)+(b.vel<0?pi:0)]
 }
 function footpath(px,pz){
  let best=Infinity,at
- for(let b of walkers){let a=clamp(px-b.cx,-28,28),c=clamp(pz-b.cz,-28,28)
+ for(let n=0;n<walkers.length;n+=64){let b=walkers[n],a=clamp(px-b.cx,-28,28),c=clamp(pz-b.cz,-28,28)
  for(let s of [28+a,84+c,140-a,196-c]){
  let t={cx:b.cx,cz:b.cz,s,vel:1},[u,w]=sidewalk(t),d=hypot(px-u,pz-w)
  if(d<best){at=t;best=d}
@@ -109,7 +112,8 @@ let fleet=[],cop,walk=null,choice=0,options=[],stride=0,chill=false,reverse=fals
 const beacon=new T.Mesh(new T.ConeGeometry(.45,1,6),new T.MeshBasicMaterial({color:0x55ffcc}));S.add(beacon);beacon.rotation.z=pi
 function makeFleet(model){
  let palette=[0xefefed,0xbc242d,0x31578b,0x464952,0x9ca5b1]
- for(let i=0;i<36;i++){
+ const movingBike=bikeModel(true),parkedBike=bikeModel(false)
+ for(let i=0;i<240;i++){
  let g=i?new T.Group:player;S.add(g);let shell=model.clone()
  shell.traverse(o=>{if(o.isMesh&&/doorl2sub11|hoodsub00021/i.test(o.material.name)){o.material=o.material.clone();o.material.color.set(palette[i%5])}})
  g.add(shell);g.shell=shell
@@ -117,10 +121,23 @@ function makeFleet(model){
  g.idNo=i+1;g.dir=i%4<2?1:-1;g.axis=i%2?'x':'z';g.position[g.axis]=rnd()*640-320
  g.position[i%2?'z':'x']=((i*5)%9-4)*80+g.dir*(i%2?4:-4)
  g.rotation.y=i%2?-pi/2*g.dir:g.dir>0?pi:0;g.v=8+rnd()*9;g.cruise=g.v
- if(i===0){g.position.set(4,0,64);g.rotation.y=0;g.v=0}
- g.home=[g.position.clone(),g.rotation.y,g.v];fleet.push(g)
+ g.bike=i>=96&&i<120||i>=200;g.curb=i>=120
+ if(g.bike){g.remove(shell);g.shell=(g.curb?parkedBike:movingBike).clone();g.add(g.shell);g.children[0].scale.set(.46,1.12,1)}
+ if(g.curb){
+ const n=((i-120)*53+73)%144,vary=n%2,road=Math.floor(n/2)%9,block=Math.floor(n/18)
+ g.axis=vary?'x':'z';g.dir=(block+road)%2?1:-1
+ g.position[g.axis]=-280+block*80+(vary?6:-6)
+ g.position[vary?'z':'x']=(road-4)*80+g.dir*(vary?7.9:-7.9)
+ g.rotation.y=vary?-Math.PI/2*g.dir:g.dir>0?Math.PI:0;g.park=true;g.v=0
+ }else if(i){
+ const n=i-1,along=n%2,lane=Math.floor(n/4)%9
+ g.position[g.axis]=-292+Math.floor(n/36)*163+lane*11+(n%4)*14
+ g.position[along?'x':'z']=(lane-4)*80+g.dir*(along?-4:4)
  }
- cop=fleet.at(-1);cop.flash=part(cop,0,1.47,0,1.2,.15,.33,0x147cff,true);cop.flash.visible=false
+ if(i===0){g.position.set(4,0,64);g.rotation.y=0;g.v=0}
+ g.homeDir=g.dir;g.homeAxis=g.axis;g.homeCurb=g.curb;g.home=[g.position.clone(),g.rotation.y,g.v];fleet.push(g)
+ }
+ cop=fleet[95];cop.flash=part(cop,0,1.47,0,1.2,.15,.33,0x147cff,true);cop.flash.visible=false
 }
 const gate=new T.Group;S.add(gate);let ring=new T.Mesh(new T.TorusGeometry(6,.25,8,48),new T.MeshBasicMaterial({color:0x45ffdc}));ring.rotation.x=pi/2;ring.position.y=.3;gate.add(ring)
 gate.add(new T.Mesh(new T.CylinderGeometry(6,6,40,32,1,true),new T.MeshBasicMaterial({color:0x35ffce,transparent:true,opacity:.25,depthWrite:false,side:T.DoubleSide})))
@@ -132,14 +149,16 @@ function tell(t){$('msg').textContent=t;notice=2}
 const gap=t=>abs(t-round(t/L)*L),blocked=(a,b)=>Math.max(abs(a),abs(b))>327||Math.min(gap(a),gap(b))>7.55
 let pilot={},warning='',beepAt=0,lastTone='',sim=0
 function requestTurn(side){
- if(walk||!active||pilot.arc||reverse)return
+ if(walk&&active){walk.turn=walk.turn===side?0:side;return}
+ if(!active||pilot.arc||reverse)return
  if(pilot.plan?.side===side){pilot.plan=null;return}
  pilot.plan=turnPlan(x,z,yaw,side)
  if(!pilot.plan)tell('Nu există stradă în această direcție')
 }
 function resetBody(){pilot={};warning='';body=state();camYaw=yaw;camLead=0;reverse=false;keys={};displayGear()}
 function ui(){
- $('enter').textContent=walk?'E · Urcă':'E · Coboară'
+ $('enter').textContent=walk?'E · URCĂ':'WALK'
+ $('enter').classList.toggle('walking',!!walk)
  $('pick').hidden=!walk
  updateShiftVisibility()
  for(let k of ['horn','power'])$(k).hidden=!!walk
@@ -149,22 +168,40 @@ function stopPursuit(){heat=0;cop.flash.visible=false}
 function change(){
  if(!active)return
  if(!walk){
- player.position.set(x,0,z);player.rotation.set(0,-yaw,0);player.v=0;player.park=true;if(player===cop)cop.retired=true;v=0;walk=footpath(x,z)
+ // Pull over on the nearest clear curb, outside the intersection.
+ const horiz=Math.abs(sin(yaw))>.7,axis=horiz?'x':'z',side=horiz?'z':'x'
+ player.axis=axis;player.dir=Math.sign(horiz?sin(yaw):-cos(yaw));player.curb=true
+ player.position.set(x,0,z)
+ const pos=player.position,origin=pos[axis]
+ pos[side]=round(pos[side]/80)*80+player.dir*(horiz?7.9:-7.9)
+ for(let n=0;n<110;n++){
+  let t=origin+(n%2?1:-1)*Math.ceil(n/2)*6
+  if(abs(t)>301||gap(t)<19||fleet.some(g=>g!==player&&g.park&&abs(g.position[side]-pos[side])<2&&abs(g.position[axis]-t)<6))continue
+  pos[axis]=t;break
+ }
+ player.rotation.set(0,horiz?-pi/2*player.dir:player.dir>0?pi:0,0);player.v=0;player.park=true;if(player===cop)cop.retired=true;v=0;walk=footpath(x,z)
  ;[x,z,yaw]=sidewalk(walk);me.visible=true;stride=0;lastStep=-.46;choice=0
- options=fleet.slice().sort((a,b)=>a.position.distanceToSquared(me.position.set(x,0,z))-b.position.distanceToSquared(me.position))
+ options=fleet.filter(g=>!g.bike).sort((a,b)=>a.position.distanceToSquared(me.position.set(x,0,z))-b.position.distanceToSquared(me.position))
  options.splice(options.indexOf(player),1);options.unshift(player)
- tell('Pe trotuar · A/D schimbă sensul · W mergi')
+ walk.speed=0;walk.turn=0;walk.path=segment(x,z,yaw);if(!walk.path){yaw+=pi;walk.path=segment(x,z,yaw)};prioritize(null);tell('W accelerează · S frânează · A/D viraj')
  }else{
- player=options[choice];if(player===cop)stopPursuit()
- player.park=false;x=player.position.x;z=player.position.z;yaw=-player.rotation.y;v=player.v
+ let prev=player;player=options[choice];if(player===cop)stopPursuit()
+ if(player.curb){
+ const k=player.axis==='x'?'z':'x',pos=player.position
+ const lane=round(pos[k]/80)*80+(player.axis==='x'?4:-4)*player.dir
+ if(fleet.some(g=>g!==player&&abs(g.position[k]-lane)<2.7&&abs(g.position[player.axis]-pos[player.axis])<7)){player=prev;tell('Așteaptă să se elibereze banda');return}
+ pos[k]=lane;player.curb=false
+ }
+ protect(null);player.park=false;x=player.position.x;z=player.position.z;yaw=-player.rotation.y;v=player.v
  walk=null;me.visible=false;cool=2;tell('Highland #'+player.idNo)
  }
  resetBody();ui()
 }
 function pause(){cancelDrag();active=false;keys={};audio.quiet();$('panel').hidden=false;$('resume').hidden=!started}
 function play(run){
+ protect(null);prioritize(null)
  stopPursuit()
- for(let g of fleet){g.position.copy(g.home[0]);g.rotation.set(0,g.home[1],0);g.v=g.home[2];g.park=false;g.retired=false}
+ for(let g of fleet){g.position.copy(g.home[0]);g.rotation.set(0,g.home[1],0);g.v=g.home[2];g.dir=g.homeDir;g.axis=g.homeAxis;g.curb=g.homeCurb;g.park=g.curb;g.retired=false}
  player=fleet[0];walk=null;me.visible=false;mode=run;x=4;z=64;yaw=v=money=heat=cool=stage=0;beepAt=sim=0;time=240;started=true;resetBody();ui();resumeGame();tell(run?'Treci prin balizele turcoaz':'E · Coboară și explorează')
 }
 function resumeGame(){active=true;updateShiftVisibility();$('panel').hidden=true;audio.enable()}
@@ -242,17 +279,30 @@ function step(dt){
  sim+=dt
  let turn=(keys.d||0)-(keys.a||0)
  if(walk){
- if(turn)walk.vel=turn
- let dir=keys.w?1:keys.s?-1:0
- walk.s+=walk.vel*dir*dt*2.35;stride+=abs(dir)*dt
- ;[x,z,yaw]=sidewalk(walk)
- if(dir&&stride-lastStep>.46){audio.tread();lastStep=stride}
- if(!dir)lastStep=stride-.45
- me.position.set(x,.19,z);me.rotation.y=-yaw;pose(me,dir*sin(stride*6.83))
+ walk.speed=accelerate(walk.speed,keys.w,keys.s||keys[' '],dt)
+ let path=walk.path
+ if(!path||path.d<.001){
+ const next=segment(x,z,yaw,walk.turn)||segment(x,z,yaw)||segment(x,z,yaw,1)||segment(x,z,yaw,-1)
+ path=walk.path=next;walk.turn=0;protect(null)
+ }
+ let dist=Math.min(path.d,walk.speed*dt)
+ if(path.cross){
+ protect(path)
+ if(!path.clear){
+ path.clear=!fleet.some(g=>!g.park&&Math.max(abs(g.position.x-path.i),abs(g.position.z-path.j))<16)
+ if(!path.clear)dist=0
+ }}
+ yaw=path.y;x+=path.a*dist;z+=path.b*dist;path.d-=dist
+ if(path.d<.001){x=path.u;z=path.w}
+ stride+=dist/2.35
+ if(dist&&stride-lastStep>.46){audio.tread();lastStep=stride}
+ if(!dist)lastStep=stride-.45
+ me.position.set(x,path.cross?.04:.19,z);me.rotation.y=-yaw;pose(me,dist?sin(stride*6.83):0)
  camYaw+=Math.atan2(sin(yaw-camYaw),cos(yaw-camYaw))*(1-Math.exp(-9*dt))
  }else{
+ if(!pilot.arc)prioritize(approach(x,z,yaw))
  Object.assign(pilot,{x,z,y:yaw})
- const others=fleet.filter(g=>g!==player).map(g=>({x:g.position.x,z:g.position.z,vx:-sin(g.rotation.y)*g.v,vz:-cos(g.rotation.y)*g.v}))
+ const others=fleet.filter(g=>g!==player&&!g.curb&&abs(g.position.x-x)<155&&abs(g.position.z-z)<155).map(g=>({x:g.position.x,z:g.position.z,vx:-sin(g.rotation.y)*g.v,vz:-cos(g.rotation.y)*g.v}))
  const risk=hazard(pilot,v,reverse,others,sim)
  const q=pilot.plan,tooFast=q&&abs(v)*3.6>q.limit&&hypot(x-q.i,z-q.j)<Math.max(58,v*3+v*v/14)
  if(risk.brake&&risk.reason!=='TRAFIC LATERAL')pilot.hold=risk.reason
@@ -285,8 +335,8 @@ function step(dt){
  let p=g.position,k=g.axis
  const j=approach(p.x,p.z,-g.rotation.y)
  let desired=g.cruise
- if(j.d>=17&&j.d<19+g.v*g.v/10&&signal(j.i,j.j,j.a,sim)!==2)desired=0
- for(let o of fleet)if(g!==o){
+ if(j.d>=15&&j.d<20+g.v*g.v/10&&signal(j.i,j.j,j.a,sim)!==2){desired=0;if(j.d<=17)g.v=0}
+ for(let o of fleet)if(g!==o&&!o.curb){
  let ahead=(o.position[k]-p[k])*g.dir,other=k==='x'?'z':'x'
  if(ahead>0&&ahead<7+g.v*g.v/12&&abs(o.position[other]-p[other])<2.85)desired=0
  }
@@ -316,7 +366,7 @@ function draw(){
  for(let i=-320;i<=320;i+=80)for(let k of [0,1]){
  m.beginPath();for(let j=-330;j<=330;j+=5)m.lineTo(...warp(k?i:j,k?j:i));m.stroke()}
  function dot(a,b,c,r){m.fillStyle=c;m.beginPath();m.arc(...warp(a,b),r,0,2*pi);m.fill()}
- for(let g of fleet)dot(g.position.x,g.position.z,'#ffb566',4)
+ for(let g of fleet)if(!g.park)dot(g.position.x,g.position.z,'#ffb566',4)
  if(walk)dot(options[choice].position.x,options[choice].position.z,'#5affce',11);if(heat)dot(cop.position.x,cop.position.z,'red',10)
  if(mode){let [a,b]=route[stage],f=Math.min(1,250/hypot(a-x,b-z));dot(x+(a-x)*f,z+(b-z)*f,'#54ffde',14)}
  m.restore();m.fillStyle='white';m.beginPath();m.moveTo(150,130);m.lineTo(163,165);m.lineTo(150,158);m.lineTo(137,165);m.fill()
@@ -343,30 +393,30 @@ function frame(now){
  let voices=[]
  for(let g of fleet){
  let a=g.position.x-x,b=g.position.z-z,d=hypot(a,b)
- g.visible=d<112||g===player||g===options[choice]&&!!walk||g===cop&&heat>0
- voices[g.idNo-1]={d,v:g.v,acc:g===player?body.acc:0,pan:clamp((a*cos(yaw)+b*sin(yaw))/(d+1),-1,1)}
+ g.visible=d<(g.bike?85:g.curb?37:52)||g===player||g===options[choice]&&!!walk||g===cop&&heat>0
+ if(!g.park)voices.push({d,v:g.v,acc:g===player?body.acc:0,pan:clamp((a*cos(yaw)+b*sin(yaw))/(d+1),-1,1)})
  }
- if(active)audio.mix(voices,walk)
+ if(active)audio.mix(voices.sort((a,b)=>a.d-b.d),walk)
  let people=[]
  for(let b of walkers){if(active)b.s+=b.vel*dt
- let [a,c,r]=sidewalk(b),d=hypot(a-x,c-z);if(d<85)people.push({a,c,r,d,b})}
+ let [a,c,r]=sidewalk(b);a+=cos(r)*.74;c+=sin(r)*.74;let d=hypot(a-x,c-z);if(d<85&&(!walk||d>1.45))people.push({a,c,r,d,b})}
  people.sort((a,b)=>a.d-b.d)
- crowd.forEach((g,i)=>{let o=people[i];g.visible=!!o;if(o){g.position.set(o.a,.19,o.c);g.rotation.y=-o.r;pose(g,sin(o.b.s*4))}})
+ renderCrowd(people)
  beacon.visible=!!walk;gate.visible=mode&&!walk
  if(walk){let target=options[choice];beacon.position.copy(target.position);beacon.position.y=2.65
  $('hud').textContent='OPTIMUS · #'+target.idNo+' · '+round(p.distanceTo(target.position))+' m'}
  else if(mode){let [a,b]=route[stage];gate.position.set(a,0,b);arrow.position.y=4+sin(clock*3)*.6
  $('hud').innerHTML='<b>◆ '+(stage+1)+' / 10</b>　'+round(hypot(a-x,b-z))+' m　'+Math.ceil(time)+' s'}
  else $('hud').textContent=started?'HIGHLAND #'+player.idNo+' • '+(reverse?'R':'D'):'MODEL 3 • HIGHLAND'
- $('speed').textContent=round(abs(v)*3.6);$('cash').textContent=money+' LEI';$('heat').textContent=heat?'★ POLIȚIE '+Math.ceil(heat)+'s':''
+ $('speed').textContent=round((walk?walk.speed:abs(v))*3.6);$('cash').textContent=money+' LEI';$('heat').textContent=heat?'★ POLIȚIE '+Math.ceil(heat)+'s':''
  for(let g of S.children)if(g.userData.chunk)g.visible=g.boundingSphere.center.distanceTo(p)<210||g.boundingSphere.radius>100
  const q=pilot.plan
- $('guide').textContent=!active||walk?'':warning||(q?(q.side<0?'◀ STÂNGA':'DREAPTA ▶')+' · '+q.limit+' km/h':pilot.arc?'VIRAJ ASISTAT':reverse?'◀ MARȘARIER':'↑ GHIDARE ACTIVĂ')
- $('guide').className=warning?'danger':''
+ $('guide').textContent=!active?'':walk?(walk.path?.cross&&!walk.path.clear?'AȘTEAPTĂ · TRECERE':walk.turn?(walk.turn<0?'◀ STÂNGA':'DREAPTA ▶'):'WALK · ↑ ↓'):warning||(q?(q.side<0?'◀ STÂNGA':'DREAPTA ▶')+' · '+q.limit+' km/h':pilot.arc?'VIRAJ ASISTAT':reverse?'◀ MARȘARIER':'↑ GHIDARE ACTIVĂ')
+ $('guide').className=!walk&&warning?'danger':''
  $('region').textContent=started?district(x,z).toUpperCase()+' · PORT AURORA':'PORT AURORA'
  draw()
  const save=[]
- for(let g of [...fleet,me,...crowd,gate,beacon])if(g.visible){
+ for(let g of [...fleet,me,gate,beacon])if(g.visible){
  const {x:a,z:b}=g.position;save.push([g,a,b,g.rotation.y])
  const [u,w]=warp(a,b)
  g.rotation.y=-heading(a,b,-g.rotation.y);g.position.x=u;g.position.z=w}

@@ -1,12 +1,12 @@
 # TiFdrive — Port Aurora
 [Play](https://tifcode.github.io/TiFdrive/) · [Credits and licenses](credits.txt)
 
-Standalone Three.js r160 driving sandbox with 36 Model 3 Highland vehicles, a 10-gate sprint, a free driving mode, robot pedestrians and a sidewalk walking mode. Unofficial fan project, not affiliated with Tesla.
+Standalone Three.js r160 driving sandbox with 176 Model 3 Highland vehicles, a 10-gate sprint, a free driving mode, robot pedestrians and a sidewalk walking mode. Unofficial fan project, not affiliated with Tesla.
 
 ## Controls
 - W / up: accelerate. Release for speed hold, S / down or space to brake. B toggles reverse below 7 km/h. Q switches between Standard and relaxed Chill.
 - A/D or arrows request the next left or right, tap again to cancel. C view, H horn, M sound, R reset to junction, Esc menu.
-- E steps onto the nearest sidewalk. W/S walk, A/D set perimeter direction. Tab selects any vehicle (including moving ones); E takes control. Touch buttons also available.
+- E steps onto the nearest sidewalk. W accelerates, S brakes, A/D request a turn at the next sidewalk corner. Tab selects any vehicle (including moving ones); E takes control. Touch buttons also available.
 - Driving off the street onto the pedestrian path is prevented. The route timer keeps running on foot.
 
 ## Model
