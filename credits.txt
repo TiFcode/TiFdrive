@@ -14,7 +14,7 @@ City geometry © OpenStreetMap contributors https://www.openstreetmap.org/copyri
 Via OpenFreeMap https://openfreemap.org/ and OpenMapTiles https://openmaptiles.org/ (CC BY 4.0 schema).
 Derived database city-models.json and city-sources.json: ODbL 1.0 https://opendatacommons.org/licenses/odbl/1-0/
 https://github.com/TiFcode/TiFdrive — selected building polygons and parts, rendering heights (including estimates), projected, extruded, scaled and styled for gameplay.
-Facade materials: ambientCG.com (CC0), Facade018A, 020A, 021A/B through 025A/B, Color and NormalGL, downsampled.
+Facade atlas: original AI-generated architectural textures, stylized regional selections; not original photographs.
 Roof tiles: Poly Haven (CC0) https://polyhaven.com/a/clay_roof_tiles https://polyhaven.com/a/grey_roof_tiles https://polyhaven.com/a/red_slate_roof_tiles_01
 
 Roadster: original artistic model from https://github.com/0GiS0/tesla-roadster-demo (scaled and animated in flight).
