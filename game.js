@@ -137,7 +137,7 @@ function requestTurn(side){
  pilot.plan=turnPlan(x,z,yaw,side)
  if(!pilot.plan)tell('Nu există stradă în această direcție')
 }
-function resetBody(){pilot={};warning='';body=state();camYaw=yaw;camLead=0;reverse=false;keys={};$('reverse').textContent='D → R'}
+function resetBody(){pilot={};warning='';body=state();camYaw=yaw;camLead=0;reverse=false;keys={};displayGear()}
 function ui(){
  $('enter').textContent=walk?'E · Urcă':'E · Coboară'
  $('pick').hidden=!walk
@@ -160,7 +160,7 @@ function change(){
  }
  resetBody();ui()
 }
-function pause(){active=false;keys={};audio.quiet();$('panel').hidden=false;$('resume').hidden=!started}
+function pause(){cancelDrag();active=false;keys={};audio.quiet();$('panel').hidden=false;$('resume').hidden=!started}
 function play(run){
  stopPursuit()
  for(let g of fleet){g.position.copy(g.home[0]);g.rotation.set(0,g.home[1],0);g.v=g.home[2];g.park=false;g.retired=false}
@@ -171,11 +171,50 @@ $('enter').onclick=change
 $('pick').onclick=()=>{if(walk)choice=(choice+1)%options.length}
 $('horn').onclick=()=>{if(active&&!walk)audio.honk()}
 $('power').onclick=()=>{chill=!chill;ui()}
-$('reverse').onclick=()=>{if(!canShift(v))return tell('D / R numai sub 7 km/h');pilot.plan=null;v=body.acc=player.v=0;reverse=!reverse;$('reverse').textContent=reverse?'R → D':'D → R'}
+const strip=$('reverse'),thumb=strip.querySelector('i')
+let drag=null
+function displayGear(){
+ strip.setAttribute('aria-valuenow',reverse?'0':'1')
+ strip.setAttribute('aria-valuetext',reverse?'Reverse':'Drive')
+}
+function shift(toReverse){
+ if(!active||walk||toReverse===reverse)return
+ if(!canShift(v)){audio.warning(false);tell('D / R numai sub 7 km/h');return}
+ pilot.plan=null;pilot.hold='';v=body.acc=player.v=0
+ reverse=toReverse;displayGear()
+}
+function cancelDrag(){
+ drag=null;strip.classList.remove('drag');thumb.style.transform=''
+}
+strip.onpointerdown=e=>{
+ e.preventDefault()
+ if(drag||e.button!==0||!active||walk)return
+ strip.setPointerCapture(e.pointerId)
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY}
+ strip.classList.add('drag')
+}
+strip.onpointermove=e=>{
+ if(e.pointerId!==drag?.id)return
+ const range=strip.clientHeight*.31
+ thumb.style.transform='translateY(calc(-50% + '+clamp(e.clientY-drag.y,-range,range)+'px))'
+}
+strip.onpointerup=e=>{
+ if(e.pointerId!==drag?.id)return
+ const dy=e.clientY-drag.y,dx=e.clientX-drag.x
+ cancelDrag()
+ if(abs(dy)>=Math.max(24,strip.clientHeight*.20)&&abs(dy)>abs(dx))shift(dy>0)
+}
+strip.onpointercancel=strip.onlostpointercapture=cancelDrag
+strip.onkeydown=e=>{
+ if(['ArrowUp','ArrowDown'].includes(e.key)){
+  e.preventDefault();e.stopPropagation();shift(e.key==='ArrowDown')
+ }
+}
+
 $('mute').onclick=()=>{$('mute').textContent=audio.mute()?'Sunet OFF':'Sunet ON'}
 $('resume').onclick=resumeGame;$('go').onclick=()=>play(true);$('free').onclick=()=>play(false);$('menu').onclick=()=>active?pause():started&&resumeGame();$('cam').onclick=()=>view=(view+1)%3
 const aliases={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'}
-onkeydown=e=>{let k=e.key.toLowerCase();keys[aliases[k]||k]=1;if(!e.repeat){if(['a','d'].includes(aliases[k]||k))requestTurn((aliases[k]||k)==='a'?-1:1);if(k==='escape')$('menu').click();if(k==='c')$('cam').click();if(k==='tab')e.preventDefault();let action={h:'horn',e:'enter',tab:'pick',m:'mute',q:'power',b:'reverse'}[k];if(active&&action)$(action).click();if(k==='r'&&active&&!walk){x=round(x/L)*L;z=round(z/L)*L;x+=4;v=yaw=0;resetBody()}if(k==='enter'&&!started)$('go').click()}}
+onkeydown=e=>{let k=e.key.toLowerCase();keys[aliases[k]||k]=1;if(!e.repeat){if(['a','d'].includes(aliases[k]||k))requestTurn((aliases[k]||k)==='a'?-1:1);if(k==='b')shift(!reverse);if(k==='escape')$('menu').click();if(k==='c')$('cam').click();if(k==='tab')e.preventDefault();let action={h:'horn',e:'enter',tab:'pick',m:'mute',q:'power'}[k];if(active&&action)$(action).click();if(k==='r'&&active&&!walk){x=round(x/L)*L;z=round(z/L)*L;x+=4;v=yaw=0;resetBody()}if(k==='enter'&&!started)$('go').click()}}
 onkeyup=e=>{let k=e.key.toLowerCase();keys[aliases[k]||k]=0}
 onblur=()=>{if(active)pause()};oncontextmenu=e=>e.preventDefault()
 document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);if(/[ad]/.test(b.dataset.k))requestTurn(b.dataset.k==="a"?-1:1);keys[b.dataset.k]=1;b.className='on'};b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>{keys[b.dataset.k]=0;b.className=''}})
@@ -334,7 +373,7 @@ new GLTFLoader().parse(glb.buffer,'',({scene:g})=>{
  if(size.x>size.z)g.rotation.y=pi/2
  g.scale.setScalar(4.75/Math.max(size.x,size.z))
  let b=bounds(),c=b.getCenter(new V);g.position.set(-c.x,.06-b.min.y,-c.z);makeFleet(g)
- $("info").textContent="W ▲ accelerează · S ▼ frânează · A/D: cere virajul următor, repetă pentru anulare. Viteza se menține. Q Chill · H claxon · B D/R sub 7 km/h · C cameră. E cobori sau urci, Tab alegi mașina. Pe jos: W mergi, A/D alegi sensul."
+ $("info").textContent="W ▲ accelerează · S ▼ frânează · A/D: cere virajul următor, repetă pentru anulare. Viteza se menține. Q Chill · H claxon · Glisează în dreapta ↑ D / ↓ R sub 7 km/h (B) · C cameră. E cobori sau urci, Tab alegi mașina. Pe jos: W mergi, A/D alegi sensul."
  $('go').disabled=$('free').disabled=false
  requestAnimationFrame(frame)
 },e=>{$('info').textContent=String(e)})
