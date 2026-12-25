@@ -141,7 +141,8 @@ function resetBody(){pilot={};warning='';body=state();camYaw=yaw;camLead=0;rever
 function ui(){
  $('enter').textContent=walk?'E · Urcă':'E · Coboară'
  $('pick').hidden=!walk
- for(let k of ['reverse','horn','power'])$(k).hidden=!!walk
+ updateShiftVisibility()
+ for(let k of ['horn','power'])$(k).hidden=!!walk
  $('power').textContent=chill?'CHILL':'STANDARD'
 }
 function stopPursuit(){heat=0;cop.flash.visible=false}
@@ -166,13 +167,18 @@ function play(run){
  for(let g of fleet){g.position.copy(g.home[0]);g.rotation.set(0,g.home[1],0);g.v=g.home[2];g.park=false;g.retired=false}
  player=fleet[0];walk=null;me.visible=false;mode=run;x=4;z=64;yaw=v=money=heat=cool=stage=0;beepAt=sim=0;time=240;started=true;resetBody();ui();resumeGame();tell(run?'Treci prin balizele turcoaz':'E · Coboară și explorează')
 }
-function resumeGame(){active=true;$('panel').hidden=true;audio.enable()}
+function resumeGame(){active=true;updateShiftVisibility();$('panel').hidden=true;audio.enable()}
 $('enter').onclick=change
 $('pick').onclick=()=>{if(walk)choice=(choice+1)%options.length}
 $('horn').onclick=()=>{if(active&&!walk)audio.honk()}
 $('power').onclick=()=>{chill=!chill;ui()}
 const strip=$('reverse'),thumb=strip.querySelector('i')
 let drag=null
+function updateShiftVisibility(){
+ const hide=!active||!!walk||!canShift(v)
+ if(hide&&drag)cancelDrag()
+ if(strip.hidden!==hide)strip.hidden=hide
+}
 function displayGear(){
  strip.setAttribute('aria-valuenow',reverse?'0':'1')
  strip.setAttribute('aria-valuetext',reverse?'Reverse':'Drive')
@@ -319,6 +325,7 @@ let last=performance.now()
 function frame(now){
  let dt=Math.min(.12,(now-last)/1000);last=now;clock+=dt
  if(active){notice-=dt;if(notice<=0)$('msg').textContent='';let t=dt;while(t>0&&active){step(Math.min(t,.01));t-=.01}}
+ updateShiftVisibility()
  let p=new V(x,0,z),[wx,wz]=warp(x,z)
  updateSignals(sim)
  const approachDistance=Math.max(gap(x),gap(z))
