@@ -4,7 +4,7 @@ export function heading(x,z,y){
  const [a,b]=warp(x,z),[c,d]=warp(x+sin(y)*.1,z-cos(y)*.1)
  return Math.atan2(c-a,b-d)
 }
-export const canShift=v=>abs(v)*3.6<7
+export const canShift=v=>abs(v)*3.6<25
 let preferred=null,protectedCrossing=null
 export function prioritize(j){preferred=j}
 export function protect(j){protectedCrossing=j}
@@ -25,7 +25,7 @@ export function turnPlan(x,z,y,side){
  let {a,b,d,i,j}=approach(x,z,y)
  if(d<12.99){d+=80;i+=a*80;j+=b*80}
  if(abs(i)>320||abs(j)>320||abs(i-side*b*80)>320||abs(j+side*a*80)>320)return null
- return {i,j,side,y,r:13-side*4,limit:side>0?24:32}
+ return {i,j,side,y,r:13-side*4,limit:50}
 }
 export function move(p,ds,speed){
  if(p.arc){
@@ -42,7 +42,7 @@ export function move(p,ds,speed){
  const d=(q.i-p.x)*sin(p.y)-(q.j-p.z)*cos(p.y)-13
  if(d<=ds){
  p.plan=null
- if(speed*3.6<=q.limit+.001){p.arc={...q,s:0};move(p,ds-d,speed);return}
+ if(speed*3.6<=q.limit){p.arc={...q,s:0};move(p,ds-d,speed);return}
  p.missed=true
  }}
  p.x+=sin(p.y)*ds;p.z-=cos(p.y)*ds

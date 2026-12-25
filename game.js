@@ -222,7 +222,7 @@ function displayGear(){
 }
 function shift(toReverse){
  if(!active||walk||toReverse===reverse)return
- if(!canShift(v)){audio.warning(false);tell('D / R numai sub 7 km/h');return}
+ if(!canShift(v)){audio.warning(false);tell('D / R numai sub 25 km/h');return}
  pilot.plan=null;pilot.hold='';v=body.acc=player.v=0
  reverse=toReverse;displayGear()
 }
@@ -430,7 +430,7 @@ new GLTFLoader().parse(glb.buffer,'',({scene:g})=>{
  if(size.x>size.z)g.rotation.y=pi/2
  g.scale.setScalar(4.75/Math.max(size.x,size.z))
  let b=bounds(),c=b.getCenter(new V);g.position.set(-c.x,.06-b.min.y,-c.z);makeFleet(g)
- $("info").textContent="W ▲ accelerează · S ▼ frânează · A/D: cere virajul următor, repetă pentru anulare. Viteza se menține. Q Chill · H claxon · Glisează în dreapta ↑ D / ↓ R sub 7 km/h (B) · C cameră. E cobori sau urci, Tab alegi mașina. Pe jos: W mergi, A/D alegi sensul."
+ $("info").textContent="W ▲ accelerează · S ▼ frânează · A/D: cere virajul următor, repetă pentru anulare. Viteza se menține. Q Chill · H claxon · Glisează în dreapta ↑ D / ↓ R sub 25 km/h (B) · C cameră. E cobori sau urci, Tab alegi mașina. Pe jos: W mergi, A/D alegi sensul."
  $('go').disabled=$('free').disabled=false
  requestAnimationFrame(frame)
 },e=>{$('info').textContent=String(e)})

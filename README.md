@@ -4,7 +4,7 @@
 Standalone Three.js r160 driving sandbox with 176 Model 3 Highland vehicles, a 10-gate sprint, a free driving mode, robot pedestrians and a sidewalk walking mode. Unofficial fan project, not affiliated with Tesla.
 
 ## Controls
-- W / up: accelerate. Release for speed hold, S / down or space to brake. B toggles reverse below 7 km/h. Q switches between Standard and relaxed Chill.
+- W / up: accelerate. Release for speed hold, S / down or space to brake. B toggles reverse below 25 km/h. Q switches between Standard and relaxed Chill.
 - A/D or arrows request the next left or right, tap again to cancel. C view, H horn, M sound, R reset to junction, Esc menu.
 - E steps onto the nearest sidewalk. W accelerates, S brakes, A/D request a turn at the next sidewalk corner. Tab selects any vehicle (including moving ones); E takes control. Touch buttons also available.
 - Driving off the street onto the pedestrian path is prevented. The route timer keeps running on foot.
@@ -17,4 +17,4 @@ Node 24: npm ci, node build.cjs, node physics-test.mjs, node verify.cjs (Chromiu
 After initial launch: push changes to a work branch and test on the private LAN. Merge into master (Pages) only on Florin's explicit approval.
 
 ## World Drive Assist (LAN review)
-Speed limits for accepted turns: 24 km/h right, 32 km/h left. An overspeed request is skipped, not forced. Keep the requested speed below the threshold before entering the intersection. Signals, predictive braking, lateral traffic estimation and audio warnings are original gameplay abstractions, not Tesla software or guaranteed crash prevention. The road graph retains 81 junctions; curving coordinates are shared by visuals, vehicle directions and the map. Regional architecture is stylized, not a reconstruction of actual buildings. Run node pilot-test.mjs for logic tests.
+Speed limits for accepted turns: 50 km/h in both directions. An overspeed request is skipped, not forced. Keep the requested speed below the threshold before entering the intersection. Signals, predictive braking, lateral traffic estimation and audio warnings are original gameplay abstractions, not Tesla software or guaranteed crash prevention. The road graph retains 81 junctions; curving coordinates are shared by visuals, vehicle directions and the map. Regional architecture is stylized, not a reconstruction of actual buildings. Run node pilot-test.mjs for logic tests.
