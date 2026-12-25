@@ -262,6 +262,7 @@ function change(){
 }
 function pause(){cancelDrag();active=false;keys={};audio.quiet();$('panel').hidden=false;$('resume').hidden=!started}
 function play(run){
+ flight=null;nextLaunch=10;airTime=0
  turning=null
  protect(null);prioritize(null)
  stopPursuit()
@@ -576,22 +577,32 @@ function draw(){
  }
  m.restore();m.fillStyle='white';m.beginPath();m.moveTo(150,130);m.lineTo(163,165);m.lineTo(150,158);m.lineTo(137,165);m.fill()
 }
+import {launch,tickFlight} from './flight.mjs'
 import roadster from './roadster.glb'
+let roofHeight=1.5,flight=null,nextLaunch=10,airTime=0
 const plane=new T.Group()
 plane.visible=false;S.add(plane)
 new GLTFLoader().parse(roadster.buffer,'',({scene:m})=>{
  const bounds=new T.Box3().setFromObject(m),size=bounds.getSize(new V)
  m.position.sub(bounds.getCenter(new V));plane.scale.setScalar(4.7/Math.max(size.x,size.z))
  const pivot=new T.Group();pivot.add(m);if(size.x>size.z)pivot.rotation.y=pi/2
- plane.add(pivot)
+ plane.add(pivot);plane.userData.half=size.y*plane.scale.y/2
 })
 function fly(){
- const t=sim%57-12
- plane.visible=started&&t>=0&&t<5
- if(!plane.visible)return
- const angle=heading(x,z,camYaw),[a,b]=warp(x,z),d=8+t*9,l=10-t*4
- plane.position.set(a+sin(angle)*d+cos(angle)*l,6.8+t*.45,b-cos(angle)*d+sin(angle)*l)
- plane.rotation.set(.08,-angle+.4,-.13,'YXZ')
+ plane.visible=false
+ if(!started||!plane.children.length)return
+ if(!flight&&sim>=nextLaunch){
+ const cars=fleet.filter(g=>!g.park&&!g.bike&&g!==player)
+ const average=cars.reduce((sum,g)=>sum+g.cruise,0)/Math.max(1,cars.length)
+ flight=launch(x,z,yaw,average*1.1);airTime=sim
+ }
+ if(!flight)return
+ while(airTime<sim){const dt=Math.min(.01,sim-airTime);tickFlight(flight,dt);airTime+=dt}
+ const [a,b]=warp(flight.x,flight.z)
+ if(flight.turns&&hypot(flight.x-x,flight.z-z)>185){flight=null;nextLaunch=sim+30;return}
+ plane.visible=true
+ plane.position.set(a,roofHeight+1+plane.userData.half,b)
+ plane.rotation.set(0,-heading(flight.x,flight.z,flight.y),0)
 }
 $('settings').onclick=()=>{
  if(!active)return
@@ -669,7 +680,7 @@ new GLTFLoader().parse(glb.buffer,'',({scene:g})=>{
  console.log('size',size.toArray().join(','))
  if(size.x>size.z)g.rotation.y=pi/2
  g.scale.setScalar(4.75/Math.max(size.x,size.z))
- let b=bounds(),c=b.getCenter(new V);g.position.set(-c.x,.06-b.min.y,-c.z);makeFleet(g)
+ let b=bounds(),c=b.getCenter(new V);g.position.set(-c.x,.06-b.min.y,-c.z);roofHeight=b.max.y-b.min.y+.06;makeFleet(g)
  $("info").textContent="W ▲ accelerează · S ▼ frânează · A/D: cere virajul următor, repetă pentru anulare. Viteza se menține. Q Chill · H claxon · Glisează în dreapta ↑ D / ↓ R (B) · ține 1 s pentru P · C cameră. E cobori sau urci, Tab alegi mașina. Pe jos: W mergi, A/D alegi sensul."
  $('go').disabled=$('free').disabled=false
  requestAnimationFrame(frame)

@@ -32,14 +32,14 @@ export function move(p,ds,speed){
  const q=p.arc
  q.s+=ds
  const t=max(0,min(PI/2,q.s/q.r)),f=q.y,u=q.side
- const along=-13+q.r*sin(t),right=(q.offset??4)+u*q.r*(1-cos(t))
+ const along=-(q.start??13)+q.r*sin(t),right=(q.offset??4)+u*q.r*(1-cos(t))
  p.x=q.i+sin(f)*along+cos(f)*right;p.z=q.j-cos(f)*along+sin(f)*right;p.y=f+u*t
  if(q.s>=PI/2*q.r||q.s<0){const extra=q.s<0?q.s:q.s-PI/2*q.r;p.arc=null;move(p,extra,speed)}
  return
  }
  const q=p.plan
  if(q&&ds>0){
- const d=(q.i-p.x)*sin(p.y)-(q.j-p.z)*cos(p.y)-13
+ const d=(q.i-p.x)*sin(p.y)-(q.j-p.z)*cos(p.y)-(q.start??13)
  if(d<=ds){
  p.plan=null
  if(speed*3.6<=q.limit){p.arc={...q,s:0};move(p,ds-d,speed);return}

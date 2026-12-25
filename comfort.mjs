@@ -1,13 +1,15 @@
-import {warp,move,approach} from './pilot.mjs'
+import {warp,move} from './pilot.mjs'
 const {abs,sin,cos,round,min,max,hypot,sqrt,PI}=Math
 export function plan(x,z,y,side,back){
  const f=y+(back?PI:0),a=round(sin(f)),b=-round(cos(f))
  const s=x*a+z*b,k=Math.ceil((s-10.00001)/160)*160
  const i=a?k*a:round(x/160)*160,j=b?k*b:round(z/160)*160
  if(max(abs(i),abs(j),abs(i-side*b*160),abs(j+side*a*160))>320)return null
- return {i,j,side,y:f,offset:back?-4:4,r:13-side*(back?-4:4),limit:Infinity,late:k-s<13}
+ // Largest tangent arc still available; recover only to the tightest viable entry.
+ const offset=back?-4:4,d=k-s,start=max(4+side*offset,min(13,d))
+ return {i,j,side,y:f,offset,start,r:start-side*offset,limit:Infinity,late:d<start-.0001}
 }
-export const remaining=(p,q)=>(q.i-p.x)*sin(q.y)-(q.j-p.z)*cos(q.y)-13
+export const remaining=(p,q)=>(q.i-p.x)*sin(q.y)-(q.j-p.z)*cos(q.y)-q.start
 export function advance(p,ds,back){
  if(!back)return move(p,ds,0)
  p.y+=PI;move(p,-ds,0);p.y-=PI
@@ -22,7 +24,10 @@ export function ceiling(p,back,speed){
  if(b){
  const u=b[0]-a[0],v=b[1]-a[1],x=c[0]-b[0],z=c[1]-b[1]
  const k=2*abs(u*z-v*x)/max(.001,hypot(u,v)*hypot(x,z)*hypot(u+x,v+z))
- if(k>.0002)limit=min(limit,sqrt(1.05/k+5*max(0,dist-4)))
+ if(k>.0002){
+ const lateral=1.35+1.55*min(1,max(0,(1/k-12)/23))
+ limit=min(limit,sqrt(lateral/k+7*max(0,dist-2)))
+ }
  dist+=hypot(u,v);a=b
  }
  b=c
