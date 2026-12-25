@@ -8,3 +8,4 @@ https://commons.wikimedia.org/wiki/File:Ambient_sound_city_street_Berlin_2026-05
 https://creativecommons.org/licenses/by-sa/4.0/
 Converted Ogg Opus to MP3; recording and conversion remain CC BY-SA 4.0.
 Horn and footstep sound effects: OpenAI Sound. Three.js: see three-license.txt.
+Flags: flag-icons by Lipis and contributors (MIT). https://github.com/lipis/flag-icons — see flags-license.txt

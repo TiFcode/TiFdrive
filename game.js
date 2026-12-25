@@ -1,3 +1,5 @@
+import {world,district} from './world.js'
+import {warp,heading,approach,signal,canShift,turnPlan,move,hazard} from './pilot.mjs'
 import {drive,state,clamp,ease,suspension} from './dynamics.mjs'
 import * as audio from './sound.js'
 import * as T from 'three'
@@ -15,9 +17,12 @@ let sky=new T.Mesh(new T.SphereGeometry(440,40,28),new T.ShaderMaterial({side:T.
 S.add(sky)
 let seed=144,rnd=()=>((seed=seed*16807%2147483647)/2147483647)
 const cube=new T.BoxGeometry,tiles=[],obj=new T.Object3D
-function box(x,y,z,w,h,d,c){tiles.push([x,y,z,w,h,d,c])}
+function box(x,y,z,w,h,d,c){if(Math.max(w,d)>25&&y>=0){
+ const nx=Math.ceil(w/4),nz=Math.ceil(d/4)
+ for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)tiles.push([x-w/2+w*(i+.5)/nx,y,z-d/2+d*(j+.5)/nz,w/nx,h,d/nz,c])
+ }else tiles.push([x,y,z,w,h,d,c])}
 const B=320,L=80
-box(0,-.17,0,680,.3,680,0x35384c)
+box(0,-.17,0,810,.3,810,0x35384c)
 for(let i=-B;i<=B;i+=L){
  for(let j=-B;j<B;j+=8)if(abs(j%80)>=16&&abs(j%80)<=64){
  box(i,.01,j,.15,.02,4,0xffcb71);box(j,.01,i,4,.02,.15,0xffcb71)
@@ -26,25 +31,9 @@ for(let i=-B;i<=B;i+=L){
  for(let a of [-1,1]){
  box(i+8*a,.01,j+40,.14,.02,58,0xffefdc);box(j+40,.01,i+8*a,58,.02,.14,0xffefdc)
  }
- for(let k=-6;k<=6;k+=2){box(i+k,.02,j+12,1,.02,3,0xbcbdca);box(j+12,.02,i+k,3,.02,1,0xbcbdca)}
  }
 }
-for(let i=-280;i<=280;i+=80)for(let j=-280;j<=280;j+=80){
- box(i,.09,j,60,.2,60,0x9b8e9c)
- let neon=[0xff6589,0x43f9e4,0xffb64c,0x9293ff][Math.floor(rnd()*4)]
- for(let a of [-1,1])for(let b of [-1,1]){
- let x=i+a*13,z=j+b*13,h=7+Math.floor(rnd()**2*20)*3,w=20+rnd()*5,col=[0x414463,0x625574,0x345074,0x76667b][Math.floor(rnd()*4)]
- box(x,h/2,z,w,h,w,col);box(x,h+.3,z,w+.5,.6,w+.5,0x252b46);box(x,h+1,z,9,3,8,col)
- for(let y=2;y<h;y+=3){
- box(x,y,z,w+.1,1.45,w+.1,y===2?0x15203a:0x273652)
- for(let k=-8;k<10;k+=4)if(rnd()<.33){
- let c=rnd()<.65?0xffcd86:0x79b5d2
- box(x+k,y,z+b*w/2,2.8,1.13,.14,c);box(x+a*w/2,y,z+k,.14,1.13,2.8,c)
- }}
- box(x,3.55,z,w+.6,.32,w+.6,neon)
- box(i+a*29.4,3,j+b*29.4,.18,6,.18,0x232e41);box(i+a*29.4,6,j+b*29.4,.6,.7,.6,0xffedb5)
- box(i+a*25,1.2,j+b*8,.6,2.4,.6,0x52383b);box(i+a*25,3.6,j+b*8,3,3.5,3,0x25827d)
- }}
+const updateSignals=world(S,box,rnd)
 for(let a of [-1,1]){box(a*331,1,0,1,2,665,0x736886);box(0,1,a*331,665,2,1,0x736886)}
 // Grates and asphalt patches are at the same coordinates as the contact profiles.
 for(let i=-320;i<=320;i+=80)for(let j=-320;j<=320;j+=80)for(let a of [-1,1]){
@@ -59,7 +48,15 @@ for(let i=-320;i<=320;i+=80)for(let j=-320;j<=320;j+=80)for(let a of [-1,1]){
 const sections={}
 for(let t of tiles)(sections[[Math.floor(t[0]/80),Math.floor(t[2]/80)]]??=[]).push(t)
 for(let tiles of Object.values(sections)){
-const city=new T.InstancedMesh(cube,new T.MeshLambertMaterial(),tiles.length)
+const mat=new T.MeshLambertMaterial()
+mat.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`
+ vec4 mvPosition=instanceMatrix*vec4(transformed,1.);
+ vec2 q=mvPosition.xz;
+ mvPosition.x+=19.*sin(q.y*.024)+6.*sin(q.y*.063);
+ mvPosition.z+=17.*sin(q.x*.027)-6.*sin(q.x*.067);
+ mvPosition=modelViewMatrix*mvPosition;
+ gl_Position=projectionMatrix*mvPosition;`)}
+const city=new T.InstancedMesh(cube,mat,tiles.length);city.frustumCulled=false
 tiles.forEach(([x,y,z,w,h,d,c],i)=>{obj.position.set(x,y,z);obj.scale.set(w,h,d);obj.updateMatrix();city.setMatrixAt(i,obj.matrix);city.setColorAt(i,new T.Color(c))});city.onBeforeRender=()=>{};S.add(city);city.computeBoundingSphere();city.userData.chunk=true}
 let player=new T.Group;S.add(player)
 function part(g,x,y,z,w,h,d,c,lit=false){let m=new T.Mesh(cube,lit?new T.MeshBasicMaterial({color:c}):new T.MeshStandardMaterial({color:c}));m.scale.set(w,h,d);m.position.set(x,y,z);g.add(m);return m}
@@ -133,7 +130,14 @@ try{record=+localStorage.tifDrive||0}catch{}
 const route=[[4,-4],[156,-4],[156,-164],[-84,-164],[-84,76],[-244,76],[-244,236],[76,236],[76,76],[4,76]]
 function tell(t){$('msg').textContent=t;notice=2}
 const gap=t=>abs(t-round(t/L)*L),blocked=(a,b)=>Math.max(abs(a),abs(b))>327||Math.min(gap(a),gap(b))>7.55
-function resetBody(){body=state();camYaw=yaw;camLead=0;reverse=false;keys={};$('reverse').textContent='D → R'}
+let pilot={},warning='',beepAt=0,lastTone='',sim=0
+function requestTurn(side){
+ if(walk||!active||pilot.arc||reverse)return
+ if(pilot.plan?.side===side){pilot.plan=null;return}
+ pilot.plan=turnPlan(x,z,yaw,side)
+ if(!pilot.plan)tell('Nu există stradă în această direcție')
+}
+function resetBody(){pilot={};warning='';body=state();camYaw=yaw;camLead=0;reverse=false;keys={};$('reverse').textContent='D → R'}
 function ui(){
  $('enter').textContent=walk?'E · Urcă':'E · Coboară'
  $('pick').hidden=!walk
@@ -160,21 +164,21 @@ function pause(){active=false;keys={};audio.quiet();$('panel').hidden=false;$('r
 function play(run){
  stopPursuit()
  for(let g of fleet){g.position.copy(g.home[0]);g.rotation.set(0,g.home[1],0);g.v=g.home[2];g.park=false;g.retired=false}
- player=fleet[0];walk=null;me.visible=false;mode=run;x=4;z=64;yaw=v=money=heat=cool=stage=0;time=110;started=true;resetBody();ui();resumeGame();tell(run?'Treci prin balizele turcoaz':'E · Coboară și explorează')
+ player=fleet[0];walk=null;me.visible=false;mode=run;x=4;z=64;yaw=v=money=heat=cool=stage=0;beepAt=sim=0;time=240;started=true;resetBody();ui();resumeGame();tell(run?'Treci prin balizele turcoaz':'E · Coboară și explorează')
 }
 function resumeGame(){active=true;$('panel').hidden=true;audio.enable()}
 $('enter').onclick=change
 $('pick').onclick=()=>{if(walk)choice=(choice+1)%options.length}
 $('horn').onclick=()=>{if(active&&!walk)audio.honk()}
 $('power').onclick=()=>{chill=!chill;ui()}
-$('reverse').onclick=()=>{if(abs(v)>.1)return tell('Oprește înainte de a schimba sensul');reverse=!reverse;$('reverse').textContent=reverse?'R → D':'D → R'}
+$('reverse').onclick=()=>{if(!canShift(v))return tell('D / R numai sub 7 km/h');pilot.plan=null;v=body.acc=player.v=0;reverse=!reverse;$('reverse').textContent=reverse?'R → D':'D → R'}
 $('mute').onclick=()=>{$('mute').textContent=audio.mute()?'Sunet OFF':'Sunet ON'}
 $('resume').onclick=resumeGame;$('go').onclick=()=>play(true);$('free').onclick=()=>play(false);$('menu').onclick=()=>active?pause():started&&resumeGame();$('cam').onclick=()=>view=(view+1)%3
 const aliases={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'}
-onkeydown=e=>{let k=e.key.toLowerCase();keys[aliases[k]||k]=1;if(!e.repeat){if(k==='escape')$('menu').click();if(k==='c')$('cam').click();if(k==='tab')e.preventDefault();let action={h:'horn',e:'enter',tab:'pick',m:'mute',q:'power',b:'reverse'}[k];if(active&&action)$(action).click();if(k==='r'&&active&&!walk){x=round(x/L)*L;z=round(z/L)*L;v=yaw=0;resetBody()}if(k==='enter'&&!started)$('go').click()}}
+onkeydown=e=>{let k=e.key.toLowerCase();keys[aliases[k]||k]=1;if(!e.repeat){if(['a','d'].includes(aliases[k]||k))requestTurn((aliases[k]||k)==='a'?-1:1);if(k==='escape')$('menu').click();if(k==='c')$('cam').click();if(k==='tab')e.preventDefault();let action={h:'horn',e:'enter',tab:'pick',m:'mute',q:'power',b:'reverse'}[k];if(active&&action)$(action).click();if(k==='r'&&active&&!walk){x=round(x/L)*L;z=round(z/L)*L;x+=4;v=yaw=0;resetBody()}if(k==='enter'&&!started)$('go').click()}}
 onkeyup=e=>{let k=e.key.toLowerCase();keys[aliases[k]||k]=0}
 onblur=()=>{if(active)pause()};oncontextmenu=e=>e.preventDefault()
-document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.k]=1;b.className='on'};b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>{keys[b.dataset.k]=0;b.className=''}})
+document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);if(/[ad]/.test(b.dataset.k))requestTurn(b.dataset.k==="a"?-1:1);keys[b.dataset.k]=1;b.className='on'};b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>{keys[b.dataset.k]=0;b.className=''}})
 function pursuit(dt){
  let p=cop.position,dx=x-p.x,dz=z-p.z
  heat=Math.max(0,heat-dt)
@@ -190,6 +194,7 @@ function pursuit(dt){
  if(n){p[k]+=clamp(n,-9*dt,9*dt);cop.rotation.y=k==='x'?-Math.sign(n)*pi/2:n>0?pi:0}
 }
 function step(dt){
+ sim+=dt
  let turn=(keys.d||0)-(keys.a||0)
  if(walk){
  if(turn)walk.vel=turn
@@ -201,11 +206,30 @@ function step(dt){
  me.position.set(x,.19,z);me.rotation.y=-yaw;pose(me,dir*sin(stride*6.83))
  camYaw+=Math.atan2(sin(yaw-camYaw),cos(yaw-camYaw))*(1-Math.exp(-9*dt))
  }else{
- let gas=keys.w,brake=keys.s||keys[' ']
- v=drive(body,v,dt,gas&&!reverse,brake,gas&&reverse,turn,chill)
- yaw+=body.rate*dt
- let xx=x+sin(yaw+body.slip)*v*dt,zz=z-cos(yaw+body.slip)*v*dt
- if(!blocked(xx,zz)){x=xx;z=zz}else{v=body.acc=0}
+ Object.assign(pilot,{x,z,y:yaw})
+ const others=fleet.filter(g=>g!==player).map(g=>({x:g.position.x,z:g.position.z,vx:-sin(g.rotation.y)*g.v,vz:-cos(g.rotation.y)*g.v}))
+ const risk=hazard(pilot,v,reverse,others,sim)
+ const q=pilot.plan,tooFast=q&&abs(v)*3.6>q.limit&&hypot(x-q.i,z-q.j)<Math.max(58,v*3+v*v/14)
+ if(risk.brake&&risk.reason!=='TRAFIC LATERAL')pilot.hold=risk.reason
+ if(pilot.hold===risk.reason&&risk.reason&&risk.distance<3)risk.brake=risk.alert=true
+ else if(!risk.brake)pilot.hold=''
+ const urgent=risk.brake&&risk.reason!=='SEMAFOR'
+ warning=risk.alert?(risk.brake?'FRÂNARE · ':'ATENȚIE · ')+risk.reason:tooFast?'REDU VITEZA · '+q.limit+' km/h':''
+ if(tooFast&&risk.alert)warning+=' · '+q.limit+' km/h'
+ if(urgent&&abs(v)>.1||tooFast||risk.alert&&risk.reason!=='SEMAFOR'&&abs(v)>1){
+ const tone=urgent?'stop':'warn'
+ if(sim>=beepAt||lastTone!==tone&&urgent){audio.warning(urgent);beepAt=sim+(urgent?1:2);lastTone=tone}
+ }else lastTone=''
+ const gas=keys.w&&!risk.brake,brake=keys.s||keys[' ']||risk.brake
+ v=drive(body,v,dt,gas&&!reverse,brake,gas&&reverse,0,chill)
+ if(risk.brake&&risk.distance<.36){v=body.acc=0}
+ if(pilot.arc)v=clamp(v,-7,pilot.arc.limit/3.6)
+ const [px,pz]=warp(x,z),[fx,fz]=warp(x+sin(yaw)*.1,z-cos(yaw)*.1)
+ const rate=.1/hypot(fx-px,fz-pz)
+ move(pilot,v*dt*rate,abs(v))
+ if(pilot.missed){tell('Viraj ratat · Viteză prea mare');pilot.missed=false}
+ if(!blocked(pilot.x,pilot.z)){x=pilot.x;z=pilot.z;body.rate=(pilot.y-yaw)/dt;yaw=pilot.y}
+ else{v=body.acc=0;warning='STOP · MARGINE'}
  suspension(body,x,z,yaw,v,dt)
  player.position.set(x,body.y,z);player.rotation.set(body.pitch,-yaw,body.roll,'YXZ');player.v=v
  camYaw=ease(camYaw,yaw,7,dt);camLead=ease(camLead,clamp(body.rate*.46,-.47,.47),5,dt)
@@ -214,6 +238,14 @@ function step(dt){
  for(let g of fleet){
  if(g===player||g.park||g===cop&&heat)continue
  let p=g.position,k=g.axis
+ const j=approach(p.x,p.z,-g.rotation.y)
+ let desired=g.cruise
+ if(j.d>=17&&j.d<19+g.v*g.v/10&&signal(j.i,j.j,j.a,sim)!==2)desired=0
+ for(let o of fleet)if(g!==o){
+ let ahead=(o.position[k]-p[k])*g.dir,other=k==='x'?'z':'x'
+ if(ahead>0&&ahead<7+g.v*g.v/12&&abs(o.position[other]-p[other])<2.85)desired=0
+ }
+ g.v=Math.min(g.v+3*dt,Math.max(desired,g.v-8*dt))
  p[k]+=dt*g.dir*g.v;if(abs(p[k])>326)p[k]=-326*g.dir
  if(!walk&&cool<=0&&hypot(x-p.x,z-p.z)<3.15){
  v*=.42;body.acc=0;cool=3
@@ -234,9 +266,11 @@ function step(dt){
 }
 const m=$('map').getContext('2d')
 function draw(){
- m.fillStyle='#111833';m.fillRect(0,0,300,300);m.save();m.translate(150,150);m.rotate(-yaw);m.scale(.52,.52);m.translate(-x,-z)
- m.fillStyle='#586482';for(let i=-320;i<=320;i+=80){m.fillRect(i-9,-330,18,660);m.fillRect(-330,i-9,660,18)}
- function dot(a,b,c,r){m.fillStyle=c;m.beginPath();m.arc(a,b,r,0,2*pi);m.fill()}
+ m.fillStyle='#111833';m.fillRect(0,0,300,300);m.save();m.translate(150,150);m.rotate(-heading(x,z,yaw));m.scale(.52,.52);let [u,w]=warp(x,z);m.translate(-u,-w)
+ m.strokeStyle='#586482';m.lineWidth=17
+ for(let i=-320;i<=320;i+=80)for(let k of [0,1]){
+ m.beginPath();for(let j=-330;j<=330;j+=5)m.lineTo(...warp(k?i:j,k?j:i));m.stroke()}
+ function dot(a,b,c,r){m.fillStyle=c;m.beginPath();m.arc(...warp(a,b),r,0,2*pi);m.fill()}
  for(let g of fleet)dot(g.position.x,g.position.z,'#ffb566',4)
  if(walk)dot(options[choice].position.x,options[choice].position.z,'#5affce',11);if(heat)dot(cop.position.x,cop.position.z,'red',10)
  if(mode){let [a,b]=route[stage],f=Math.min(1,250/hypot(a-x,b-z));dot(x+(a-x)*f,z+(b-z)*f,'#54ffde',14)}
@@ -246,13 +280,19 @@ let last=performance.now()
 function frame(now){
  let dt=Math.min(.12,(now-last)/1000);last=now;clock+=dt
  if(active){notice-=dt;if(notice<=0)$('msg').textContent='';let t=dt;while(t>0&&active){step(Math.min(t,.01));t-=.01}}
- let p=new V(x,0,z)
- if(!started){C.position.set(x+4,2.4,z+6);C.lookAt(x-1.6,1,z+1)}
+ let p=new V(x,0,z),[wx,wz]=warp(x,z)
+ updateSignals(sim)
+ const approachDistance=Math.max(gap(x),gap(z))
+ const widen=started&&!walk?clamp((39-approachDistance)/24,0,1):0
+ C.fov=ease(C.fov,(innerWidth<innerHeight?75:62)+widen*26,6,dt);C.updateProjectionMatrix()
+ if(!started){C.position.set(wx+4,2.4,wz+6);C.lookAt(wx-1.6,1,wz+1)}
  else{
- let f=new V(sin(camYaw),0,-cos(camYaw)),lead=camYaw+camLead
- let d=walk?3.9:[8,13,2.8][view]+Math.min(1.7,abs(v)*.041),h=walk?2.45:[3.5,7,2.1][view]
- while(d>1.5&&Math.min(gap(x-f.x*d),gap(z-f.z*d))>13)d-=.3
- C.position.copy(p).addScaledVector(f,-d);C.position.y=h+body.y*.25;C.lookAt(x+sin(lead)*6,walk?1.38:1,z-cos(lead)*6)}
+ const angle=heading(x,z,camYaw),f=new V(sin(angle),0,-cos(angle))
+ const ahead=heading(x+sin(yaw)*7,z-cos(yaw)*7,yaw)
+ const lead=angle+Math.atan2(sin(ahead-angle),cos(ahead-angle))*.55+camLead*.52
+ let d=walk?3.9:[8,13,2.8][view]+Math.min(1.7,abs(v)*.041),h=walk?2.45:[3.5,7,2.1][view]+widen*2.35
+ while(d>1.5&&Math.min(gap(x-sin(camYaw)*d),gap(z+cos(camYaw)*d))>13)d-=.3
+ C.position.set(wx,0,wz).addScaledVector(f,-d);C.position.y=h+body.y*.25;C.lookAt(wx+sin(lead)*6,walk?1.38:1,wz-cos(lead)*6)}
  sky.position.copy(C.position)
  let voices=[]
  for(let g of fleet){
@@ -274,7 +314,19 @@ function frame(now){
  else $('hud').textContent=started?'HIGHLAND #'+player.idNo+' • '+(reverse?'R':'D'):'MODEL 3 • HIGHLAND'
  $('speed').textContent=round(abs(v)*3.6);$('cash').textContent=money+' LEI';$('heat').textContent=heat?'★ POLIȚIE '+Math.ceil(heat)+'s':''
  for(let g of S.children)if(g.userData.chunk)g.visible=g.boundingSphere.center.distanceTo(p)<210||g.boundingSphere.radius>100
- draw();R.render(S,C);requestAnimationFrame(frame)
+ const q=pilot.plan
+ $('guide').textContent=!active||walk?'':warning||(q?(q.side<0?'◀ STÂNGA':'DREAPTA ▶')+' · '+q.limit+' km/h':pilot.arc?'VIRAJ ASISTAT':reverse?'◀ MARȘARIER':'↑ GHIDARE ACTIVĂ')
+ $('guide').className=warning?'danger':''
+ $('region').textContent=started?district(x,z).toUpperCase()+' · PORT AURORA':'PORT AURORA'
+ draw()
+ const save=[]
+ for(let g of [...fleet,me,...crowd,gate,beacon])if(g.visible){
+ const {x:a,z:b}=g.position;save.push([g,a,b,g.rotation.y])
+ const [u,w]=warp(a,b)
+ g.rotation.y=-heading(a,b,-g.rotation.y);g.position.x=u;g.position.z=w}
+ R.render(S,C)
+ for(let [g,a,b,r] of save){g.position.x=a;g.position.z=b;g.rotation.y=r}
+ requestAnimationFrame(frame)
 }
 new GLTFLoader().parse(glb.buffer,'',({scene:g})=>{
  let bounds=()=>new T.Box3().setFromObject(g),size=bounds().getSize(new V)
@@ -282,7 +334,7 @@ new GLTFLoader().parse(glb.buffer,'',({scene:g})=>{
  if(size.x>size.z)g.rotation.y=pi/2
  g.scale.setScalar(4.75/Math.max(size.x,size.z))
  let b=bounds(),c=b.getCenter(new V);g.position.set(-c.x,.06-b.min.y,-c.z);makeFleet(g)
- $("info").textContent="W ▲ accelerează · S ▼ frânează · A/D virează. Viteza se menține. Q Chill · H claxon · B marșarier · C cameră. E cobori sau urci, Tab alegi mașina. Pe jos: W mergi, A/D alegi sensul."
+ $("info").textContent="W ▲ accelerează · S ▼ frânează · A/D: cere virajul următor, repetă pentru anulare. Viteza se menține. Q Chill · H claxon · B D/R sub 7 km/h · C cameră. E cobori sau urci, Tab alegi mașina. Pe jos: W mergi, A/D alegi sensul."
  $('go').disabled=$('free').disabled=false
  requestAnimationFrame(frame)
 },e=>{$('info').textContent=String(e)})

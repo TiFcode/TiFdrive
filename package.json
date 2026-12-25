@@ -3,5 +3,9 @@
     "esbuild": "^0.28.2",
     "playwright-core": "^1.66.1",
     "three": "^0.160.0"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "flag-icons": "^7.10.0"
   }
 }

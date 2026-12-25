@@ -34,3 +34,13 @@ export function mix(cars,walk){
  tones.forEach(({o,ratio})=>o.frequency.setTargetAtTime((62+speed*8.95)*ratio,now,.07))
  })
 }
+// Short, non-musical HMI signals. Separate cadence for immediate braking.
+export function warning(urgent){
+ if(!ctx||muted)return
+ for(let i=0;i<(urgent?4:2);i++){
+ const o=ctx.createOscillator(),level=ctx.createGain(),t=ctx.currentTime+i*(urgent?.135:.28)
+ o.type='sine';o.frequency.value=urgent?1120:690
+ level.gain.setValueAtTime(0,t);level.gain.linearRampToValueAtTime(urgent?.115:.085,t+.009)
+ level.gain.exponentialRampToValueAtTime(.0001,t+.12)
+ o.connect(level);level.connect(bus);o.start(t);o.stop(t+.13)
+ }}
