@@ -25,17 +25,25 @@ export function world(S,box,rnd){
  lamps.frustumCulled=false;S.add(lamps)
  lights.forEach(({a,b},i)=>{let [x,z]=warp(a,b);for(let n=0;n<3;n++)lamps.setMatrixAt(3*i+n,new T.Matrix4().makeTranslation(x,5.81-n*.81,z))})
  const colors=[0xff2137,0xffb000,0x17ff80,0x30313e].map(c=>new T.Color(c))
+ let serial=0
+ function place(x,z){
+ const k=serial++*107%336
+ building(S,k,x,z,regions[k%64][2],regions[k%64][3])
+ }
+ for(let side of [-1,1])for(let t=-304;t<=304;t+=32){
+ place(side*350,t);place(t,side*350)
+ }
  for(let i=-240,id=0;i<=240;i+=160)for(let j=-240;j<=240;j+=160){
  box(i,.09,j,140,.2,140,0xb1aaa3)
  box(i,.19,j,124,.05,124,0x699661)
  for(let a of [-1,1])for(let b of [-1,1]){
  const x=i+a*33,z=j+b*33
- building(S,id,x,z,regions[id][2],regions[id][3])
+ for(let u of [15,45])for(let v of [15,45])place(i+a*u,j+b*v)
  for(const [u,w,angle] of [[x,j+b*61,b===1?0:Math.PI],[i+a*61,z,a*Math.PI/2]]){
  box(u,4,w,.22,8,.22,0x343a4b)
  flag(u,6,w,angle,id)
  }
- for(let n of [-18,18]){
+ for(let n of [-3]){
  box(x+n,2,j+b*58,.6,4,.6,0x644231);box(x+n,5,j+b*58,4,5,4,0x307043)
  }
  id++

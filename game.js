@@ -149,6 +149,7 @@ function tell(t){$('msg').textContent=t;notice=2}
 const gap=t=>abs(t-round(t/L)*L),blocked=(a,b)=>Math.max(abs(a),abs(b))>327||Math.min(gap(a),gap(b))>7.55
 let pilot={},warning='',beepAt=0,lastTone='',sim=0
 function requestTurn(side){
+ if(turning)return
  if(walk&&active){walk.turn=walk.turn===side?0:side;return}
  if(!active||pilot.arc||reverse)return
  if(pilot.plan?.side===side){pilot.plan=null;return}
@@ -166,6 +167,7 @@ function ui(){
 }
 function stopPursuit(){heat=0;cop.flash.visible=false}
 function change(){
+ if(turning)return
  if(!active)return
  if(!walk){
  // Pull over on the nearest clear curb, outside the intersection.
@@ -199,6 +201,7 @@ function change(){
 }
 function pause(){cancelDrag();active=false;keys={};audio.quiet();$('panel').hidden=false;$('resume').hidden=!started}
 function play(run){
+ turning=null
  protect(null);prioritize(null)
  stopPursuit()
  for(let g of fleet){g.position.copy(g.home[0]);g.rotation.set(0,g.home[1],0);g.v=g.home[2];g.dir=g.homeDir;g.axis=g.homeAxis;g.curb=g.homeCurb;g.park=g.curb;g.retired=false}
@@ -212,7 +215,8 @@ $('power').onclick=()=>{chill=!chill;ui()}
 const strip=$('reverse'),thumb=strip.querySelector('i')
 let drag=null
 function updateShiftVisibility(){
- const hide=!active||!!walk||!canShift(v)
+ $('uturn').hidden=!active||!!walk||!!turning
+ const hide=!!turning||!active||!!walk||!canShift(v)
  if(hide&&drag)cancelDrag()
  if(strip.hidden!==hide)strip.hidden=hide
 }
@@ -220,7 +224,33 @@ function displayGear(){
  strip.setAttribute('aria-valuenow',reverse?'0':'1')
  strip.setAttribute('aria-valuetext',reverse?'Reverse':'Drive')
 }
+let turning=null
+$('uturn').onclick=()=>{
+ if(!active||walk||turning)return
+ if(!canShift(v)){tell('Întoarcere sub 25 km/h');return}
+ const y=round((pilot.arc?.y??yaw)/(pi/2))*pi/2,a=round(sin(y)),b=-round(cos(y))
+ const axis=x*a+z*b,road=round((-x*b+z*a)/L)*L
+ for(let n=0;n<100;n++){
+ const end=clamp(axis,-318,318)-5*Math.ceil(n/2)*(n%2?1:-1)
+ if(abs(end)>319)continue
+ const u=end*a-(road-4)*b,w=end*b+(road-4)*a
+ if(fleet.some(g=>g!==player&&hypot(g.position.x-u,g.position.z-w)<5.2))continue
+ turning={x,z,yaw,angle:y-pi,u,w,a,b,t:0,bulge:clamp(325-axis,0,4)}
+ cancelDrag();v=player.v=0;resetBody();return
+ }
+ tell('Banda opusă este ocupată')
+}
+function turnStep(dt){
+ const q=turning
+ q.t=Math.min(1,q.t+dt/1.65)
+ const f=(1-cos(pi*q.t))/2,h=sin(pi*q.t)*q.bulge
+ x=q.x+(q.u-q.x)*f+h*q.a;z=q.z+(q.w-q.z)*f+h*q.b
+ yaw=q.yaw+(q.angle-q.yaw)*f;camYaw=yaw
+ player.position.set(x,0,z);player.rotation.set(0,-yaw,0)
+ if(q.t===1){turning=null;cool=2;resetBody()}
+}
 function shift(toReverse){
+ if(turning)return
  if(!active||walk||toReverse===reverse)return
  if(!canShift(v)){audio.warning(false);tell('D / R numai sub 25 km/h');return}
  pilot.plan=null;pilot.hold='';v=body.acc=player.v=0
@@ -266,7 +296,12 @@ function pursuit(dt){
  heat=Math.max(0,heat-dt)
  cop.flash.material.color.set(Math.floor(clock*7)%2?0xff0033:0x0055ff)
  if(!walk&&hypot(dx,dz)<2.7&&abs(v)<3){money=Math.max(0,money-200);time-=5;v=0;stopPursuit();tell('Prins • penalizare')}
- if(!heat){if(!walk&&abs(v)>=3){money+=300;tell('Ai scăpat! +300 lei')}stopPursuit();cop.park=true;cop.v=0;return}
+ if(!heat){if(!walk&&abs(v)>=3){money+=300;tell('Ai scăpat! +300 lei')}stopPursuit()
+ cop.axis='z';cop.dir=1;cop.rotation.set(0,pi,0);cop.park=cop.curb=false;cop.v=8
+ const lane=x>0?-164:156
+ for(let t=-300;t<=300;t+=10)if(!fleet.some(o=>o!==cop&&hypot(o.position.x-lane,o.position.z-t)<10)){
+ cop.position.set(lane,0,t);break}
+ return}
  // Follow streets via intersection centers.
  let tx=round(x/L)*L,tz=round(z/L)*L
  if(abs(p.x-tx)<.2&&gap(x)<7.6)tz=z
@@ -276,6 +311,7 @@ function pursuit(dt){
  if(n){p[k]+=clamp(n,-9*dt,9*dt);cop.rotation.y=k==='x'?-Math.sign(n)*pi/2:n>0?pi:0}
 }
 function step(dt){
+ if(turning){turnStep(dt);return}
  sim+=dt
  let turn=(keys.d||0)-(keys.a||0)
  if(walk){
@@ -386,6 +422,7 @@ function tour(){
  const d=hypot(a-x,b-z)
  if(d<best){best=d;id=s.id}
  }
+ if(id<0&&lastCountry>=0)id=lastCountry
  if(id!==lastCountry||!$('country').textContent){
  lastCountry=id
  if(id>=0&&!visited.has(id)){visited.add(id);try{localStorage.drivePassport=JSON.stringify([...visited])}catch{}}
@@ -478,7 +515,7 @@ function frame(now){
  $('speed').textContent=round((walk?walk.speed:abs(v))*3.6);$('cash').textContent=money+' LEI';$('heat').textContent=heat?'★ POLIȚIE '+Math.ceil(heat)+'s':''
  for(let g of S.children)if(g.userData.chunk)g.visible=g.boundingSphere.center.distanceTo(p)<210||g.boundingSphere.radius>100
  const q=pilot.plan
- $('guide').textContent=!active?'':walk?(walk.path?.cross&&!walk.path.clear?'AȘTEAPTĂ · TRECERE':walk.turn?(walk.turn<0?'◀ STÂNGA':'DREAPTA ▶'):'WALK · ↑ ↓'):warning||(q?(q.side<0?'◀ STÂNGA':'DREAPTA ▶')+' · '+q.limit+' km/h':pilot.arc?'VIRAJ ASISTAT':reverse?'◀ MARȘARIER':'↑ GHIDARE ACTIVĂ')
+ $('guide').textContent=!active?'':turning?'↶ 180°':walk?(walk.path?.cross&&!walk.path.clear?'AȘTEAPTĂ · TRECERE':walk.turn?(walk.turn<0?'◀ STÂNGA':'DREAPTA ▶'):'WALK · ↑ ↓'):warning||(q?(q.side<0?'◀ STÂNGA':'DREAPTA ▶')+' · '+q.limit+' km/h':pilot.arc?'VIRAJ ASISTAT':reverse?'◀ MARȘARIER':'↑ GHIDARE ACTIVĂ')
  $('guide').className=!walk&&warning?'danger':''
  $('region').textContent=started?'CITY TOUR'+' · PORT AURORA':'PORT AURORA'
  tour();draw()

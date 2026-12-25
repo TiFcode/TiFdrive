@@ -5,8 +5,13 @@ export function building(S,id,x,z,wall,trim){
  const {v,f}=models[id], points=v.map(([a,b,c])=>new T.Vector3(a,c,-b))
  const bounds=new T.Box3().setFromPoints(points),center=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3())
  center.y=bounds.min.y
- const scale=Math.min(46/Math.max(size.x,size.z),52/size.y)
- for(const p of points)p.sub(center).multiplyScalar(scale)
+ const scale=Math.min(26/Math.max(size.x,size.z),43/size.y)
+ const [a,b]=warp(x,z)
+ for(const p of points){
+ p.sub(center).multiplyScalar(scale)
+ const [u,w]=warp(x+p.x,z+p.z)
+ p.x=u-a;p.z=w-b
+ }
  const pos=[],col=[]
  for(const face of f){
  const normal=new T.Vector3()
@@ -27,6 +32,6 @@ export function building(S,id,x,z,wall,trim){
  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  mat.onBeforeCompile=s=>{s.vertexShader='varying vec3 localPos;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlocalPos=position;')
  s.fragmentShader='varying vec3 localPos;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nvec3 p=localPos; if(abs(dFdx(p.y))+abs(dFdy(p.y))>0.001 && abs(normalize(cross(dFdx(p),dFdy(p))).y)<0.18 && p.y>1. && fract(p.y/3.6)>.32 && fract(p.y/3.6)<.83 && fract((p.x+p.z)/3.)>.34) diffuseColor.rgb=vec3(.07,.17,.23);')}
- const mesh=new T.Mesh(geo,mat),[a,b]=warp(x,z)
+ const mesh=new T.Mesh(geo,mat)
  mesh.position.set(a,.2,b);S.add(mesh)
 }
