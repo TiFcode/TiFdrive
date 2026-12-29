@@ -3,7 +3,7 @@ import {warp} from './pilot.mjs'
 import {bay} from './parking.mjs'
 const {abs,round,min,max,hypot,PI}=Math
 const smooth=x=>x*x*(3-2*x)
-export function requestSpace(g,fleet,backup,reserved){
+export function requestSpace(g,fleet,backup,reserved,chargers=[]){
  if(g.bike||g.curb||g.bend||g.pull||g.park)return false
  const k=g.axis,h=k==='x',side=h?'z':'x',dir=g.dir,sign=h?dir:-dir
  const road=round(g.position[side]/160)*160,origin=g.position[k]*dir
@@ -17,7 +17,7 @@ export function requestSpace(g,fleet,backup,reserved){
  const t=origin+d
  if(t>299)break
  const spot=bay(k,road,dir,t*dir,busy)
- if(!spot)continue
+ if(!spot||chargers.some(p=>hypot(spot.x-p.x,spot.z-p.z)<13))continue
  if(backup&&busy.some(b=>hypot(spot.u-b.u,spot.w-b.w)<7.2))continue
  if(!backup&&fleet.some(o=>o.curb&&abs(o.position[side]-spot[side])<1&&t-o.position[k]*dir>0&&t-o.position[k]*dir<11))continue
  g.pull={spot,k,dir,side,sign,road,t,backup,stage:0,clock:0,base:-g.rotation.y}

@@ -1,8 +1,8 @@
 import * as T from 'three'
-export function orbit(enabled){
+export function orbit(enabled,inside,delay){
  const contacts=new Map(),clamp=T.MathUtils.clamp
  const delta=new T.Vector3(),s=new T.Spherical(),focus=new T.Vector3()
- let az=0,el=0,zoom=1,last=0,blend=0
+ let pan=0,tilt=0,az=0,el=0,zoom=1,last=0,blend=0
  const distance=()=>{const [a,b]=contacts.values();return Math.max(12,Math.hypot(a.x-b.x,a.y-b.y))}
  const surface=e=>enabled()&&!e.target.closest('button,#reverse,dialog,#panel,a,input')
  document.addEventListener('pointerdown',e=>{
@@ -15,7 +15,10 @@ export function orbit(enabled){
  const p=contacts.get(e.pointerId)
  if(!p)return
  const size=contacts.size===2?distance():0
- if(!size){
+ if(!size&&inside()){
+ pan-=(e.clientX-p.x)*.008
+ tilt=clamp(tilt-(e.clientY-p.y)*.006,0,Math.PI*.15)
+ }else if(!size){
  az=clamp(az-(e.clientX-p.x)*.008,-Math.PI,Math.PI)
  el=clamp(el-(e.clientY-p.y)*.006,-1.05,.65)
  }
@@ -32,9 +35,14 @@ export function orbit(enabled){
  },{passive:false})
  for(const k of ['gesturestart','gesturechange','gestureend'])document.addEventListener(k,e=>{if(surface(e))e.preventDefault()},{passive:false})
  return (camera,center,dt,walk)=>{
- const held=contacts.size||performance.now()-last<2000
+ const held=contacts.size||delay()===0||performance.now()-last<delay()*1000
  blend+=((held?1:0)-blend)*(1-Math.exp(-(held?14:3)*dt))
- if(!held&&blend<.002){az=el=blend=0;zoom=1;return}
+ if(!held&&blend<.002){pan=tilt=az=el=blend=0;zoom=1;return}
+ if(inside()){
+ camera.rotateY(Math.atan2(Math.sin(pan),Math.cos(pan))*blend)
+ camera.rotateX(tilt*blend)
+ return
+ }
  if(!az&&!el&&zoom===1)return
  focus.copy(center);focus.y=walk?1.12:.94
  s.setFromVector3(delta.copy(camera.position).sub(focus))
