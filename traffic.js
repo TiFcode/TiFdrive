@@ -62,37 +62,13 @@ export function parkingTraffic(g,dt,fleet){
  return true
 }
 const amber=new T.MeshBasicMaterial({color:0xffa009,toneMapped:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
-let lens
-// Drape narrow luminous strips onto the actual Highland body in vehicle coordinates.
-function lenses(shell){
- const model=shell.clone()
- model.updateMatrixWorld(true)
- const ray=new T.Raycaster(),verts=[]
- for(const end of [-1,1]){
- const rows=[]
- for(let i=0;i<=24;i++){
- const t=i/24,x=end>0?.49+.27*t:.49+.31*t
- const y=end>0?.958-.034*t:.669+.062*t*t
- const row=[]
- for(const sign of [-1,1]){
- ray.set(new T.Vector3(x,y+sign*.026,end*3),new T.Vector3(0,0,-end))
- const hit=ray.intersectObject(model,true)[0]
- if(hit&&Math.abs(hit.point.z)>1.65)row.push([x,hit.point.y,hit.point.z+end*.004])
- }
- const prev=rows.at(-1)
- if(prev?.length===2&&row.length===2)verts.push(...prev[0],...prev[1],...row[0],...prev[1],...row[1],...row[0])
- rows.push(row)
- }
- }
- const geo=new T.BufferGeometry()
- geo.setAttribute('position',new T.Float32BufferAttribute(verts,3))
- return geo
-}
+import vertices from './signals.json'
+const lens=new T.BufferGeometry()
+lens.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
 export function indicate(g,side,time){
  if(g.bulbs)g.bulbs.visible=false
  if(!side||time%.76>.39)return
  if(!g.bulbs){
- lens??=lenses(g.shell)
  g.bulbs=new T.Mesh(lens,amber)
  g.add(g.bulbs)
  }
