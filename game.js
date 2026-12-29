@@ -46,10 +46,42 @@ for(let i=-B;i<=B;i+=L){
  }
  }
 }
-// Separate the parking strips visually from the driving lanes.
-for(let i=-320;i<=320;i+=160)for(let j=-320;j<320;j+=160)for(const side of [-1,1]){
- box(i+8.32*side,.004,j+80,3.47,.012,126,0x899093)
- box(j+80,.004,i+8.32*side,126,.012,3.47,0x899093)
+// One shared, repeating staggered paver surface, bent with the street grid.
+{
+ const c=document.createElement('canvas');c.width=c.height=512
+ const ctx=c.getContext('2d')
+ let seed=92
+ const noise=()=>((seed=seed*16807%2147483647)/2147483647)
+ ctx.fillStyle='#484e53';ctx.fillRect(0,0,512,512)
+ for(let row=0;row<16;row++)for(let col=-1;col<8;col++){
+ const a=64*col+32*(row%2),b=row*32,n=124+Math.floor(noise()*24)
+ ctx.fillStyle='#b9bdbb';ctx.fillRect(a+1,b+1,62,30)
+ ctx.fillStyle='rgb('+n+','+(n+6)+','+(n+9)+')';ctx.fillRect(a+2,b+2,61,29)
+ }
+ const pixels=ctx.getImageData(0,0,512,512)
+ for(let i=0;i<pixels.data.length;i+=4){
+ const d=24*(noise()-.5)
+ for(let k=0;k<3;k++)pixels.data[i+k]+=d
+ }
+ ctx.putImageData(pixels,0,0)
+ const map=new T.CanvasTexture(c)
+ map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4
+ const geo=new T.BufferGeometry(),vertices=[],uv=[],faces=[]
+ for(let i=-320;i<=320;i+=160)for(let j=-320;j<320;j+=160)for(const side of [-1,1])for(const horizontal of [true,false]){
+ for(let t=0;t<=126;t+=2){
+ const n=vertices.length/3
+ for(const edge of [0,1]){
+ const a=i+side*(6.585+edge*3.47),b=j+17+t
+ const [u,w]=horizontal?warp(b,a):warp(a,b)
+ vertices.push(u,.01,w);uv.push(t/3.47,edge)
+ }
+ if(t)faces.push(n-2,n-1,n,n,n-1,n+1)
+ }
+ }
+ geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+ geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ geo.setIndex(faces);geo.computeVertexNormals()
+ S.add(new T.Mesh(geo,new T.MeshLambertMaterial({map,side:T.DoubleSide})))
 }
 const updateSignals=world(S,box,rnd)
 for(let a of [-1,1]){box(a*331,1,0,1,2,665,0x6a8a54);box(0,1,a*331,665,2,1,0x6a8a54)}
@@ -743,19 +775,20 @@ function capture(){
 }
 
 function draw(){
+ m.setTransform(2,0,0,2,0,0)
  m.fillStyle='#111833';m.fillRect(0,0,300,300);m.save();m.translate(150,150);m.rotate(-heading(x,z,yaw));m.scale(.52,.52);let [u,w]=warp(x,z);m.translate(-u,-w)
- m.strokeStyle='#586482';m.lineWidth=17
+ m.strokeStyle='#7687aa';m.lineWidth=22
  for(let i=-320;i<=320;i+=160)for(let k of [0,1]){
  m.beginPath();for(let j=-330;j<=330;j+=5)m.lineTo(...warp(k?i:j,k?j:i));m.stroke()}
  function dot(a,b,c,r){m.fillStyle=c;m.beginPath();m.arc(...warp(a,b),r,0,2*pi);m.fill()}
- for(let g of fleet)if(!g.park)dot(g.position.x,g.position.z,'#ffb566',4)
- if(walk)dot(options[choice].position.x,options[choice].position.z,'#5affce',11);if(heat)dot(cop.position.x,cop.position.z,'red',10)
- if(mode){let [a,b]=route[stage],f=Math.min(1,250/hypot(a-x,b-z));dot(x+(a-x)*f,z+(b-z)*f,'#54ffde',14)}
+ for(let g of fleet)if(!g.park)dot(g.position.x,g.position.z,'#ffbd61',7)
+ if(walk)dot(options[choice].position.x,options[choice].position.z,'#5affce',16);if(heat)dot(cop.position.x,cop.position.z,'red',14)
+ if(mode){let [a,b]=route[stage],f=Math.min(1,250/hypot(a-x,b-z));dot(x+(a-x)*f,z+(b-z)*f,'#54ffde',18)}
  if(job){
  const [a,b]=warp(...locate(job)),k=Math.min(1,245/hypot(a-u,b-w))
- m.beginPath();m.arc(u+(a-u)*k,w+(b-w)*k,14,0,2*pi);m.fillStyle='#ff2988';m.fill();m.strokeStyle='white';m.lineWidth=4;m.stroke()
+ m.beginPath();m.arc(u+(a-u)*k,w+(b-w)*k,18,0,2*pi);m.fillStyle='#ff2988';m.fill();m.strokeStyle='white';m.lineWidth=4;m.stroke()
  }
- m.restore();m.fillStyle='white';m.beginPath();m.moveTo(150,130);m.lineTo(163,165);m.lineTo(150,158);m.lineTo(137,165);m.fill()
+ m.restore();m.fillStyle='white';m.beginPath();m.moveTo(150,122);m.lineTo(169,171);m.lineTo(150,162);m.lineTo(131,171);m.closePath();m.strokeStyle='#102536';m.lineWidth=6;m.stroke();m.fill()
 }
 import {launch,tickFlight} from './flight.mjs'
 import roadster from './roadster.glb'
