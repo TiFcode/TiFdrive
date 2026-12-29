@@ -159,6 +159,22 @@ function footpath(px,pz){
 }
 let fleet=[],cop,walk=null,choice=0,options=[],stride=0,chill=false,reverse=false,camYaw=0,camLead=0,body=state(),lastStep=0
 const beacon=new T.Mesh(new T.ConeGeometry(.45,1,6),new T.MeshBasicMaterial({color:0x55ffcc}));S.add(beacon);beacon.rotation.z=pi
+import {Streets,footprint} from './collision.mjs'
+function roadGrid(){
+ const grid=new Streets()
+ for(const [x,y,z,w,h,d] of tiles){
+ if(y+h/2<.24||y-h/2>1.65||w>5||d>5)continue
+ const [u,v]=warp(x,z)
+ let width=0,length=0
+ for(const a of [-w/2,w/2])for(const b of [-d/2,d/2]){
+ const [p,q]=warp(x+a,z+b)
+ width=Math.max(width,abs(p-u));length=Math.max(length,abs(q-v))
+ }
+ grid.add({x:u,z:v,c:1,s:0,width,length})
+ }
+ return grid
+}
+let streets=roadGrid()
 function makeFleet(model){
  let palette=[0xfafafa,0xb81c27,0x2459a4,0x292f38,0xc0c9d1,0x00746b,0xf6f5ea,0x414653,0xd18d32]
  const bays=[];const far=distantCars(model,palette)
@@ -190,9 +206,20 @@ function makeFleet(model){
  g.position[along?'x':'z']=(lane-2)*160+g.dir*(along?-4:4)
  }
  if(i===0){g.position.set(4,0,64);g.rotation.y=0;g.v=0}
+ if(!streets.accept(g)){
+ const origin=g.position[g.axis]
+ let placed=false
+ if(!g.curb)for(let d=1;d<=100;d++){
+ const t=origin+(d%2?1:-1)*Math.ceil(d/2)
+ if(abs(t)>305)continue
+ g.position[g.axis]=t
+ if(streets.accept(g)){placed=true;break}
+ }
+ if(!placed){S.remove(g);continue}
+ }
  g.homeDir=g.dir;g.homeAxis=g.axis;g.homeCurb=g.curb;g.home=[g.position.clone(),g.rotation.y,g.v];fleet.push(g)
  }
- cop=fleet[95];cop.flash=part(cop,0,1.47,0,1.2,.15,.33,0x147cff,true);cop.flash.visible=false
+ cop=fleet.find(g=>g.idNo===96)||fleet.find(g=>g!==player&&!g.bike&&!g.curb);cop.flash=part(cop,0,1.47,0,1.2,.15,.33,0x147cff,true);cop.flash.visible=false
 }
 const gate=new T.Group;S.add(gate);let ring=new T.Mesh(new T.TorusGeometry(6,.25,8,48),new T.MeshBasicMaterial({color:0x45ffdc}));ring.rotation.x=pi/2;ring.position.y=.3;gate.add(ring)
 gate.add(new T.Mesh(new T.CylinderGeometry(6,6,40,32,1,true),new T.MeshBasicMaterial({color:0x35ffce,transparent:true,opacity:.25,depthWrite:false,side:T.DoubleSide})))
@@ -311,13 +338,27 @@ function parkStart(){
  for(const g of fleet)if(g.pull&&g.pull.stage!==2){const [u,w]=warp(g.pull.spot.x,g.pull.spot.z);occupied.push({u,w,g})}
  // Search open curb too, preferring forward motion and room to brake.
  const stop=origin+Math.max(0,v)*abs(v)/12
+ const base=horiz?dir*pi/2:dir<0?0:pi
+ function fits(t){
+ for(const span of [10,9])for(let n=0;n<=50;n++){
+ const k=n/50,a=(t+span*(1-k))*dir,b=line+normal*(4+4.55*smooth(k))
+ const box=footprint(horiz?a:b,horiz?b:a,base-Math.atan(3.6*k*(1-k)**2))
+ box.width+=.035;box.length+=.035
+ if(streets.hit(box,player.bounds))return false
+ }
+ return true
+ }
  let pos
  for(let d=0;d<640&&!pos;d++){
  const t=stop-10+d
  if(t>299)break
  pos=bay(axis,line,dir,t*dir,occupied)
+ if(pos&&!fits(t))pos=null
  }
- if(!pos)pos=findBay(axis,line,dir,(origin-10)*dir,occupied,620)
+ if(!pos)for(let t=origin-11;t>=Math.max(-299,origin-25)&&!pos;t--){
+ pos=bay(axis,line,dir,t*dir,occupied)
+ if(pos&&!fits(t))pos=null
+ }
  if(!pos){tell('Nu găsesc loc pe dreapta');return}
  const t=pos[axis]*dir,delta=t+10-origin
  player.axis=axis;player.dir=dir
@@ -365,7 +406,7 @@ function parkingStep(dt){
  const old=player.position.clone()
  player.position[axis]=along*dir;player.position[side]=line+normal*lateral
  x=player.position.x;z=player.position.z
- yaw=q.y-(q.phase===1?Math.atan(2.73*k*(1-k)):0)
+ yaw=q.y-(q.phase===1?Math.atan(3.6*k*(1-k)**2):0)
  camYaw+=Math.atan2(sin(yaw-camYaw),cos(yaw-camYaw))*(1-Math.exp(-2*dt))
  player.rotation.set(0,-yaw,0)
  reverse=q.phase===1||delta<0;displayGear()
@@ -412,6 +453,8 @@ function play(run){nextPark=8;parking=null;walkQueued=false;redStop=null;skidAt=
  protect(null);prioritize(null)
  stopPursuit()
  for(let g of fleet){g.position.copy(g.home[0]);g.rotation.set(0,g.home[1],0);g.v=g.home[2];g.dir=g.homeDir;g.axis=g.homeAxis;g.curb=g.homeCurb;g.park=g.curb;g.trip=null;g.retired=false;g.bend=null;g.pull=null;g.cruiseLimit=null}
+ streets=roadGrid()
+ for(const g of fleet){g.bounds=null;streets.accept(g)}
  player=fleet[0];walk=null;me.visible=false;mode=run;x=4;z=64;yaw=v=money=heat=cool=stage=0;job=null;nextJob=9;onFoot=false;beepAt=sim=0;time=240;started=true;resetBody();ui();resumeGame();tell(run?'Treci prin balizele turcoaz':'E · Coboară și explorează')
 }
 function resumeGame(){active=true;updateShiftVisibility();$('panel').hidden=true;audio.enable()}
@@ -582,9 +625,37 @@ function edgeTurn(g,dt){
  }
  return true
 }
+// Keep each previous volume reserved until the new one is accepted.
+// A rejected turn must rewind its arc clock too, or the next frame jumps ahead.
+function checkpoint(g){
+ const s=g.before??={}
+ s.axis=g.axis;s.dir=g.dir;s.curb=g.curb;s.park=g.park
+ s.pull=g.pull&&{...g.pull}
+ s.bend=g.bend&&{...g.bend,arc:{...g.bend.arc}}
+ s.height=g.position.y;s.pitch=g.rotation.x;s.roll=g.rotation.z
+}
+function commitMotion(g){
+ if(streets.accept(g))return true
+ const b=g.bounds,s=g.before
+ g.position.set(b.px,s.height,b.pz)
+ g.rotation.set(s.pitch,-b.y,s.roll)
+ g.v=0;g.axis=s.axis;g.dir=s.dir;g.curb=s.curb;g.park=s.park
+ g.bend=s.bend;g.pull=s.pull
+ return false
+}
 function step(dt){
  const px0=x,pz0=z,py0=yaw
+ const drive=!walk,prevPilot={...pilot,arc:pilot.arc&&{...pilot.arc}}
+ const prevTurn=turning&&{...turning},prevPark=parking&&{...parking}
+ for(const g of fleet)if(!g.curb||g.pull||g===player||g===cop)checkpoint(g)
  simulate(dt)
+ if(!commitMotion(player)&&drive){
+ x=player.position.x;z=player.position.z;yaw=-player.rotation.y
+ v=body.acc=body.rate=0;camYaw=yaw
+ pilot=prevPilot;turning=prevTurn;parking=prevPark
+ warning='STOP · OBSTACOL'
+ }
+ for(const g of fleet)if(g!==player)commitMotion(g)
  if(!walk)roll(player,px0,pz0,py0,x,z,yaw)
 }
 function simulate(dt){

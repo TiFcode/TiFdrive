@@ -52,7 +52,7 @@ export function parkingTraffic(g,dt,fleet){
  const shift=out?1-smooth(u):smooth(u)
  pos[k]=dir*(t+(out?9*u:(backup?10:-10)*(1-u)))
  pos[side]=road+sign*(4+4.55*shift)
- g.rotation.y=-base+(out||backup?1:-1)*Math.atan(2.73*u*(1-u))
+ g.rotation.y=-base+(out||backup?1:-1)*Math.atan(3.6*u*(1-u)*(out?u:1-u))
  g.v=(backup&&!out?-1:1)*10*6*progress*(1-progress)/span
  if(progress>=1){
  g.rotation.y=-base
