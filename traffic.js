@@ -43,7 +43,7 @@ export function parkingTraffic(g,dt,fleet){
  p.clock+=dt
  if(p.clock<5||p.retry>p.clock)return true
  p.retry=p.clock+.28
- if(fleet.some(o=>o!==g&&!o.curb&&abs(o.position[k]-pos[k])<17&&abs(o.position[side]-road-sign*4)<3))return true
+ if(fleet.some(o=>o!==g&&!o.curb&&(o.position[k]-pos[k])*dir<15&&(o.position[k]-pos[k])*dir>-(o.v>1?17:5)&&abs(o.position[side]-road-sign*4)<3))return true
  p.clock=0;p.stage=3;g.curb=g.park=false
  }
  p.clock+=dt
