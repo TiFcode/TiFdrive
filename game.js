@@ -867,14 +867,6 @@ function frame(now){
  glide.follow(C,focus,offset,aimAt,dt)
  freeLook(C,glide.center,dt,walk)}
  const inside=cabin&&started&&!walk&&!parking
- $('cockpit').hidden=!inside
- if(inside){
- const a=heading(x,z,yaw)
- C.position.set(wx-.35*cos(a),1.27+body.y,wz-.35*sin(a))
- C.lookAt(wx+16*sin(a),.92,wz-16*cos(a))
- $('rim').style.setProperty('--angle',clamp(body.steer*260+body.rate*55,-115,115)+'deg')
- $('dash').textContent=(parked?'P':reverse?'R':'D')+'   '+round(abs(v)*3.6)+' km/h'
- }
  sky.position.copy(C.position);flock(sim,wx,wz);polish(walk?null:player)
  let voices=[]
  for(let g of fleet){
@@ -910,7 +902,14 @@ function frame(now){
  const {x:a,z:b}=g.position;save.push([g,a,b,g.rotation.y])
  const [u,w]=warp(a,b)
  g.rotation.y=-heading(a,b,-g.rotation.y);g.position.x=u;g.position.z=w}
- if(inside)player.visible=false
+ if(inside){
+ // Driver eye point in car-local space, after the road warp.
+ C.position.set(-.37,1.22,-.04).applyQuaternion(player.quaternion).add(player.position)
+ C.quaternion.copy(player.quaternion)
+ C.rotateX(-.14)
+ C.fov=76;C.updateProjectionMatrix()
+ sky.position.copy(C.position)
+ }
  if(shoot)capture()
  R.render(S,C)
  for(let [g,a,b,r] of save){g.position.x=a;g.position.z=b;g.rotation.y=r}
