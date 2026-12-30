@@ -159,10 +159,12 @@ function footpath(px,pz){
 }
 let fleet=[],cop,walk=null,choice=0,options=[],stride=0,chill=false,reverse=false,camYaw=0,camLead=0,body=state(),lastStep=0
 const beacon=new T.Mesh(new T.ConeGeometry(.45,1,6),new T.MeshBasicMaterial({color:0x55ffcc}));S.add(beacon);beacon.rotation.z=pi
+import {cooperate,passStep} from './gridlock.mjs'
 import {Streets,footprint} from './collision.mjs'
 function roadGrid(){
  const grid=new Streets()
  for(const [x,y,z,w,h,d] of tiles){
+ if(abs(x)===331||abs(z)===331)continue // Perimeter already follows the warped mesh in Streets.
  if(y+h/2<.24||y-h/2>1.65||w>5||d>5)continue
  const [u,v]=warp(x,z)
  let width=0,length=0
@@ -513,12 +515,12 @@ function change(){
  resetBody();if(!walk&&player.bend){pilot.arc=player.bend.arc;player.bend=null}ui()
 }
 function pause(){window.speechSynthesis?.cancel();cancelDrag();active=false;keys={};audio.quiet();$('panel').hidden=false;$('resume').hidden=!started}
-function play(run){manual=manualChoice;roomUntil=stoppedFor=0;routePower=false;nextPark=8;parking=null;walkQueued=false;redStop=null;skidAt=0;tracking.reset();cabin=false;view=0;
+function play(run){manual=manualChoice;roomUntil=stoppedFor=nextReview=nextExit=0;routePower=false;nextPark=8;parking=null;walkQueued=false;redStop=null;skidAt=0;tracking.reset();cabin=false;view=0;
  flight=null;nextLaunch=10;airTime=0
  turning=null
  protect(null);prioritize(null)
  stopPursuit()
- for(let g of fleet){g.seekFront=false;g.stuck=0;g.soc=80;g.position.copy(g.home[0]);g.rotation.set(0,g.home[1],0);g.v=g.home[2];g.dir=g.homeDir;g.axis=g.homeAxis;g.curb=g.homeCurb;g.park=g.curb;g.trip=null;g.retired=false;g.bend=null;g.pull=null;g.cruiseLimit=null}
+ for(let g of fleet){g.detour=null;g.deferExit=false;g.contact=null;g.widenUntil=0;g.idleAt=null;g.waitUntil=g.backUntil=g.passUntil=g.retryAt=0;g.seekFront=false;g.stuck=0;g.soc=80;g.position.copy(g.home[0]);g.rotation.set(0,g.home[1],0);g.v=g.home[2];g.dir=g.homeDir;g.axis=g.homeAxis;g.curb=g.homeCurb;g.park=g.curb;g.trip=null;g.retired=false;g.bend=null;g.pull=null;g.cruiseLimit=null}
  streets=roadGrid()
  for(const g of fleet){g.bounds=null;streets.accept(g)}
  player=fleet[0];walk=null;me.visible=false;mode=run;x=4;z=64;yaw=v=money=heat=cool=stage=0;job=null;nextJob=9;onFoot=false;beepAt=sim=0;time=240;started=true;resetBody();ui();resumeGame();tell(run?'Treci prin balizele turcoaz':'E · Coboară și explorează')
@@ -526,9 +528,9 @@ function play(run){manual=manualChoice;roomUntil=stoppedFor=0;routePower=false;n
 function resumeGame(){active=true;updateShiftVisibility();$('panel').hidden=true;audio.enable()}
 $('enter').onclick=change
 $('pick').onclick=()=>{if(walk)choice=(choice+1)%options.length}
-let nextPark=8
+let nextReview=0,nextExit=0,nextPark=8
 function yieldCar(g,back){
- if(g===player||g===cop||g.bike||g.curb||g.pull||g.bend||g.park)return false
+ if(g.detour||g===player||g===cop||g.bike||g.curb||g.pull||g.bend||g.park)return false
  const first=requestSpace(g,fleet,back,parking?.pos,chargers)?g.pull:null
  g.pull=null
  const other=requestSpace(g,fleet,!back,parking?.pos,chargers)?g.pull:null
@@ -551,6 +553,7 @@ function sideOfTurn(g){
  if(manual&&gap(x)<25&&gap(z)<25&&abs(body.steer)>.015)return Math.sign(body.steer)
  return pilot.arc?.side||pilot.plan?.side||0
  }
+ if(g.detour)return g.detour.t<7?-1:g.detour.t>21?1:0
  if(g.pull)return g.pull.stage===2?(g.pull.clock>=3.2?-1:0):[1,1,0,-1][g.pull.stage]
  if(g.bend)return g.bend.arc.side
  if(g.park||g===cop&&heat||g.position[g.axis]*g.dir<267)return 0
@@ -711,7 +714,7 @@ function edgeTurn(g,dt){
 // A rejected turn must rewind its arc clock too, or the next frame jumps ahead.
 function checkpoint(g){
  const s=g.before??={}
- s.axis=g.axis;s.dir=g.dir;s.curb=g.curb;s.park=g.park
+ s.detour=g.detour&&{...g.detour};s.axis=g.axis;s.dir=g.dir;s.curb=g.curb;s.park=g.park
  s.pull=g.pull&&{...g.pull}
  s.bend=g.bend&&{...g.bend,arc:{...g.bend.arc}}
  s.height=g.position.y;s.pitch=g.rotation.x;s.roll=g.rotation.z
@@ -722,11 +725,12 @@ function commitMotion(g){
  abs(g.position[q.side]-q.line-q.normal*4)<2.8&&
  g.position[q.axis]*q.dir>q.t-6&&g.bounds['p'+q.axis]*q.dir<=q.t-6
  if(!reserved&&streets.accept(g))return true
+ if(!reserved&&g!==player)g.contact=streets.hit(footprint(g.position.x,g.position.z,-g.rotation.y,g.bike),g.bounds)
  const b=g.bounds,s=g.before
  g.position.set(b.px,s.height,b.pz)
  g.rotation.set(s.pitch,-b.y,s.roll)
  g.v=0;g.axis=s.axis;g.dir=s.dir;g.curb=s.curb;g.park=s.park
- g.bend=s.bend;g.pull=s.pull
+ g.detour=s.detour;g.bend=s.bend;g.pull=s.pull
  return false
 }
 function step(dt){
@@ -749,7 +753,7 @@ function step(dt){
  if(!commitMotion(g)){
  g.stuck=(g.stuck||0)+dt
  if(g.pull?.stage===1&&g.stuck>.85&&!g.pull.undo){g.pull.undo=true;g.stuck=0}
- }else g.stuck=0
+ }else {g.stuck=0;if(abs(g.v)>.2)g.contact=null}
  }
  if(drive&&!walk&&!turning&&!parking&&!parked&&keys.w&&abs(v)<.2&&warning&&!warning.includes('SEMAFOR')){
  stoppedFor+=dt
@@ -852,8 +856,18 @@ function simulate(dt){
  }
  for(const g of fleet){
  if(g===player||g.bike||g===cop)continue
- if(g.curb&&!g.pull&&abs(g.position.x-x)<72&&abs(g.position.z-z)<72)prepareExit(g)
- if(g.pull?.stage===2)parkingTraffic(g,dt,fleet)
+ if(!g.deferExit&&sim>=nextExit&&g.curb&&!g.pull&&abs(g.position.x-x)<72&&abs(g.position.z-z)<72){
+ nextExit=sim+2
+ if(!fleet.some(o=>o!==g&&!o.curb&&abs(o.v)<.5&&o.position.distanceTo(g.position)<24)){
+ g.idleAt=null;prepareExit(g)
+ }
+ }
+ if(g.pull?.stage===2){
+ const r=g.pull
+ if(r.clock>=4.99&&!clearBay(streets,r.k,r.road,r.dir,r.t,g.bounds)){
+ g.pull=null;g.deferExit=true
+ }else parkingTraffic(g,dt,fleet)
+ }
  if(g.trip!=null&&!g.curb&&!g.pull){
  g.trip+=dt
  if(g.trip>14+g.idNo%17){if(yieldCar(g,g.idNo%2===0))g.trip=null;else g.trip-=5}
@@ -861,6 +875,10 @@ function simulate(dt){
  }
  const exits=fleet.filter(o=>o.pull&&(o.pull.stage===3||o.pull.stage===2&&o.pull.clock>=3.2))
  const moving=fleet.filter(g=>!g.curb)
+ if(sim>=nextReview){
+ nextReview=sim+.25-1e-8
+ cooperate(moving,sim,player,heat?cop:null,parking||turning?null:streets)
+ }
  const backing=moving.filter(g=>g.pull?.backup&&g.pull.stage<=1)
  const giveRoom=sim<roomUntil||!walk&&(reverse&&abs(v)<3||turning||parking?.phase===1)
  // Propagate the request backwards through a stationary queue.
@@ -880,7 +898,15 @@ function simulate(dt){
  }
  for(let g of moving){
  if(g===player||g.park||g===cop&&heat)continue
- if(retreat.has(g)){
+ if(g.detour){passStep(g,dt);continue}
+ if(!g.pull&&!g.bend&&g.widenUntil){
+ const k=g.axis,l=k==='x'?'z':'x',p=g.position
+ const normal=g.dir*(k==='x'?1:-1),offset=round(p[l]/160)*160+normal*(g.widenUntil>sim?5.35:4)
+ p[l]+=clamp(offset-p[l],-dt,dt)
+ if(g.widenUntil<=sim&&abs(p[l]-offset)<.001)g.widenUntil=0
+ }
+ if(g.waitUntil>sim&&g.backUntil<=sim){g.v=0;continue}
+ if(retreat.has(g)||g.backUntil>sim){
  g.v=Math.max(-1.6,g.v-6*dt)
  g.position[g.axis]+=g.v*g.dir*dt
  continue
@@ -911,6 +937,7 @@ function simulate(dt){
  }
  for(let o of moving)if(g!==o){
  let ahead=(o.position[k]-p[k])*g.dir,other=k==='x'?'z':'x'
+ if(g.passUntil>sim&&o.waitUntil>sim&&g.axis!==o.axis)continue
  if(ahead>0&&ahead<7+g.v*g.v/12&&abs(o.position[other]-p[other])<2.85)desired=0
  }
  if(g.v<0)g.v=0
@@ -1116,11 +1143,13 @@ function frame(now){
  glide.follow(C,focus,offset,aimAt,dt)
  if(!inSeat())freeLook(C,glide.center,dt,walk)}
  const inside=cabin&&started&&!walk&&!parking
+ const overview=!inside&&started?clamp((C.position.distanceTo(glide.center)-22)/100,0,1):0
+ S.fog.density=.0052-.003*overview
  sky.position.copy(C.position);flock(sim,wx,wz);polish(walk?null:player)
  let voices=[]
  for(let g of fleet){
  let a=g.position.x-x,b=g.position.z-z,d=hypot(a,b)
- g.visible=d<(g.bike?68:112)||g===player||g===options[choice]&&!!walk||g===cop&&heat>0
+ g.visible=d<(g.bike?68:112)+overview*165||g===player||g===options[choice]&&!!walk||g===cop&&heat>0
  if(g.visible&&!g.bike)indicate(g,sideOfTurn(g),sim)
  if(g.low&&g.visible){g.low.visible=d>18&&g!==player&&g!==job?.actor;g.shell.visible=!g.low.visible}
  if(!g.park)voices.push({d,v:g.v,acc:g===player?body.acc:0,pan:clamp((a*cos(yaw)+b*sin(yaw))/(d+1),-1,1)})
@@ -1140,7 +1169,7 @@ function frame(now){
  $('hud').innerHTML='<b>◆ '+(stage+1)+' / 10</b>　'+round(hypot(a-x,b-z))+' m　'+Math.ceil(time)+' s'}
  else $('hud').textContent=started?'HIGHLAND #'+player.idNo+' • '+(parked?'P':reverse?'R':'D'):'MODEL 3 • HIGHLAND'
  $('speed').textContent=round((walk?walk.speed:abs(v))*3.6);$('cash').textContent=money+' LEI';$('heat').textContent=heat?'★ POLIȚIE '+Math.ceil(heat)+'s':''
- for(let g of S.children)if(g.userData.chunk)g.visible=g.boundingSphere.center.distanceTo(p)<210||g.boundingSphere.radius>100
+ for(let g of S.children)if(g.userData.chunk)g.visible=g.boundingSphere.center.distanceTo(p)<210+overview*220||g.boundingSphere.radius>100
  const q=pilot.plan
  const pct=Math.ceil(player.soc),phase=parking?.phase
  $('charge').hidden=!!walk

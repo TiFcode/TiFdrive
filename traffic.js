@@ -62,7 +62,10 @@ export function parkingTraffic(g,dt,fleet){
  g.v=(backup&&!out?-1:1)*10*6*progress*(1-progress)/span
  if(p.undo){
  g.v=-g.v
- if(progress===0){g.seekFront=backup;g.pull=null;g.v=0;g.cruiseLimit=null}
+ if(progress===0){
+ g.seekFront=backup;g.pull=null;g.v=0;g.cruiseLimit=null
+ if(out){g.curb=g.park=true;g.deferExit=true}
+ }
  return true
  }
  if(progress>=1){
