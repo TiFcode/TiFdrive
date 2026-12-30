@@ -1,3 +1,4 @@
+import {nearCircle} from './circles.mjs'
 import {warp,heading} from './pilot.mjs'
 const {abs,round,sin,cos,hypot}=Math
 // Test a 5.2 x 2.4 m footprint in rendered space, including both ends.
@@ -6,6 +7,7 @@ export function bay(axis,road,dir,t,occupied){
  const horizontal=axis==='x',sign=horizontal?dir:-dir
  const point=(s,r)=>horizontal?[s,road+sign*r]:[road+sign*r,s]
  const [x,z]=point(t,8.55),[u,w]=warp(x,z)
+ if(nearCircle(x,z,20))return
  if(occupied.some(b=>hypot(b.u-u,b.w-w)<6.2))return
  const y=heading(x,z,horizontal?Math.PI/2:0)
  const a=sin(y),b=-cos(y)

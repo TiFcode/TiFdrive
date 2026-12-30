@@ -1,4 +1,4 @@
-import {nodes,links} from './ring.mjs'
+import {nodes} from './ring.mjs'
 import {warp} from './pilot.mjs'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -163,31 +163,7 @@ export function destinations(R,environment,robot,pose,car,reset,rate){
  dash.setMatrixAt(j,new T.Matrix4().makeRotationY(t).scale(new T.Vector3(r*.043,1,1)).setPosition((r-3.5)*sin(t),.056,(r-3.5)*cos(t)))
  }
  root.add(dash)
- for(let j=0;j<24;j++){
- const a=(j+.5)*PI/12,b=r+82+10*cos(8*a),height=20+(j%7)*4
- if(Math.min(abs(b*sin(a)),abs(b*cos(a)))<23)continue
- box(b*sin(a),height/2,b*cos(a),21,height,15,0xffffff,tile([wall1,wall2,wall3][j%3],2,3)).rotation.y=a
- }
  if(!n.i)arch()
- }
- scene=city
- box(0,-.26,0,2200,.2,2200,0x82aa66)
- for(const [a,b] of links){
- const len=Math.hypot(b.x-a.x,b.z-a.z),dx=(b.x-a.x)/len,dz=(b.z-a.z)/len
- const start=a.r-2,end=len-b.r+(b.i<0?-5:2),steps=Math.ceil((end-start)/3)
- function strip(w,y,color,map){
- const g=new T.PlaneGeometry(1,1,1,steps),p=g.attributes.position
- for(let j=0;j<=steps;j++)for(let k=0;k<2;k++){
- const s=start+(end-start)*j/steps,offset=w*(k-.5)
- const [u,v]=warp(a.x+s*dx-dz*offset,a.z+s*dz+dx*offset)
- p.setXYZ(2*j+k,u,y,v)
- }
- g.computeVertexNormals()
- const lane=mesh(g,color,0,0,0,map);lane.material.side=T.DoubleSide
- }
- strip(21,-.035,0xccc6b6)
- strip(16,.002,0xb7b9c5,tile(asphalt,2,Math.round(len/8)))
- strip(.16,.015,0xffdb74)
  }
  resources=[];scene=null
  return (x,z)=>{
@@ -195,7 +171,7 @@ export function destinations(R,environment,robot,pose,car,reset,rate){
  for(const n of nodes){
  const root=groups[n.i],distance=Math.hypot(n.x-x,n.z-z)
  root.visible=distance<490
- if(distance<n.r+86)near=n
+ if(distance<n.r+30&&(!near||distance-n.r<Math.hypot(near.x-x,near.z-z)-near.r))near=n
  if(distance<480&&n.i&&!root.userData.loading){
  const [,,,file,h,w,d]=sights[n.i]
  root.userData.loading=true

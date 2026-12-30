@@ -1,3 +1,4 @@
+import {nearCircle} from './circles.mjs'
 import * as T from 'three'
 import {warp,heading} from './pilot.mjs'
 import {footprint} from './collision.mjs'
@@ -78,6 +79,7 @@ export function nearbyBay(grid,axis,line,dir,stop,skip,behind,reserved=[]){
  for(const depth of [8.4,8.15,7.9,8.6,7.75]){
  const lateral=line+normal*depth,x=h?along:lateral,z=h?lateral:along
  const [u,w]=warp(x,z)
+ if(nearCircle(x,z,21))continue
  if(reserved.some(p=>Math.hypot(p.u-u,p.w-w)<5.4))continue
  if(grid.hit(footprint(x,z,y),skip))continue
  if(clearBay(grid,axis,line,dir,t,skip,front,depth,entry))return {x,z,u,w,front,depth,d,entry}

@@ -1,3 +1,4 @@
+import {nearCircle,junction} from './circles.mjs'
 import {building,skyline} from './buildings.js'
 import * as T from 'three'
 import regions from './regions.cjs'
@@ -14,6 +15,7 @@ export function world(S,box,rnd){
  flags.push(g)
  }
  for(let x=-320;x<=320;x+=160)for(let z=-320;z<=320;z+=160){
+ if(junction(x,z))continue
  for(let side of [-1,1])for(let across of [0,1]){
  const at=(l,y,d,w,h,b,c)=>across?box(x+d*side,y,z-l*side,b,h,w,c):box(x+l*side,y,z+d*side,w,h,b,c)
  for(let k=-7;k<=7;k+=2)at(k,.026,12,1.1,.02,3.3,0xf4efe7)
@@ -28,6 +30,7 @@ export function world(S,box,rnd){
  const colors=[0xff2137,0xffb000,0x17ff80,0x30313e].map(c=>new T.Color(c))
  const extra=Array(64).fill(4)
  function place(x,z,id,slot){
+ if(nearCircle(x,z,29))return
  const [code,,wall,trim]=regions[id]
  building(S,id,x,z,wall,trim,code,slot)
  }
@@ -48,7 +51,7 @@ export function world(S,box,rnd){
  let slot=0;for(let u of [45,15])for(let v of [45,15])place(i+a*u,j+b*v,id,slot++)
  for(const [u,w,angle] of [[x,j+b*61,b===1?0:Math.PI],[i+a*61,z,a*Math.PI/2]]){
  box(u,4,w,.22,8,.22,0x343a4b)
- flag(u,6,w,angle,id)
+ if(!nearCircle(u,w,12))flag(u,6,w,angle,id)
  }
  id++
  }}

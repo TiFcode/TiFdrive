@@ -1,3 +1,4 @@
+import {nearCircle} from './circles.mjs'
 import {warp,heading} from './pilot.mjs'
 const {abs,sin,cos,floor,hypot}=Math
 // Ground projections of upright vehicle boxes. The street network has no overpasses.
@@ -24,6 +25,7 @@ export class Streets{
  return b
  }
  wall(x,z,u,w){
+ if(nearCircle((x+u)/2,(z+w)/2,11))return
  const [a,b]=warp(x,z),[p,q]=warp(u,w),d=hypot(p-a,q-b)
  this.add({curb:true,x:(p+a)/2,z:(q+b)/2,c:(p-a)/d,s:(q-b)/d,width:d/2+.01,length:.035})
  }
@@ -35,7 +37,7 @@ export class Streets{
  this.wall(i+d,j+t,i+d,j+t+4)
  }
  for(let t=-332;t<332;t+=4)for(const d of [-330,330]){
- if(abs(t+2)<10)continue
+
  this.wall(t,d,t+4,d);this.wall(d,t,d,t+4)
  }
  }

@@ -101,7 +101,8 @@ function bypass(g,cars,grid){
  let ok=true
  for(let n=1;n<=112;n++){
  const [x,z,y]=pose(q,n/4)
- if(grid.hit(footprint(x,z,y,g.bike),g.bounds)){ok=false;break}
+ const probe=footprint(x,z,y,g.bike);probe.width+=.025;probe.length+=.025
+ if(grid.hit(probe,g.bounds)){ok=false;break}
  }
  if(!ok)continue
  if(cars.some(o=>o!==g&&o.axis===k&&o.dir!==g.dir&&Math.abs(o.position[l]-q.line+q.sign*width)<3.5&&
@@ -137,14 +138,15 @@ function escapeTurn(g,cars,grid,now){
  for(const lateral of [1.4,-1.4,2.4,-2.4,3.8,-3.8,5,-5]){
  const state={...g.bend,arc:{...g.bend.arc}},points=[]
  const length=Math.max(10,state.arc.r*Math.PI/2-state.arc.s+7)
- const count=Math.ceil(length/.18)
+ const count=Math.ceil(length/.035)
  let ok=true
  for(let n=0;n<=count;n++){
  if(n)move(state,length/count,3)
  const t=n/count,s=Math.sin(Math.PI*t),off=lateral*s*s
  const x=state.x+Math.cos(state.y)*off,z=state.z+Math.sin(state.y)*off
  const y=state.y+Math.atan(lateral*Math.PI*Math.sin(2*Math.PI*t)/length)
- if(grid.hit(footprint(x,z,y,g.bike),g.bounds)){ok=false;break}
+ const probe=footprint(x,z,y,g.bike);probe.width+=.025;probe.length+=.025
+ if(grid.hit(probe,g.bounds)){ok=false;break}
  points.push({x,z,y})
  }
  if(ok){
