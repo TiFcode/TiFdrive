@@ -1082,8 +1082,8 @@ function simulate(dt){
  else if(recover){pilot.x+=sin(yaw)*v*dt*rate;pilot.z-=cos(yaw)*v*dt*rate}
  else advance(pilot,v*dt*rate,reverse)
  if(pilot.missed){tell('Viraj ratat · Viteză prea mare');pilot.missed=false}
- if(outside(pilot.x,pilot.z)?road(pilot.x,pilot.z):manual||!blocked(pilot.x,pilot.z)){x=pilot.x;z=pilot.z;body.rate=(pilot.y-yaw)/dt;yaw=pilot.y}
- else{v=body.acc=0;warning='STOP · MARGINE'}
+ if(outside(pilot.x,pilot.z)?followEdge(pilot,x,z):manual||!blocked(pilot.x,pilot.z)){x=pilot.x;z=pilot.z;body.rate=(pilot.y-yaw)/dt;yaw=pilot.y}
+ else{v=body.acc=0;pilot.ring=null;pilot.exit=null;warning='STOP · MARGINE'}
  suspension(body,x,z,yaw,v,dt)
  player.position.set(x,body.y,z);player.rotation.set(body.pitch,-yaw,body.roll,'YXZ');player.v=v
  camYaw=ease(camYaw,yaw,7,dt);camLead=ease(camLead,clamp(body.rate*.46,-.47,.47),5,dt)
@@ -1372,7 +1372,7 @@ $('manual').onchange=e=>{
 }
 const inSeat=()=>cabin&&started&&!walk&&!parking
 const freeLook=orbit(()=>active,inSeat,()=>returnDelay)
-import {outside,guideRing,mapRing,road} from './ring.mjs'
+import {outside,guideRing,mapRing,followEdge} from './ring.mjs'
 import {destinations,sights} from './places.js'
 const visitor=robot();S.remove(visitor)
 const visit=destinations(R,S.environment,visitor,pose,()=>player,()=>{keys={}},()=>consumption)

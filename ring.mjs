@@ -12,7 +12,25 @@ export function road(x,z){
  const n=nearCircle(x,z,17)
  if(!n)return false
  const a=abs(x-n.x),b=abs(z-n.z),d=hypot(a,b)
- return d>=n.r-5.5&&(d<n.r+6.6||min(a,b)<7)
+ return d>=n.r-5.5&&(d<=n.r+8||min(a,b)<7.55)
+}
+// Keep motion along the visible rim. Never move a stopped vehicle or
+// skip the subsequent oriented vehicle/obstacle collision check.
+export function followEdge(p,x,z){
+ if(road(p.x,p.z))return true
+ const n=nearCircle(x,z,14)
+ if(!n)return false
+ const dx=p.x-n.x,dz=p.z-n.z,d=hypot(dx,dz)
+ const old=hypot(x-n.x,z-n.z),step=hypot(p.x-x,p.z-z)
+ const limit=d>n.r?n.r+8:n.r-5.5
+ if(step<1e-9)return false
+ if(old>n.r+8.000001||old<n.r-5.500001){
+ return abs(d-limit)<abs(old-limit)
+ }
+ if(abs(d-limit)>step*.86)return false
+ const r=limit+(d>n.r?-.00001:.00001)
+ p.x=n.x+dx*r/d;p.z=n.z+dz*r/d
+ return road(p.x,p.z)
 }
 const wrap=a=>(a+PI*4)%(PI*2)
 export function route(a,from,choice=0){
@@ -67,6 +85,7 @@ function cached(n,id,c){
  return paths.get(key)
 }
 export function guideRing(p,ds){
+ if(!ds)return
  let g=p.ring
  if(!g){
  const a=nearCircle(p.x,p.z,14)
