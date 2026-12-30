@@ -21,7 +21,7 @@ export function enable(){
  voices.push({tones,gain,pan})}}
  if(!muted){ctx.resume();bg.volume=.23;bg.play().catch(()=>{})}
 }
-export function quiet(){window.speechSynthesis?.cancel();bg.pause();ctx?.suspend()}
+export function quiet(){robotVoice(null);window.speechSynthesis?.cancel();bg.pause();ctx?.suspend()}
 export function mute(){muted=!muted;muted?quiet():enable();return muted}
 export function mix(cars,walk){
  if(!ctx||muted)return
@@ -87,4 +87,34 @@ function birdsong(){
  src.buffer=song;pan.pan.value=Math.random()*1.7-.85;gain.gain.value=.18+Math.random()*.16
  src.connect(gain);gain.connect(pan);pan.connect(bus);src.start(0,clip*2.5,2.49)
  nextCall=ctx.currentTime+2.7+Math.random()*3.4
+}
+
+import speech from './voices.json'
+let speaking=null
+export function robotVoice(text,distance,role,key){
+ if(!text||!audible()||!speech[text]){
+ if(speaking){
+ speaking.gain.gain.setTargetAtTime(0,ctx.currentTime,.025)
+ speaking.source?.stop(ctx.currentTime+.12)
+ speaking=null
+ }
+ return
+ }
+ const volume=.32*Math.max(0,1-distance/24)**1.55
+ if(speaking?.key===key){
+ speaking.gain.gain.setTargetAtTime(volume,ctx.currentTime,.09)
+ return
+ }
+ robotVoice(null)
+ const gain=ctx.createGain(),line=speaking={key,gain}
+ gain.gain.value=0;gain.gain.setTargetAtTime(volume,ctx.currentTime,.06)
+ const bytes=Uint8Array.from(atob(speech[text]),c=>c.charCodeAt(0))
+ ctx.decodeAudioData(bytes.buffer).then(buffer=>{
+ if(speaking!==line||!audible())return
+ const src=line.source=ctx.createBufferSource()
+ src.buffer=buffer;src.playbackRate.value=role?1.055:.96
+ src.connect(gain);gain.connect(bus)
+ src.onended=()=>{src.disconnect();gain.disconnect();line.source=null}
+ src.start()
+ }).catch(()=>{if(speaking===line)speaking=null})
 }

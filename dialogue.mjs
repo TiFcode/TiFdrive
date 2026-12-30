@@ -48,3 +48,15 @@ export const dialogues=Array.from({length:1000},(_,i)=>{
  const n=i*313%1000,[a,b]=stories[n%40]
  return [a,questions[Math.floor(n/40)%5],b,endings[Math.floor(n/200)]]
 })
+
+export const lines=[...dialogues,
+ ['De ce avem două brațe?','Ca să putem da o mână de ajutor!','Și cu cealaltă?','Salutăm un prieten!'],
+ ['Azi am învățat un pas nou.','Îmi arăți și mie?','Sigur. Începem încet.','Uite, doi roboți care dansează!'],
+ ['Ce ai în memoria ta preferată?','Prima zi când am ajutat un om.','Eu am salvat primul nostru salut.','Ce frumos că ne-am întâlnit!'],
+ ['Mi-am încărcat bateria la soare.','Eu mi-am încărcat-o cu o idee!','Construim o grădină solară?','Da! Și lăsăm loc pentru flori.'],
+ ['Ce superputere ai alege?','Să înțeleg toate limbile.','Începem cu limbajul semnelor?','Da! Așa putem vorbi cu mai mulți prieteni.'],
+ ['Am o idee pentru următorul update.','Ce adăugăm?','Mai mult timp pentru joacă!','Votez da cu ambele brațe!'],
+ ['Îmi place să fiu robot.','Ce îți place cel mai mult?','Pot învăța câte ceva în fiecare zi.','Atunci azi învățăm împreună!'],
+ ['Ce auzi cu senzorii tăi?','Păsările și pașii noștri.','Parcă ținem ritmul împreună.','Orașul e orchestra noastră!']
+]
+export const passing=['Azi îmi antrenez curiozitatea!','Pas cu pas, învăț să merg mai bine.','Un salut îmi încarcă bateria!','Am loc în memorie pentru un prieten nou.','Ce bine e să explorăm împreună!','Senzorii mei au găsit o zi minunată!','Fiecare robot are un talent.','Azi aleg să ajut!','Îmi place să descopăr orașul.','Ce frumos sună pașii noștri!']

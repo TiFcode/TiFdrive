@@ -1161,7 +1161,7 @@ function frame(now){
  if(b.pair!=null){a+=cos(r)*1.57;c+=sin(r)*1.57;if(b.role)r+=pi}
  else{a+=cos(r)*.74;c+=sin(r)*.74}let d=hypot(a-x,c-z);if(d<85&&(!walk||d>1.45||job?.actor===b))people.push({a,c,r,d,b})}
  people.sort((a,b)=>a.d-b.d)
- renderCrowd(people);talk(people,C,sim,active&&!parking,walk)
+ renderCrowd(people);talk(people,C,sim,active&&!parking,walk,x,z)
  beacon.visible=!!walk;gate.visible=mode&&!walk
  if(walk){let target=options[choice];beacon.position.copy(target.position);beacon.position.y=2.65
  $('hud').textContent='OPTIMUS · #'+target.idNo+' · '+round(p.distanceTo(target.position))+' m'}
