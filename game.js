@@ -556,7 +556,7 @@ const strip=$('reverse'),thumb=strip.querySelector('i')
 let drag=null,parked=false,holdTimer
 setInterval(()=>{if(active&&!walk&&reverse&&!parked)audio.reversePulse()},1000)
 function updateShiftVisibility(){
- $('uturn').hidden=!active||!!walk||(!walkPending()&&(!!parking||!!turning))
+ $('uturn').hidden=!active||(!walkPending()&&(!!parking||!!turning))
  const hide=!!parking||!!turning||!active||!!walk
  if(hide&&drag)cancelDrag()
  if(strip.hidden!==hide)strip.hidden=hide
@@ -567,6 +567,14 @@ function displayGear(){
 }
 let turning=null
 $('uturn').onclick=()=>{
+ if(active&&walk){
+ const back=segment(x,z,yaw+pi)
+ if(!back){tell('Capăt de trotuar');return}
+ if(back.cross&&walk.path?.cross&&walk.path.clear)back.clear=true
+ walk.turn=0;walk.path=back;yaw=back.y
+ protect(back.cross?back:null)
+ return
+ }
  cancelWalk()
  if(!active||walk||turning||parking)return
  routePower=false
