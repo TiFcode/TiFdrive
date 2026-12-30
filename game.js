@@ -419,7 +419,7 @@ function parkingStep(dt){
  if(q.elapsed+1e-8>=q.duration){
  q.phase++;q.elapsed=0;q.duration=q.phase===6?5:.85
  if(q.phase===7)player.soc=80
- if(q.phase===8)tell('80% · Apasă ⚡ pentru ieșire')
+ if(q.phase===8)tell('80% · Apasă ▲ sau ↗ pentru ieșire')
  }
  return
  }
@@ -437,7 +437,7 @@ function parkingStep(dt){
  parkingTraffic(player,dt,fleet)
  x=player.position.x;z=player.position.z;yaw=-player.rotation.y;v=player.v
  camYaw=ease(camYaw,yaw,4,dt)
- if(!player.pull){parking=null;resetBody();ui();tell('Pe bandă · ▲ accelerează')}
+ if(!player.pull){const gas=q.station&&keys.w;parking=null;resetBody();if(gas)keys.w=1;ui();tell('Pe bandă · ▲ accelerează')}
  return
  }
  const {axis,side,dir,normal,origin,line,pos,t,delta}=q
@@ -664,11 +664,14 @@ strip.onkeydown=e=>{
 $('mute').onclick=()=>{$('mute').textContent=audio.mute()?'Sunet OFF':'Sunet ON'}
 $('resume').onclick=resumeGame;$('go').onclick=()=>play(true);$('free').onclick=()=>play(false);$('menu').onclick=()=>active?pause():started&&resumeGame();$('cam').onclick=()=>{cabin=!cabin&&view===0;if(!cabin){view=(view+1)%3;tracking.manual(view)}}
 const aliases={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'}
-onkeydown=e=>{let k=e.key.toLowerCase();if(!e.repeat&&["w","s","a","d"," "].includes(aliases[k]||k))cancelWalk();keys[aliases[k]||k]=1;if(!e.repeat){if(['a','d'].includes(aliases[k]||k))requestTurn((aliases[k]||k)==='a'?-1:1);if(k==='b')shift(!reverse);if(k==='escape')$('menu').click();if(k==='c')$('cam').click();if(k==='tab')e.preventDefault();let action={h:'horn',e:'enter',tab:'pick',m:'mute',q:'power'}[k];if(active&&action)$(action).click();if(k==='r'&&active&&!walk&&!parking){x=round(x/L)*L;z=round(z/L)*L;x+=4;v=yaw=0;resetBody()}if(k==='enter'&&!started)$('go').click()}}
+function departOnGas(key){
+ if(active&&key==='w'&&parking?.phase===8)$('charge').click()
+}
+onkeydown=e=>{let k=e.key.toLowerCase();if(!e.repeat)departOnGas(aliases[k]||k);if(!e.repeat&&["w","s","a","d"," "].includes(aliases[k]||k))cancelWalk();keys[aliases[k]||k]=1;if(!e.repeat){if(['a','d'].includes(aliases[k]||k))requestTurn((aliases[k]||k)==='a'?-1:1);if(k==='b')shift(!reverse);if(k==='escape')$('menu').click();if(k==='c')$('cam').click();if(k==='tab')e.preventDefault();let action={h:'horn',e:'enter',tab:'pick',m:'mute',q:'power'}[k];if(active&&action)$(action).click();if(k==='r'&&active&&!walk&&!parking){x=round(x/L)*L;z=round(z/L)*L;x+=4;v=yaw=0;resetBody()}if(k==='enter'&&!started)$('go').click()}}
 onkeyup=e=>{let k=e.key.toLowerCase();if(!e.repeat&&["w","s","a","d"," "].includes(aliases[k]||k))cancelWalk();keys[aliases[k]||k]=0}
 onblur=()=>{keys={};cancelDrag()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)pause()});oncontextmenu=e=>e.preventDefault()
-document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>{cancelWalk();b.setPointerCapture(e.pointerId);if(/[ad]/.test(b.dataset.k))requestTurn(b.dataset.k==="a"?-1:1);keys[b.dataset.k]=1;b.className='on'};b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>{keys[b.dataset.k]=0;b.className=''}})
+document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>{departOnGas(b.dataset.k);cancelWalk();b.setPointerCapture(e.pointerId);if(/[ad]/.test(b.dataset.k))requestTurn(b.dataset.k==="a"?-1:1);keys[b.dataset.k]=1;b.className='on'};b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>{keys[b.dataset.k]=0;b.className=''}})
 function pursuit(dt){
  let p=cop.position,dx=x-p.x,dz=z-p.z
  heat=Math.max(0,heat-dt)
@@ -1178,7 +1181,7 @@ function frame(now){
  $('level').style.background=pct<=10?'#ff424f':pct<=20?'#ff982e':'#32da83'
  $('soc').textContent=pct+'%'
  $('plug').textContent=phase===8?'↗':routePower?'×':'⚡'
- $('guide').textContent=!active?'':phase>=5?['CONECTARE','⚡ ÎNCĂRCARE','DECONECTARE','⚡ IEȘIRE ↗'][phase-5]:routePower?'⚡ SPRE STAȚIE':parking?[parking.station?'⚡ PARCARE':'WALK · '+Math.ceil(abs(parking.origin+parking.delta-player.position[parking.axis]*parking.dir))+' m',parking.front?'PARCARE · D':'PARCARE · R','COBORÂRE','URCARE',player.pull?.stage===2?'◀ AȘTEPT BANDA':'◀ IEȘIRE DIN PARCARE'][parking.phase]:pending!==null?(pending?'R':'D')+' → '+round(target*3.6)+' km/h · ▲▼':uRequest?'FRÂNARE · 180°':recover?'REVENIRE':parked?'P · PARCARE':turning?'↶ 180°':walk?(walk.path?.cross&&!walk.path.clear?'AȘTEAPTĂ · TRECERE':walk.turn?(walk.turn<0?'◀ STÂNGA':'DREAPTA ▶'):'WALK · ↑ ↓'):warning||(q?(q.side<0?'◀ STÂNGA':'DREAPTA ▶')+' · AUTO':pilot.arc?'VIRAJ ASISTAT':manual?'MANUAL':reverse?'◀ MARȘARIER':'↑ GHIDARE ACTIVĂ')
+ $('guide').textContent=!active?'':phase>=5?['CONECTARE','⚡ ÎNCĂRCARE','DECONECTARE','▲ IEȘIRE ↗'][phase-5]:routePower?'⚡ SPRE STAȚIE':parking?[parking.station?'⚡ PARCARE':'WALK · '+Math.ceil(abs(parking.origin+parking.delta-player.position[parking.axis]*parking.dir))+' m',parking.front?'PARCARE · D':'PARCARE · R','COBORÂRE','URCARE',player.pull?.stage===2?'◀ AȘTEPT BANDA':'◀ IEȘIRE DIN PARCARE'][parking.phase]:pending!==null?(pending?'R':'D')+' → '+round(target*3.6)+' km/h · ▲▼':uRequest?'FRÂNARE · 180°':recover?'REVENIRE':parked?'P · PARCARE':turning?'↶ 180°':walk?(walk.path?.cross&&!walk.path.clear?'AȘTEAPTĂ · TRECERE':walk.turn?(walk.turn<0?'◀ STÂNGA':'DREAPTA ▶'):'WALK · ↑ ↓'):warning||(q?(q.side<0?'◀ STÂNGA':'DREAPTA ▶')+' · AUTO':pilot.arc?'VIRAJ ASISTAT':manual?'MANUAL':reverse?'◀ MARȘARIER':'↑ GHIDARE ACTIVĂ')
  $('guide').className=!walk&&warning?'danger':''
  $('region').textContent=started?'CITY TOUR'+' · PORT AURORA':'PORT AURORA'
  tour();draw();fly()
