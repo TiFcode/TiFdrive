@@ -60,7 +60,7 @@ export function world(S,box,rnd){
  for(const {x,z,across,a,b} of lights){
  const side=Math.sign(across?a-x:b-z)
  for(const end of [-1,1]){
- const u=x+(across?12*side:9.55*end),w=z+(across?9.55*end:12*side)
+ const u=x+(across?10*side:9.55*end),w=z+(across?9.55*end:10*side)
  box(u,1.3,w,.14,2.6,.14,0x243245)
  const [p,q]=warp(u,w),[l,m]=warp(x+(across?12*side:0),z+(across?0:12*side))
  signs.push({x,z,across,p,q,angle:Math.atan2(l-p,m-q)})

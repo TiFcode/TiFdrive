@@ -48,6 +48,9 @@ export function orbit(enabled,inside,delay){
  e.preventDefault();zoom=clamp(zoom*Math.exp(e.deltaY*.0015),.36,52);last=performance.now()
  },{passive:false})
  for(const k of ['gesturestart','gesturechange','gestureend'])document.addEventListener(k,e=>{if(surface(e))e.preventDefault()},{passive:false})
+ document.getElementById('centerView').onclick=()=>{
+ contacts.clear();paired=false;dx=dy=pan=tilt=az=el=blend=last=0;zoom=1
+ }
  return (camera,center,dt,walk)=>{
  const held=contacts.size||delay()===0||performance.now()-last<delay()*1000
  if(!held){

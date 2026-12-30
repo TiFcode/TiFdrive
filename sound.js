@@ -118,3 +118,7 @@ export function robotVoice(text,distance,role,key){
  src.start()
  }).catch(()=>{if(speaking===line)speaking=null})
 }
+
+import chargePrompt from './please-charge.mp3'
+const lowBattery=new Audio(chargePrompt)
+export function chargeReminder(){if(audible())play(lowBattery)}

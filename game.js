@@ -340,33 +340,88 @@ function lightBrake(dt,risk,others){
 }
 let parking=null,redStop=null,skidAt=0
 const smooth=t=>t*t*(3-2*t)
-$('charge').onclick=()=>{
- if(!active||walk)return
+let destination=null,nextChargeAlert=0,alertEnd=0
+function batteryAlert(){
+ const t=performance.now()
+ if(player.soc>20||parking?.phase===6||!started){
+ nextChargeAlert=alertEnd=0
+ }else if(active&&t>=nextChargeAlert){
+ nextChargeAlert=t+30000;alertEnd=t+3700;audio.chargeReminder()
+ }
+ $('lowBattery').hidden=!active||t>=alertEnd
+}
+$('charge').onclick=()=>goCharge()
+function goCharge(site){
+ if(!active||walk||visit.active)return
  if(parking?.phase===8){
  prepareExit(player);player.pull.clock=3.2;parking.phase=4;parking.elapsed=0;parked=false;displayGear();return
  }
  if(parking)return
- if(routePower){routePower=false;target=0;tell('Traseu anulat');return}
+ if(routePower&&!site){routePower=false;target=0;pilot.plan=null;tell('Traseu anulat');return}
  if(player.soc>80){tell('Baterie peste limita de 80%');return}
  if(turning||pilot.arc||pending!==null){tell('Finalizează manevra');return}
+ const [u,w]=warp(x,z),distance=p=>hypot(u-p.u,w-p.w)
+ const nearest=chargers.slice().sort((a,b)=>distance(a)-distance(b))
+ destination=site||nearest[0]
+ if(!destination)return
  manual=false
  routePower=true;reverse=parked=false;keys={};clearAssist();pilot={};displayGear()
 }
+function dock(p){
+ const h=p.axis==='x',side=h?'z':'x',normal=h?p.dir:-p.dir
+ const y=h?p.dir*pi/2:p.dir<0?0:pi,dy=Math.atan2(sin(y-yaw),cos(y-yaw))
+ const dx=p.x-x,dz=p.z-z,d=hypot(dx,dz)
+ if(abs(dy)>1.05||d>15||abs(v)>6||(d>2&&abs(p[p.axis]-player.position[p.axis])<3&&abs(player.position[side]-p[side])>2))return false
+ const q={station:p,pos:p,axis:p.axis,line:p.line,dir:p.dir,side,normal,t:p.t,origin:player.position[p.axis]*p.dir,delta:0,phase:1,elapsed:0,duration:Math.max(.45,d/3),startX:x,startZ:z,startY:yaw,dy,align:true,front:(dx*sin(yaw)-dz*cos(yaw))>=0}
+ for(let i=1;i<=60;i++){
+ const [a,b,r]=alignment(q,i/60)
+ if(streets.hit(footprint(a,b,r),player.bounds))return false
+ }
+ parking=q;player.axis=p.axis;player.dir=p.dir
+ routePower=false;clearAssist();pilot={};keys={};return true
+}
+function alignment(q,k){
+ const p=q.pos,h=p.axis==='x',l=smooth(k)
+ const side=(p[q.side]-(h?q.startZ:q.startX))*q.normal
+ const bend=(q.front?1:-1)*Math.atan2(side*6*k*(1-k),Math.max(4,abs(p[p.axis]-q.origin*p.dir)))
+ return [q.startX+(p.x-q.startX)*(h?k:l),q.startZ+(p.z-q.startZ)*(h?l:k),q.startY+q.dy*k+bend]
+}
 function chargeRoute(){
+ const p=destination
  const h=abs(sin(yaw))>.7,axis=h?'x':'z',dir=Math.sign(h?sin(yaw):-cos(yaw))
  const line=round((h?z:x)/160)*160,origin=(h?x:z)*dir
- const onRoad=chargers.filter(p=>p.axis===axis&&p.line===line)
- const ahead=onRoad.filter(p=>p.dir===dir&&p.t+10>=origin-2).sort((a,b)=>a.t-b.t)
- const station=ahead[0]
- if(!station){
- if(onRoad.some(p=>p.dir===-dir&&p.t+10>=-origin-2)){$('uturn').click();return}
- routePower=false;target=0;tell('Schimbă strada pentru încărcare');return
+ const turnAround=()=>{target=0;uRequest=true;pilot.plan=null}
+ if(pilot.plan){target=5;return}
+ if(axis!==p.axis||line!==p.line){
+ // Route via the crossing of the streets or use a connector for parallel roads.
+ const crossing=axis===p.axis?clamp(Math.ceil((origin+.1)/160)*160,-320,320)*dir:p.line
+ const remaining=crossing*dir-origin
+ if(remaining< -8){turnAround();return}
+ target=remaining>35?12:5
+ if(remaining<=35){
+ const want=axis===p.axis?p.line-line:p[p.axis]-line
+ requestTurn(Math.sign(want)*(h?dir:-dir))
  }
- const left=station.t+10-origin
+ return
+ }
+ const diff=p.t-origin
+ if(p.dir!==dir){
+ // Pass the selected bay before reversing direction to approach on its side.
+ const until=-p.t-origin+12
+ if(until>1){target=Math.min(11,Math.sqrt(until*3));return}
+ turnAround();return
+ }
+ if(hypot(p.x-x,p.z-z)<=15){
+ if(dock(p))return
+ if(abs(v)>6){target=2;return}
+ if(abs(player.position[h?'z':'x']-line)>6){target=0;roomUntil=sim+2;return}
+ }
+ if(diff< -12){turnAround();return}
+ const left=diff+10
  if(left<9){
- if(clearBay(streets,axis,line,dir,station.t,player.bounds)){
- routePower=false;parkStart(station)
- }else target=0
+ if(clearBay(streets,axis,line,dir,p.t,player.bounds)){
+ routePower=false;parkStart(p)
+ }else{target=0;roomUntil=sim+2}
  }else target=Math.min(13,Math.sqrt(4*(left-7)))
 }
 function parkStart(station=null){
@@ -375,7 +430,7 @@ function parkStart(station=null){
  const horiz=abs(sin(yaw))>.7,axis=horiz?'x':'z',side=horiz?'z':'x'
  const dir=Math.sign(horiz?sin(yaw):-cos(yaw)),line=round((horiz?z:x)/160)*160
  const normal=dir*(horiz?1:-1),origin=(horiz?x:z)*dir
- if(abs(line+normal*12)>310){$('uturn').click();walkQueued=true;return}
+ if(!station&&abs(line+normal*12)>310){$('uturn').click();walkQueued=true;return}
  const stop=origin+Math.min(32,Math.max(0,v)**2/12)
  let pos=station,front=false
  if(!station){
@@ -415,7 +470,87 @@ function cancelWalk(){
  tell('WALK anulat')
 }
 import {selectVehicle,runPath,robotBox} from './transfer.js'
-selectVehicle(C,()=>fleet,chooseCar)
+import {lines} from './dialogue.mjs'
+let guest=null,visiblePeople=[],talkLine=null
+const conversation=$('conversation')
+function dismiss(){
+ conversation.hidden=true;talkLine=null
+ if(guest){guest.returning=true;guest.path=null;guest.retry=0;keys={}}
+}
+function speak(text,options){
+ talkLine=text;conversation.hidden=false
+ $('question').textContent=text
+ $('answers').replaceChildren()
+ for(const [label,action] of options){
+ const b=document.createElement('button');b.textContent=label;b.onclick=action;$('answers').append(b)
+ }
+}
+function chat(n){
+ const [a,b,c,d]=lines[lines.length-8+n%8]
+ const more=()=>chat(n+1),bye=['Pe curând!',dismiss]
+ speak(a,[[b,()=>speak(c,[[d,more],['Mai povestește!',()=>chat(n+2)],bye])],['Schimbăm subiectul?',more],bye])
+}
+function invite(b){
+ if(!active||visit.active||parking||turning||routePower||!b.last)return
+ if(guest){tell('Un robot vine deja');return}
+ if(b.passenger)return
+ if(walk)walk.speed=0
+ else{v=player.v=body.acc=0;clearAssist()}
+ keys={}
+ const [a,c,r]=b.last
+ guest={b,a,c,r,car:walk?null:player,home:{x:a,z:c},retry:0,started:sim}
+ tell(walk?'Vine să vorbiți':'Robotul vine la portieră')
+}
+function meet(dt){
+ if(!guest)return
+ const g=guest,b=g.b
+ if(!g.returning&&(!!walk===!!g.car||g.car&&g.car!==player||parking||abs(v)>1&&!walk||walk?.speed>1))dismiss()
+ if(!conversation.hidden)return
+ if(!g.path&&sim>=g.retry){
+ g.retry=sim+1.5
+ const ends=g.returning?[g.home]:g.car?null:Array.from({length:12},(_,i)=>({x:x+1.85*cos(i*pi/6),z:z+1.85*sin(i*pi/6)}))
+ g.path=runPath(streets,null,g.car,{x:g.a,z:g.c},null,ends,true)
+ if(!g.path){if(!g.returning&&sim-g.started>9){tell('Drum blocat · încearcă din nou');dismiss()}return}
+ }
+ if(!g.path)return
+ if(g.path.length){
+ const end=g.path[0],dx=end.x-g.a,dz=end.z-g.c,d=hypot(dx,dz),f=Math.min(1,dt*3.4/(d||1))
+ const a=g.a+dx*f,c=g.c+dz*f
+ if(streets.hit(robotBox(a,c))){g.path=null;g.retry=sim+.35;return}
+ if(d>.001)g.r=Math.atan2(dx,-dz)
+ g.a=a;g.c=c
+ if(d<.01||f===1)g.path.shift()
+ return
+ }
+ if(g.returning){guest=null;return}
+ g.r=Math.atan2(x-g.a,g.c-z)
+ if(!g.car){chat(b.serial);return}
+ if(!g.boarding){g.boarding=sim;return}
+ if(sim-g.boarding<.65)return
+ const seat=robot();player.add(seat)
+ seat.position.set(.4,-.44,-.05);seat.limbs[1].rotation.x=seat.limbs[3].rotation.x=1.45
+ seat.traverse(o=>{if(o.isMesh&&o.material.color.getHex()===0xe6eaf2)o.material.color.copy(b.colors[0])})
+ player.passenger={seat,b};b.passenger=true;guest=null;tell('Robotul a urcat · Drum bun!')
+}
+function tapWorld(ray,limit){
+ if(!active||visit.active||!conversation.hidden)return false
+ let best=limit,action
+ const hit=new V(),box=new T.Box3()
+ function test(u,w,height,width,cb){
+ box.min.set(u-width,0,w-width);box.max.set(u+width,height,w+width)
+ if(ray.intersectBox(box,hit)){
+ const d=hit.distanceTo(ray.origin)
+ if(d<best){best=d;action=cb}
+ }}
+ if(!walk)for(const p of chargers)test(p.post.x,p.post.z,2,.63,()=>goCharge(p))
+ for(const o of visiblePeople){
+ const [u,w]=warp(o.a,o.c)
+ test(u,w,2,.55,()=>player.passenger&&!walk?tell('Locul este ocupat'):invite(o.b))
+ }
+ if(action)action()
+ return !!action
+}
+selectVehicle(C,()=>fleet,chooseCar,tapWorld)
 function chooseCar(car){
  if(visit.active)return
  if(!active||parking||turning||car===player||car.bike)return
@@ -542,6 +677,7 @@ function parkingStep(dt){
  player.position[axis]=along*dir;player.position[side]=line+normal*lateral
  x=player.position.x;z=player.position.z
  yaw=q.y-(q.front?-1:1)*(q.phase===1?Math.atan(3.6*k*(1-k)**2):0)
+ if(q.align){[x,z,yaw]=alignment(q,k);player.position.set(x,0,z)}
  camYaw+=Math.atan2(sin(yaw-camYaw),cos(yaw-camYaw))*(1-Math.exp(-2*dt))
  player.rotation.set(0,-yaw,0)
  reverse=q.phase===1?!q.front:delta<0;displayGear()
@@ -584,7 +720,8 @@ function change(){
  resetBody();if(!walk&&player.bend){pilot.arc=player.bend.arc;player.bend=null}ui()
 }
 function pause(){if(visit.active)$('homeCity').click();window.speechSynthesis?.cancel();cancelDrag();active=false;keys={};audio.quiet();$('panel').hidden=false;$('resume').hidden=!started}
-function play(run){manual=manualChoice;roomUntil=stoppedFor=nextReview=nextExit=0;routePower=false;nextPark=8;parking=null;walkQueued=false;redStop=null;skidAt=0;tracking.reset();cabin=false;view=0;
+function play(run){guest=null;dismiss();for(const g of fleet)if(g.passenger){g.passenger.b.passenger=false;g.remove(g.passenger.seat);g.passenger=null}
+manual=manualChoice;roomUntil=stoppedFor=nextReview=nextExit=0;routePower=false;nextPark=8;parking=null;walkQueued=false;redStop=null;skidAt=0;tracking.reset();cabin=false;view=0;
  flight=null;nextLaunch=10;airTime=0
  turning=null
  protect(null);prioritize(null)
@@ -824,6 +961,10 @@ function step(dt){
  v=body.acc=body.rate=0;camYaw=yaw
  pilot=prevPilot;turning=prevTurn;parking=prevPark
  warning='STOP · OBSTACOL'
+ if(parking?.station&&parking.phase<2){
+ parking.blockedFor=(parking.blockedFor||0)+dt;roomUntil=sim+2
+ if(parking.blockedFor>4){parking=null;manual=true;clearAssist();tell('Intrarea la stație este blocată')}
+ }
  if(parking&&!parking.station&&parking.phase<2){
  parking.blockedFor=(parking.blockedFor||0)+dt
  if(parking.blockedFor>=2){cancelWalk();tell('WALK · Traseu blocat. Oprire.')}
@@ -883,9 +1024,10 @@ function simulate(dt){
  if(path.cross){
  protect(path)
  if(!path.clear){
- path.clear=true
+ path.wait=(path.wait||0)+dt
+ path.clear=path.wait>.45
  for(let l=0;l<=path.d;l+=.4)if(streets.hit(robotBox(x+path.a*l,z+path.b*l),footBox)){path.clear=false;break}
- if(path.clear&&fleet.some(g=>!g.park&&abs(g.v)>.2&&Math.max(abs(g.position.x-path.i),abs(g.position.z-path.j))<16))path.clear=false
+ if(path.clear&&fleet.some(g=>!g.park&&abs(g.v)>.2&&Math.max(abs(g.position.x-path.i),abs(g.position.z-path.j))<16&&abs((g.position.x-x)*path.b-(g.position.z-z)*path.a)<6))path.clear=false
  if(!path.clear)dist=0
  }}
  const nextBox=robotBox(x+path.a*dist,z+path.b*dist)
@@ -1219,9 +1361,9 @@ const visit=destinations(R,S.environment,visitor,pose,()=>player,()=>{keys={}},(
 let last=performance.now()
 function frame(now){
  let dt=Math.min(.12,(now-last)/1000);last=now;clock+=dt
- if(visit.active){visit.frame(dt,keys);requestAnimationFrame(frame);return}
+ batteryAlert();if(visit.active){visit.frame(dt,keys);requestAnimationFrame(frame);return}
  if($('placesMenu').open){requestAnimationFrame(frame);return}
- if(active){notice-=dt;if(notice<=0)$('msg').textContent='';let t=dt;while(t>0&&active){step(Math.min(t,.01));t-=.01}}
+ if(active&&conversation.hidden){notice-=dt;if(notice<=0)$('msg').textContent='';let t=dt;while(t>0&&active){step(Math.min(t,.01));t-=.01}}
  updateShiftVisibility()
  let p=new V(x,0,z),[wx,wz]=warp(x,z)
  updateSignals(sim,walk?.path)
@@ -1266,9 +1408,11 @@ function frame(now){
  for(const box of crowdBoxes)streets.remove(box)
  crowdBoxes=[]
  let people=[]
+ if(active)meet(dt)
  for(let b of walkers){
+ if(b.passenger||b===guest?.b)continue
  const old=b.s
- if(active)b.s+=b.vel*dt
+ if(active&&conversation.hidden)b.s+=b.vel*dt
  let [a,c,r]=patrol(b,x,z,active?dt:0)
  if(b.role)r+=pi
  if(hypot(a-x,c-z)>100){b.last=null;continue}
@@ -1280,8 +1424,16 @@ function frame(now){
  crowdBoxes.push(streets.add(box))
  people.push({a,c,r,d:hypot(a-x,c-z),b})
  }
+ if(guest){
+ const {a,c,r,b}=guest
+ crowdBoxes.push(streets.add(robotBox(a,c)))
+ const k=guest.boarding&&!guest.returning?smooth(clamp((sim-guest.boarding)/.65,0,1)):0
+ people.push({a:a+(x-a)*k*.73,c:c+(z-c)*k*.73,r,d:hypot(a-x,c-z),b,step:guest.path?.length?sin(sim*10):0})
+ }
+ visiblePeople=people
  people.sort((a,b)=>a.d-b.d)
- renderCrowd(people);talk(people,C,sim,active&&!parking,walk,x,z)
+ renderCrowd(people);if(talkLine){$('speech').hidden=true;audio.robotVoice(talkLine,1,0,'guest'+talkLine)}
+ else talk(people,C,sim,active&&!parking,walk,x,z)
  beacon.visible=!!walk;gate.visible=mode&&!walk
  if(walk){let target=options[choice];beacon.position.copy(target.position);beacon.position.y=2.65
  $('hud').textContent='OPTIMUS · #'+target.idNo+' · '+round(p.distanceTo(target.position))+' m'}

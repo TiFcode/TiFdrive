@@ -5,7 +5,7 @@ export function robotBox(x,z){
  const [u,w]=warp(x,z)
  return {x:u,z:w,width:.44,length:.44,c:1,s:0,pedestrian:true}
 }
-export function selectVehicle(camera,cars,choose){
+export function selectVehicle(camera,cars,choose,other){
  let touch=null
  const ray=new T.Raycaster(),inv=new T.Matrix4(),local=new T.Ray(),hit=new T.Vector3()
  const body=new T.Box3(new T.Vector3(-1,0,-2.36),new T.Vector3(1,1.52,2.36))
@@ -27,7 +27,7 @@ export function selectVehicle(camera,cars,choose){
  const d=hit.distanceTo(local.origin)
  if(d<best){best=d;car=g}
  }
- if(car)choose(car)
+ if(!other?.(ray.ray,best)&&car)choose(car)
  })
 }
 function doors(g,free){
@@ -48,8 +48,8 @@ function doors(g,free){
  }
  return result
 }
-export function runPath(grid,from,to,start,skip){
- const free=(x,z)=>abs(x)<329&&abs(z)<329&&Math.min(abs(x-round(x/160)*160),abs(z-round(z/160)*160))<13.7&&!grid.hit(robotBox(x,z),skip)
+export function runPath(grid,from,to,start,skip,goals,visitor=false){
+ const free=(x,z)=>abs(x)<329&&abs(z)<329&&Math.min(abs(x-round(x/160)*160),abs(z-round(z/160)*160))<(visitor?18.5:13.7)&&!grid.hit(robotBox(x,z),skip)
  function clear(a,b){
  for(let i=1;i<8;i++){
  const t=i/8,box=robotBox(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t)
@@ -58,7 +58,7 @@ export function runPath(grid,from,to,start,skip){
  }
  return true
  }
- const ends=doors(to,free),starts=start?[start]:doors(from,free)
+ const ends=goals?goals.filter(p=>free(p.x,p.z)):doors(to,free),starts=start?[start]:doors(from,free)
  if(!ends.length||!starts.length)return
  const queue=[],seen=new Map()
  const add=(x,z,parent,cost)=>{
@@ -72,7 +72,7 @@ export function runPath(grid,from,to,start,skip){
  queue.splice(lo,0,{x,z,parent,f,cost})
  }
  for(const a of starts)add(a.x,a.z,null,0)
- for(let n=0;queue.length&&n<18000;n++){
+ for(let n=0;queue.length&&n<(visitor?3500:18000);n++){
  const p=queue.pop()
  for(const end of ends)if(hypot(p.x-end.x,p.z-end.z)<.65&&clear(p,end)){
  const path=[end]
