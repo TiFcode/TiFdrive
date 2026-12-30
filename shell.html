@@ -140,4 +140,7 @@ body:has(#panel:not([hidden])) header #charge{display:none}
 #question{font-size:18px;margin:6px 0 14px}#answers{display:grid;gap:7px}#answers button{font-size:15px;color:#75ffe1;padding:10px}
 body:has(#panel:not([hidden])) #conversation,.visiting #conversation{display:none}
 #guide{bottom:calc(min(16vh,60px) + 10px)}
-</style><div hidden id=lowBattery>⚡ Please charge</div><div hidden id=conversation><div id=question></div><div id=answers></div></div><script>/*BUNDLE*/</script></html>
+</style><div hidden id=lowBattery>⚡ Please charge</div><div hidden id=conversation><div id=question></div><div id=answers></div></div><style>
+body.lifting :is(nav,#tools,#reverse,#quest,#uturn,#speech,#tour,#settings,#cam,#charge,#lowBattery){display:none!important}
+body.lifting #guide{bottom:12%;display:block}
+</style><script>/*BUNDLE*/</script></html>

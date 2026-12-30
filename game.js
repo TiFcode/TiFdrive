@@ -354,7 +354,7 @@ const smooth=t=>t*t*(3-2*t)
 let destination=null,nextChargeAlert=0,alertEnd=0
 function batteryAlert(){
  const t=performance.now()
- if(player.soc>20||parking?.phase===6||!started){
+ if(rescue||walk||player.removed||player.soc>20||parking?.phase===6||!started){
  nextChargeAlert=alertEnd=0
  }else if(active&&t>=nextChargeAlert){
  nextChargeAlert=t+30000;alertEnd=t+3700;audio.chargeReminder()
@@ -546,7 +546,7 @@ function meet(dt){
  player.passenger={seat,b};b.passenger=true;guest=null;tell('Robotul a urcat · Drum bun!')
 }
 function tapWorld(ray,limit){
- if(!active||visit.active||!conversation.hidden)return false
+ if(rescue||!active||visit.active||!conversation.hidden)return false
  let best=limit,action
  const hit=new V(),box=new T.Box3()
  function test(u,w,height,width,cb){
@@ -565,6 +565,7 @@ function tapWorld(ray,limit){
 }
 selectVehicle(C,()=>fleet,chooseCar,tapWorld)
 function chooseCar(car){
+ if(rescue)return
  if(visit.active)return
  if(!active||parking||turning||car===player||car.bike)return
  routePower=false;walkQueued=false;clearAssist();keys={};stopPursuit()
@@ -709,7 +710,7 @@ function finishWalk(dest){
  walk=dest;walk.startedAt=sim
  ;[x,z,yaw]=sidewalk(walk);me.visible=true;stride=0;lastStep=-.46;choice=0
  options=fleet.filter(g=>!g.bike).sort((a,b)=>a.position.distanceToSquared(me.position.set(x,0,z))-b.position.distanceToSquared(me.position))
- options.splice(options.indexOf(player),1);options.unshift(player)
+ if(!player.removed){options.splice(options.indexOf(player),1);options.unshift(player)}
  walk.speed=4/3.6;walk.turn=0;walk.path=segment(x,z,yaw);if(!walk.path){yaw+=pi;walk.path=segment(x,z,yaw)};prioritize(null);tell('W accelerează · S frânează · A/D viraj')
  resetBody();ui()
 }
@@ -733,7 +734,11 @@ function change(){
  resetBody();if(!walk&&player.bend){pilot.arc=player.bend.arc;player.bend=null}ui()
 }
 function pause(){if(visit.active)$('homeCity').click();window.speechSynthesis?.cancel();cancelDrag();active=false;keys={};audio.quiet();$('panel').hidden=false;$('resume').hidden=!started}
-function play(run){guest=null;dismiss();for(const g of fleet)if(g.passenger){g.passenger.b.passenger=false;g.remove(g.passenger.seat);g.passenger=null}
+function play(run){
+ lift.stop();rescue=null;document.body.classList.remove('lifting')
+ for(const g of removedCars.splice(0)){g.removed=false;fleet.push(g)}
+ fleet.sort((a,b)=>a.idNo-b.idNo)
+ guest=null;dismiss();for(const g of fleet)if(g.passenger){g.passenger.b.passenger=false;g.remove(g.passenger.seat);g.passenger=null}
 manual=manualChoice;roomUntil=stoppedFor=nextReview=nextExit=0;routePower=false;nextPark=8;parking=null;walkQueued=false;redStop=null;skidAt=0;tracking.reset();cabin=false;view=0;
  flight=null;nextLaunch=10;airTime=0
  turning=null
@@ -901,7 +906,7 @@ const aliases={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'}
 function departOnGas(key){
  if(active&&key==='w'&&parking?.phase===8)$('charge').click()
 }
-onkeydown=e=>{let k=e.key.toLowerCase();if(visit.active){keys[aliases[k]||k]=1;if(k==='escape')$('homeCity').click();return}if($('placesMenu').open)return;if(!e.repeat)departOnGas(aliases[k]||k);if(!e.repeat&&["w","s","a","d"," "].includes(aliases[k]||k))cancelWalk();keys[aliases[k]||k]=1;if(!e.repeat){if(['a','d'].includes(aliases[k]||k))requestTurn((aliases[k]||k)==='a'?-1:1);if(k==='b')shift(!reverse);if(k==='escape')$('menu').click();if(k==='c')$('cam').click();if(k==='tab')e.preventDefault();let action={h:'horn',e:'enter',tab:'pick',m:'mute',q:'power'}[k];if(active&&action)$(action).click();if(k==='r'&&active&&!walk&&!parking){x=round(x/L)*L;z=round(z/L)*L;x+=4;v=yaw=0;resetBody()}if(k==='enter'&&!started)$('go').click()}}
+onkeydown=e=>{if(rescue&&e.key!=='Escape')return;let k=e.key.toLowerCase();if(visit.active){keys[aliases[k]||k]=1;if(k==='escape')$('homeCity').click();return}if($('placesMenu').open)return;if(!e.repeat)departOnGas(aliases[k]||k);if(!e.repeat&&["w","s","a","d"," "].includes(aliases[k]||k))cancelWalk();keys[aliases[k]||k]=1;if(!e.repeat){if(['a','d'].includes(aliases[k]||k))requestTurn((aliases[k]||k)==='a'?-1:1);if(k==='b')shift(!reverse);if(k==='escape')$('menu').click();if(k==='c')$('cam').click();if(k==='tab')e.preventDefault();let action={h:'horn',e:'enter',tab:'pick',m:'mute',q:'power'}[k];if(active&&action)$(action).click();if(k==='r'&&active&&!walk&&!parking){x=round(x/L)*L;z=round(z/L)*L;x+=4;v=yaw=0;resetBody()}if(k==='enter'&&!started)$('go').click()}}
 onkeyup=e=>{let k=e.key.toLowerCase();if(visit.active){keys[aliases[k]||k]=0;return}if(!e.repeat&&["w","s","a","d"," "].includes(aliases[k]||k))cancelWalk();keys[aliases[k]||k]=0}
 onblur=()=>{keys={};cancelDrag()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)pause()});oncontextmenu=e=>e.preventDefault()
@@ -964,13 +969,56 @@ function commitMotion(g){
  g.circle=s.circle;g.detour=s.detour;g.bend=s.bend;g.pull=s.pull
  return false
 }
+import {airlift} from './rescue.js'
+const lift=airlift(S),removedCars=[]
+let rescue=null
+function beginRescue(){
+ const origin=player.position.clone()
+ v=player.v=0;keys={};parked=true;reverse=false;player.pull=null;turning=parking=null
+ routePower=walkQueued=cabin=false;clearAssist();pilot={};stopPursuit();protect(null)
+ guest=null;dismiss();displayGear();flight=null
+ const dests=[]
+ for(const offset of [0,2,-2,4,-4,7,-7,11,-11]){
+ const dest=footpath(x+offset*sin(yaw),z-offset*cos(yaw))
+ const [a,c]=footPoint(...sidewalk(dest))
+ if(!streets.hit(robotBox(a,c)))dests.push({x:a,z:c,dest})
+ }
+ const dest=footpath(x,z),[a,c]=footPoint(...sidewalk(dest))
+ const path=dests.length&&runPath(streets,player,null,null,null,dests,true)
+ const end=path?path[path.length-1]:dests[0]||{x:a,z:c,dest}
+ const points=path||[end]
+ const heading=round(yaw/(pi/2))*pi/2
+ rescue={origin,t:0,heading,side:Math.sign((end.x-x)*cos(heading)+(end.z-z)*sin(heading))||1,
+ dest:end.dest,track:new T.CatmullRomCurve3([origin,...points.map(p=>new V(p.x,.2,p.z))])}
+ document.body.classList.add('lifting');$('lowBattery').hidden=true
+}
+function rescueStep(dt){
+ const q=rescue
+ q.t+=dt
+ const u=clamp((q.t-4.2)/3.3,0,1)
+ me.visible=u>.04
+ me.position.copy(q.track.getPointAt(smooth(u)))
+ const d=q.track.getTangentAt(smooth(u))
+ me.rotation.set(-.35*(1-clamp(u*4,0,1)),-Math.atan2(d.x,-d.z),0)
+ pose(me,u<1?sin(u*28):0)
+ if(q.t<19)return
+ lift.stop();document.body.classList.remove('lifting')
+ streets.remove(player.bounds);player.bounds=null;player.visible=false;player.removed=true
+ removedCars.push(player);fleet.splice(fleet.indexOf(player),1)
+ if(cop===player)cop.retired=true
+ rescue=null;glide.ready=false;finishWalk(q.dest);walk.speed=0
+ const [a,c]=footPoint(x,z);me.position.set(a,.2,c);footBox=streets.add(robotBox(a,c))
+ tell('Mașina a fost ridicată · Atinge altă mașină')
+}
 function step(dt){
+ if(!rescue&&!walk&&!player.removed&&!parking?.to&&player.soc<=0&&!(parking?.station&&parking.phase>=5))beginRescue()
+ if(rescue){rescueStep(dt);return}
  const px0=x,pz0=z,py0=yaw,from=player.bounds
  const drive=!walk,prevPilot={...pilot,arc:pilot.arc&&{...pilot.arc}}
  const prevTurn=turning&&{...turning},prevPark=parking&&{...parking}
  for(const g of fleet)if(!g.curb||g.pull||g===player||g===cop)checkpoint(g)
  simulate(dt)
- if(!commitMotion(player)&&drive){
+ if(!player.removed&&!commitMotion(player)&&drive){
  x=player.position.x;z=player.position.z;yaw=-player.rotation.y
  v=body.acc=body.rate=0;camYaw=yaw
  pilot=prevPilot;turning=prevTurn;parking=prevPark
@@ -1005,7 +1053,7 @@ function step(dt){
  }
  }
  }else stoppedFor=0
- if(drive&&!walk&&!prevPark?.to&&from!==player.bounds){
+ if(drive&&!walk&&!prevPark?.to&&from&&player.bounds&&from!==player.bounds){
  if(parking)parking.blockedFor=0
  const meters=hypot(player.bounds.x-from.x,player.bounds.z-from.z)
  if(meters<2)player.soc=Math.max(0,player.soc-meters*consumption/100)
@@ -1445,7 +1493,7 @@ function frame(now){
  for(let b of walkers){
  if(b.passenger||b===guest?.b)continue
  const old=b.s
- if(active&&conversation.hidden)b.s+=b.vel*dt
+ if(active&&!rescue&&conversation.hidden)b.s+=b.vel*dt
  let [a,c,r]=patrol(b,x,z,active?dt:0)
  ;[a,c]=footPoint(a,c,b.pair!=null?5.25:b.vel>0?2:3.65)
  if(b.role)r+=pi
@@ -1518,6 +1566,12 @@ function frame(now){
  C.rotateX(-.14)
  C.fov=76;C.updateProjectionMatrix()
  sky.position.copy(C.position)
+ }
+ if(rescue){
+ const q=rescue
+ lift.show(q.t,player,C,q.heading,q.side,q.origin);sky.position.copy(C.position)
+ $('guide').textContent=q.t<4?'0% · SOS':q.t<8?'EVACUARE':'RIDICARE AUTO'
+ $('msg').textContent=''
  }
  showCable(parking,player)
  if(shoot)capture()

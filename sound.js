@@ -11,6 +11,7 @@ export function enable(){
  if(!ctx){
  ctx=new AudioContext();bus=ctx.createGain();bus.connect(ctx.destination)
  fetch(foot).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(b=>shoes=b).catch(()=>{})
+ fetch(rotorRecording).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(b=>rotorBuffer=b).catch(()=>{})
  for(let i=0;i<36;i++){
  let pan=ctx.createStereoPanner(),gain=ctx.createGain()
  gain.gain.value=0;gain.connect(pan);pan.connect(bus)
@@ -122,3 +123,18 @@ export function robotVoice(text,distance,role,key){
 import chargePrompt from './please-charge.mp3'
 const lowBattery=new Audio(chargePrompt)
 export function chargeReminder(){if(audible())play(lowBattery)}
+import rotorRecording from './chinook.mp3'
+let rotorBuffer,rotorSource,rotorGain
+export function rotorSound(distance){
+ if(distance==null){
+ if(rotorSource){rotorSource.stop();rotorSource.disconnect();rotorGain.disconnect();rotorSource=null}
+ return
+ }
+ if(!audible()||!rotorBuffer)return
+ if(!rotorSource){
+ rotorSource=ctx.createBufferSource();rotorGain=ctx.createGain()
+ rotorSource.buffer=rotorBuffer;rotorSource.loop=true
+ rotorGain.gain.value=0;rotorSource.connect(rotorGain);rotorGain.connect(bus);rotorSource.start()
+ }
+ rotorGain.gain.setTargetAtTime(.94/(1+(distance/29)**2),ctx.currentTime,.075)
+}
