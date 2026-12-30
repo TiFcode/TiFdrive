@@ -4,11 +4,11 @@ import {footprint} from './collision.mjs'
 import {bay} from './parking.mjs'
 
 // Check the same reverse and forward curves that the parking controller uses.
-export function clearBay(grid,axis,line,dir,t,skip){
+export function clearBay(grid,axis,line,dir,t,skip,front=false){
  const h=axis==='x',normal=h?dir:-dir,base=h?dir*Math.PI/2:dir<0?0:Math.PI
- for(const span of [10,9])for(let n=0;n<=50;n++){
+ for(const span of [front?-10:10,9])for(let n=0;n<=50;n++){
  const k=n/50,a=(t+span*(1-k))*dir,b=line+normal*(4+4.55*k*k*(3-2*k))
- const box=footprint(h?a:b,h?b:a,base-Math.atan(3.6*k*(1-k)**2))
+ const box=footprint(h?a:b,h?b:a,base-Math.sign(span)*Math.atan(3.6*k*(1-k)**2))
  box.width+=.035;box.length+=.035
  if(grid.hit(box,skip))return false
  }

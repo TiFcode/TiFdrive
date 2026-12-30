@@ -20,6 +20,7 @@ export function requestSpace(g,fleet,backup,reserved,chargers=[]){
  if(!spot||chargers.some(p=>hypot(spot.x-p.x,spot.z-p.z)<13))continue
  if(backup&&busy.some(b=>hypot(spot.u-b.u,spot.w-b.w)<7.2))continue
  if(!backup&&fleet.some(o=>o.curb&&abs(o.position[side]-spot[side])<1&&t-o.position[k]*dir>0&&t-o.position[k]*dir<11))continue
+ if(!backup&&g.checkFront&&!g.checkFront(k,road,dir,t))continue
  g.pull={spot,k,dir,side,sign,road,t,backup,stage:0,clock:0,base:-g.rotation.y}
  return true
  }
@@ -40,7 +41,7 @@ export function parkingTraffic(g,dt,fleet){
  // Do not start backing into an occupied approach. Continue down the lane.
  if(backup&&fleet.some(o=>o!==g&&!o.curb&&abs(o.position[side]-pos[side])<3&&
  o.position[k]*dir>t-6&&o.position[k]*dir<along)){
- g.pull=null;g.cruiseLimit=null;return false
+ g.pull=null;g.cruiseLimit=null;g.seekFront=true;return false
  }
  p.stage=1;g.cruiseLimit=null;g.v=0
  }
@@ -61,7 +62,7 @@ export function parkingTraffic(g,dt,fleet){
  g.v=(backup&&!out?-1:1)*10*6*progress*(1-progress)/span
  if(p.undo){
  g.v=-g.v
- if(progress===0){g.pull=null;g.v=0;g.cruiseLimit=null}
+ if(progress===0){g.seekFront=backup;g.pull=null;g.v=0;g.cruiseLimit=null}
  return true
  }
  if(progress>=1){
