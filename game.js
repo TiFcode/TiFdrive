@@ -177,7 +177,7 @@ function roadGrid(){
  return grid
 }
 let streets=roadGrid()
-import {stations,clearBay,cable} from './charging.js'
+import {stations,clearBay,cable,nearbyBay} from './charging.js'
 const chargers=stations(S,streets),showCable=cable(S)
 let returnDelay=2,routePower=false
 try{if(localStorage.tifCameraDelay!=null)returnDelay=+localStorage.tifCameraDelay}catch{}
@@ -372,37 +372,23 @@ function parkStart(station=null){
  const dir=Math.sign(horiz?sin(yaw):-cos(yaw)),line=round((horiz?z:x)/160)*160
  const normal=dir*(horiz?1:-1),origin=(horiz?x:z)*dir
  if(abs(line+normal*12)>310){$('uturn').click();walkQueued=true;return}
- const occupied=fleet.filter(g=>g!==player&&g.curb).map(g=>{
- const [u,w]=warp(g.position.x,g.position.z);return {u,w,g}
- })
- for(const g of fleet)if(g.pull&&g.pull.stage!==2){const [u,w]=warp(g.pull.spot.x,g.pull.spot.z);occupied.push({u,w,g})}
- // Search open curb too, preferring forward motion and room to brake.
- const stop=origin+Math.max(0,v)*abs(v)/12
+ const stop=origin+Math.min(32,Math.max(0,v)**2/12)
  let pos=station,front=false
  if(!station){
- const ordinary=[...occupied,...chargers]
+ const reserved=[]
+ for(const g of fleet)if(g.pull&&g.pull.stage!==2){
+ const [u,w]=warp(g.pull.spot.x,g.pull.spot.z);reserved.push({u,w})
+ }
  const closeBehind=fleet.some(g=>g!==player&&!g.curb&&abs(g.position[side]-line-normal*4)<2.8&&
  g.position[axis]*dir<origin&&g.position[axis]*dir>origin-16)
- // Prefer the nearest viable approach. A close follower rules out reversing.
- for(let d=0;d<640&&!pos;d++){
- for(const forward of closeBehind?[true]:[false,true]){
- const t=stop+d+(forward?10:-10)
- if(t>299)continue
- const candidate=bay(axis,line,dir,t*dir,ordinary)
- if(candidate&&clearBay(streets,axis,line,dir,t,player.bounds,forward)){
- pos=candidate;front=forward;break
+ pos=nearbyBay(streets,axis,line,dir,stop,player.bounds,closeBehind,reserved)
+ if(!pos){
+ clearAssist();keys={};v=player.v=body.acc=0
+ tell('WALK · Nu e loc aici. Oprire.');return
  }
+ front=pos.front
  }
- }
- }
- if(!station&&(!pos||pos[axis]*dir-origin>45)){
- const nearby=chargers.filter(p=>p.axis===axis&&p.line===line&&p.dir===dir&&p.t>=stop+10&&p.t<stop+45).sort((a,b)=>a.t-b.t)
- for(const p of nearby)if(bay(axis,line,dir,p.t*dir,occupied)&&clearBay(streets,axis,line,dir,p.t,player.bounds,true)){
- pos=p;front=true;break
- }
- }
- if(!pos){tell('Nu găsesc loc pe dreapta');return}
- const t=pos[axis]*dir,delta=t+(front?-10:10)-origin
+ const t=pos[axis]*dir,delta=station?t+10-origin:stop+pos.d-origin
  player.axis=axis;player.dir=dir
  parking={station,front,axis,side,dir,normal,origin,line,pos,t,delta,phase:0,elapsed:0,initial:v,
  duration:Math.max(.65,abs(delta)/9,abs(v)/5),y:horiz?dir*pi/2:dir<0?0:pi}
@@ -468,8 +454,8 @@ function parkingStep(dt){
  return
  }
  const startSpeed=delta*q.initial>0?Math.sign(delta)*Math.min(abs(q.initial),2.6*abs(delta)/q.duration):0
- const along=q.phase===0?origin+delta*k+startSpeed*q.duration*u*(1-u)**2:t+(q.front?-10:10)*(1-k)
- const lateral=q.phase===0?4:4+4.55*smooth(k)
+ const along=q.phase===0?origin+delta*k+startSpeed*q.duration*u*(1-u)**2:t+(q.front?-1:1)*(pos.entry??10)*(1-k)
+ const lateral=q.phase===0?4:4+((pos.depth??8.55)-4)*smooth(k)
  const old=player.position.clone()
  player.position[axis]=along*dir;player.position[side]=line+normal*lateral
  x=player.position.x;z=player.position.z
@@ -744,6 +730,10 @@ function step(dt){
  v=body.acc=body.rate=0;camYaw=yaw
  pilot=prevPilot;turning=prevTurn;parking=prevPark
  warning='STOP · OBSTACOL'
+ if(parking&&!parking.station&&parking.phase<2){
+ parking.blockedFor=(parking.blockedFor||0)+dt
+ if(parking.blockedFor>=2){cancelWalk();tell('WALK · Traseu blocat. Oprire.')}
+ }
  if(turning){
  turning.stall=(turning.stall||0)+dt;roomUntil=sim+3
  if(turning.stall>1.3){turning=null;manual=true;target=null;tell('Control manual · D / R')}
@@ -767,6 +757,7 @@ function step(dt){
  }
  }else stoppedFor=0
  if(drive&&!walk&&from!==player.bounds){
+ if(parking)parking.blockedFor=0
  const meters=hypot(player.bounds.x-from.x,player.bounds.z-from.z)
  if(meters<2)player.soc=Math.max(0,player.soc-meters*.005)
  }
@@ -1179,7 +1170,7 @@ function frame(now){
  $('level').style.background=pct<=10?'#ff424f':pct<=20?'#ff982e':'#32da83'
  $('soc').textContent=pct+'%'
  $('plug').textContent=phase===8?'↗':routePower?'×':'⚡'
- $('guide').textContent=!active?'':phase>=5?['CONECTARE','⚡ ÎNCĂRCARE','DECONECTARE','⚡ IEȘIRE ↗'][phase-5]:routePower?'⚡ SPRE STAȚIE':parking?[parking.station?'⚡ PARCARE':'CAUT LOC · WALK',parking.front?'PARCARE · D':'PARCARE · R','COBORÂRE','URCARE',player.pull?.stage===2?'◀ AȘTEPT BANDA':'◀ IEȘIRE DIN PARCARE'][parking.phase]:pending!==null?(pending?'R':'D')+' → '+round(target*3.6)+' km/h · ▲▼':uRequest?'FRÂNARE · 180°':recover?'REVENIRE':parked?'P · PARCARE':turning?'↶ 180°':walk?(walk.path?.cross&&!walk.path.clear?'AȘTEAPTĂ · TRECERE':walk.turn?(walk.turn<0?'◀ STÂNGA':'DREAPTA ▶'):'WALK · ↑ ↓'):warning||(q?(q.side<0?'◀ STÂNGA':'DREAPTA ▶')+' · AUTO':pilot.arc?'VIRAJ ASISTAT':manual?'MANUAL':reverse?'◀ MARȘARIER':'↑ GHIDARE ACTIVĂ')
+ $('guide').textContent=!active?'':phase>=5?['CONECTARE','⚡ ÎNCĂRCARE','DECONECTARE','⚡ IEȘIRE ↗'][phase-5]:routePower?'⚡ SPRE STAȚIE':parking?[parking.station?'⚡ PARCARE':'WALK · '+Math.ceil(abs(parking.origin+parking.delta-player.position[parking.axis]*parking.dir))+' m',parking.front?'PARCARE · D':'PARCARE · R','COBORÂRE','URCARE',player.pull?.stage===2?'◀ AȘTEPT BANDA':'◀ IEȘIRE DIN PARCARE'][parking.phase]:pending!==null?(pending?'R':'D')+' → '+round(target*3.6)+' km/h · ▲▼':uRequest?'FRÂNARE · 180°':recover?'REVENIRE':parked?'P · PARCARE':turning?'↶ 180°':walk?(walk.path?.cross&&!walk.path.clear?'AȘTEAPTĂ · TRECERE':walk.turn?(walk.turn<0?'◀ STÂNGA':'DREAPTA ▶'):'WALK · ↑ ↓'):warning||(q?(q.side<0?'◀ STÂNGA':'DREAPTA ▶')+' · AUTO':pilot.arc?'VIRAJ ASISTAT':manual?'MANUAL':reverse?'◀ MARȘARIER':'↑ GHIDARE ACTIVĂ')
  $('guide').className=!walk&&warning?'danger':''
  $('region').textContent=started?'CITY TOUR'+' · PORT AURORA':'PORT AURORA'
  tour();draw();fly()

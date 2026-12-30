@@ -4,10 +4,10 @@ import {footprint} from './collision.mjs'
 import {bay} from './parking.mjs'
 
 // Check the same reverse and forward curves that the parking controller uses.
-export function clearBay(grid,axis,line,dir,t,skip,front=false){
+export function clearBay(grid,axis,line,dir,t,skip,front=false,depth=8.55,entry=10){
  const h=axis==='x',normal=h?dir:-dir,base=h?dir*Math.PI/2:dir<0?0:Math.PI
- for(const span of [front?-10:10,9])for(let n=0;n<=50;n++){
- const k=n/50,a=(t+span*(1-k))*dir,b=line+normal*(4+4.55*k*k*(3-2*k))
+ for(const span of [front?-entry:entry,9])for(let n=0;n<=50;n++){
+ const k=n/50,a=(t+span*(1-k))*dir,b=line+normal*(4+(depth-4)*k*k*(3-2*k))
  const box=footprint(h?a:b,h?b:a,base-Math.sign(span)*Math.atan(3.6*k*(1-k)**2))
  box.width+=.035;box.length+=.035
  if(grid.hit(box,skip))return false
@@ -62,5 +62,26 @@ export function cable(scene){
  part.updateMatrix();cord.setMatrixAt(i-1,part.matrix);prev=p
  }
  cord.instanceMatrix.needsUpdate=true;cord.frustumCulled=false
+ }
+}
+
+// Prefer an immediate maneuver. The actual collision grid, not a second
+// hypothetical strip along the curb, determines whether the car fits.
+export function nearbyBay(grid,axis,line,dir,stop,skip,behind,reserved=[]){
+ const h=axis==='x',normal=h?dir:-dir,y=h?dir*Math.PI/2:dir<0?0:Math.PI
+ for(let d=0;d<=30;d+=.5){
+ const a=(stop+d)*dir,b=line+normal*4
+ if(grid.hit(footprint(h?a:b,h?b:a,y),skip))break
+ for(const entry of [10,7])for(const front of behind?[true]:[false,true]){
+ const t=stop+d+(front?entry:-entry),along=t*dir
+ if(Math.abs(t)>299||Math.abs(t-Math.round(t/160)*160)<21)continue
+ for(const depth of [8.4,8.15,7.9,8.6,7.75]){
+ const lateral=line+normal*depth,x=h?along:lateral,z=h?lateral:along
+ const [u,w]=warp(x,z)
+ if(reserved.some(p=>Math.hypot(p.u-u,p.w-w)<5.4))continue
+ if(grid.hit(footprint(x,z,y),skip))continue
+ if(clearBay(grid,axis,line,dir,t,skip,front,depth,entry))return {x,z,u,w,front,depth,d,entry}
+ }
+ }
  }
 }
