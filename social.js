@@ -4,9 +4,9 @@ import * as T from 'three'
 import {warp} from './pilot.mjs'
 
 export function pairs(walkers){
- for(let i=0;i<walkers.length;i+=256)for(let k=0;k<4;k++)for(let j=0;j<3;j++){
- const id=i/256*12+k*3+j
- for(let r=0;r<2;r++)Object.assign(walkers[i+64*k+10+20*j+r],{s:k*136+23+44*j+r*1.65,vel:0,pair:id,role:r})
+ for(let i=0;i<walkers.length;i+=40)for(let k=0;k<4;k++){
+ const id=i/40*4+k
+ for(let r=0;r<2;r++)Object.assign(walkers[i+10*k+8+r],{s:k*136+65+r*2.15,vel:0,pair:id,role:r})
  }
 }
 const bubble=document.createElement('div')

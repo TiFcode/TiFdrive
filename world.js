@@ -56,7 +56,35 @@ export function world(S,box,rnd){
  const geom=mergeGeometries(geos),p=geom.attributes.position
  for(let k=0;k<p.count;k++){const [x,z]=warp(p.getX(k),p.getZ(k));p.setXYZ(k,x,p.getY(k),z)}
  S.add(new T.Mesh(geom,mat))}
- return time=>{
+ const signs=[]
+ for(const {x,z,across,a,b} of lights){
+ const side=Math.sign(across?a-x:b-z)
+ for(const end of [-1,1]){
+ const u=x+(across?12*side:9.55*end),w=z+(across?9.55*end:12*side)
+ box(u,1.3,w,.14,2.6,.14,0x243245)
+ const [p,q]=warp(u,w),[l,m]=warp(x+(across?12*side:0),z+(across?0:12*side))
+ signs.push({x,z,across,p,q,angle:Math.atan2(l-p,m-q)})
+ }}
+ const icons=[false,true].map(go=>{
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=128
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#101828';ctx.fillRect(0,0,128,128)
+ ctx.fillStyle=ctx.strokeStyle=go?'#36ff97':'#ff3842';ctx.lineWidth=11;ctx.lineCap='round'
+ ctx.beginPath();ctx.arc(go?72:64,22,11,0,7);ctx.fill()
+ for(const path of [go?[68,42,60,74,38,109]:[64,42,64,78,56,109],go?[60,74,85,108]:[64,78,72,109],go?[32,65,66,42,90,66]:[43,72,46,44,82,44,85,72]]){
+ ctx.beginPath();for(let i=0;i<path.length;i+=2)ctx.lineTo(path[i],path[i+1]);ctx.stroke()}
+ const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
+ const mesh=new T.InstancedMesh(new T.PlaneGeometry(1.05,1.05),new T.MeshBasicMaterial({map,side:T.DoubleSide}),signs.length)
+ mesh.frustumCulled=false;S.add(mesh);return mesh
+ })
+ signs.forEach(o=>o.matrix=new T.Matrix4().makeRotationY(o.angle).setPosition(o.p,2.48,o.q))
+ return (time,path)=>{
+ icons.forEach(m=>m.count=0)
+ for(const o of signs){
+ const waiting=path?.cross&&o.x===path.i&&o.z===path.j
+ const go=waiting?path.clear:signal(o.x,o.z,o.across,time)===0&&signal(o.x,o.z,!o.across,time)===2
+ const m=icons[go?1:0];m.setMatrixAt(m.count++,o.matrix)
+ }
+ icons.forEach(m=>m.instanceMatrix.needsUpdate=true)
  lights.forEach(({x,z,across},i)=>{let s=signal(x,z,across,time);for(let n=0;n<3;n++)lamps.setColorAt(i*3+n,colors[n===s?n:3])})
  lamps.instanceColor.needsUpdate=true
  }

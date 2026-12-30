@@ -43,3 +43,29 @@ Shoes: sturmankin, concrete_14a_lightshoes_walk.wav, https://freesound.org/peopl
 
 Birds: SamsterBirdies, Bird ambience. Coniferous forest dawn chorus. https://freesound.org/people/SamsterBirdies/sounds/745273/ CC0. 48 excerpts, filtered and levelled.
 Asphalt 04 https://polyhaven.com/a/asphalt_04 and Urban Street 01 https://polyhaven.com/a/urban_street_01 — Poly Haven, CC0.
+
+Locuri — local GLB models from Mint (CC0, re-scaled artistic representations, not survey scans):
+https://mint.gg/free-3d-models/arc-de-triomphe
+https://mint.gg/free-3d-models/big-ben-clock-tower
+https://mint.gg/free-3d-models/bowling-pin
+https://mint.gg/free-3d-models/brandenburg-gate
+https://mint.gg/free-3d-models/eiffel-tower
+https://mint.gg/free-3d-models/encyclopedia-book-set
+https://mint.gg/free-3d-models/large-green-oak-tree
+https://mint.gg/free-3d-models/leaning-tower-of-pisa
+https://mint.gg/free-3d-models/oak-dining-table
+https://mint.gg/free-3d-models/statue-of-liberty
+https://mint.gg/free-3d-models/stone-garden-fountain
+https://mint.gg/free-3d-models/washington-monument-obelisk
+https://mint.gg/free-3d-models/white-porcelain-dinner-plate
+https://mint.gg/free-3d-models/wooden-dining-chair
+https://mint.gg/free-3d-models/wooden-park-bench
+https://mint.gg/free-3d-models/worn-wooden-bookshelf
+Bucharest arch: original geometric reconstruction; https://www.monumentfor.ro/monument~46~monument-arcul-de-triumf-bucuresti
+Dimensional references:
+https://www.toureiffel.paris/es/el-monumento/cifras-clave
+https://www.visitberlin.de/en/brandenburg-gate
+https://www.parliament.uk/about/living-heritage/building/palace/big-ben/facts-figures/
+https://www.nps.gov/wamo/faqs.htm
+https://www.nps.gov/stli/learn/statue-of-liberty-facts.htm
+https://www.visittuscany.com/en/attractions/leaning-tower/

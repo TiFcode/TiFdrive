@@ -139,9 +139,10 @@ function robot(){
 }
 function pose(g,t){g.limbs.forEach((p,i)=>p.rotation.x=(i===0||i===3?1:-1)*t*.42)}
 let me=robot();me.visible=false
+import {patrol} from './pavement.mjs'
 let walkers=[]
-for(let i=-240;i<=240;i+=160)for(let j=-240;j<=240;j+=160)for(let k=0;k<256;k++)
- walkers.push({cx:i,cz:j,s:k*2.125+rnd(),vel:(k%2?1:-1)*1.32,colors:[new T.Color().setHSL(walkers.length*.618034%1,.78,.62),new T.Color().setHSL((walkers.length*.381966+.37)%1,.74,.28)]})
+for(let i=-240;i<=240;i+=160)for(let j=-240;j<=240;j+=160)for(let k=0;k<40;k++)
+ walkers.push({cx:i,cz:j,s:k*13.6+rnd(),vel:(k%2?1:-1)*1.32,colors:[new T.Color().setHSL(walkers.length*.618034%1,.78,.62),new T.Color().setHSL((walkers.length*.381966+.37)%1,.74,.28)]})
 walkers.forEach((b,i)=>b.serial=i+1);pairs(walkers)
 const renderCrowd=crowdRenderer(S)
 function sidewalk(b){
@@ -150,7 +151,7 @@ function sidewalk(b){
 }
 function footpath(px,pz){
  let best=Infinity,at
- for(let n=0;n<walkers.length;n+=256){let b=walkers[n],a=clamp(px-b.cx,-68,68),c=clamp(pz-b.cz,-68,68)
+ for(let n=0;n<walkers.length;n+=40){let b=walkers[n],a=clamp(px-b.cx,-68,68),c=clamp(pz-b.cz,-68,68)
  for(let s of [68+a,204+c,340-a,476-c]){
  let t={cx:b.cx,cz:b.cz,s,vel:1},[u,w]=sidewalk(t),d=hypot(px-u,pz-w)
  if(d<best){at=t;best=d}
@@ -247,6 +248,7 @@ try{manualChoice=localStorage.tifManual==='1'}catch{}
 manual=$('manual').checked=manualChoice
 function clearAssist(){target=pending=null;queued=0;recover=uRequest=false;checkAt=0;cap=60}
 function requestTurn(side){
+ if(visit.active)return
  if(!active||parking)return
  if(walk){walk.turn=walk.turn===side?0:side;return}
  if(manual)return
@@ -415,6 +417,7 @@ function cancelWalk(){
 import {selectVehicle,runPath,robotBox} from './transfer.js'
 selectVehicle(C,()=>fleet,chooseCar)
 function chooseCar(car){
+ if(visit.active)return
  if(!active||parking||turning||car===player||car.bike)return
  routePower=false;walkQueued=false;clearAssist();keys={};stopPursuit()
  parking={to:car,phase:9,elapsed:0}
@@ -580,7 +583,7 @@ function change(){
  }
  resetBody();if(!walk&&player.bend){pilot.arc=player.bend.arc;player.bend=null}ui()
 }
-function pause(){window.speechSynthesis?.cancel();cancelDrag();active=false;keys={};audio.quiet();$('panel').hidden=false;$('resume').hidden=!started}
+function pause(){if(visit.active)$('homeCity').click();window.speechSynthesis?.cancel();cancelDrag();active=false;keys={};audio.quiet();$('panel').hidden=false;$('resume').hidden=!started}
 function play(run){manual=manualChoice;roomUntil=stoppedFor=nextReview=nextExit=0;routePower=false;nextPark=8;parking=null;walkQueued=false;redStop=null;skidAt=0;tracking.reset();cabin=false;view=0;
  flight=null;nextLaunch=10;airTime=0
  turning=null
@@ -747,11 +750,11 @@ const aliases={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'}
 function departOnGas(key){
  if(active&&key==='w'&&parking?.phase===8)$('charge').click()
 }
-onkeydown=e=>{let k=e.key.toLowerCase();if(!e.repeat)departOnGas(aliases[k]||k);if(!e.repeat&&["w","s","a","d"," "].includes(aliases[k]||k))cancelWalk();keys[aliases[k]||k]=1;if(!e.repeat){if(['a','d'].includes(aliases[k]||k))requestTurn((aliases[k]||k)==='a'?-1:1);if(k==='b')shift(!reverse);if(k==='escape')$('menu').click();if(k==='c')$('cam').click();if(k==='tab')e.preventDefault();let action={h:'horn',e:'enter',tab:'pick',m:'mute',q:'power'}[k];if(active&&action)$(action).click();if(k==='r'&&active&&!walk&&!parking){x=round(x/L)*L;z=round(z/L)*L;x+=4;v=yaw=0;resetBody()}if(k==='enter'&&!started)$('go').click()}}
-onkeyup=e=>{let k=e.key.toLowerCase();if(!e.repeat&&["w","s","a","d"," "].includes(aliases[k]||k))cancelWalk();keys[aliases[k]||k]=0}
+onkeydown=e=>{let k=e.key.toLowerCase();if(visit.active){keys[aliases[k]||k]=1;if(k==='escape')$('homeCity').click();return}if($('placesMenu').open)return;if(!e.repeat)departOnGas(aliases[k]||k);if(!e.repeat&&["w","s","a","d"," "].includes(aliases[k]||k))cancelWalk();keys[aliases[k]||k]=1;if(!e.repeat){if(['a','d'].includes(aliases[k]||k))requestTurn((aliases[k]||k)==='a'?-1:1);if(k==='b')shift(!reverse);if(k==='escape')$('menu').click();if(k==='c')$('cam').click();if(k==='tab')e.preventDefault();let action={h:'horn',e:'enter',tab:'pick',m:'mute',q:'power'}[k];if(active&&action)$(action).click();if(k==='r'&&active&&!walk&&!parking){x=round(x/L)*L;z=round(z/L)*L;x+=4;v=yaw=0;resetBody()}if(k==='enter'&&!started)$('go').click()}}
+onkeyup=e=>{let k=e.key.toLowerCase();if(visit.active){keys[aliases[k]||k]=0;return}if(!e.repeat&&["w","s","a","d"," "].includes(aliases[k]||k))cancelWalk();keys[aliases[k]||k]=0}
 onblur=()=>{keys={};cancelDrag()}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)pause()});oncontextmenu=e=>e.preventDefault()
-document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>{departOnGas(b.dataset.k);cancelWalk();b.setPointerCapture(e.pointerId);if(/[ad]/.test(b.dataset.k))requestTurn(b.dataset.k==="a"?-1:1);keys[b.dataset.k]=1;b.className='on'};b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>{keys[b.dataset.k]=0;b.className=''}})
+document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=e=>{if(!visit.active){departOnGas(b.dataset.k);cancelWalk();}b.setPointerCapture(e.pointerId);if(/[ad]/.test(b.dataset.k))requestTurn(b.dataset.k==="a"?-1:1);keys[b.dataset.k]=1;b.className='on'};b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>{keys[b.dataset.k]=0;b.className=''}})
 function pursuit(dt){
  let p=cop.position,dx=x-p.x,dz=z-p.z
  heat=Math.max(0,heat-dt)
@@ -880,7 +883,9 @@ function simulate(dt){
  if(path.cross){
  protect(path)
  if(!path.clear){
- path.clear=!fleet.some(g=>!g.park&&Math.max(abs(g.position.x-path.i),abs(g.position.z-path.j))<16)
+ path.clear=true
+ for(let l=0;l<=path.d;l+=.4)if(streets.hit(robotBox(x+path.a*l,z+path.b*l),footBox)){path.clear=false;break}
+ if(path.clear&&fleet.some(g=>!g.park&&abs(g.v)>.2&&Math.max(abs(g.position.x-path.i),abs(g.position.z-path.j))<16))path.clear=false
  if(!path.clear)dist=0
  }}
  const nextBox=robotBox(x+path.a*dist,z+path.b*dist)
@@ -1072,7 +1077,7 @@ let lastCountry=-1,job=null,nextJob=9,onFoot=false,shoot=false
 const marker=new T.Mesh(new T.OctahedronGeometry(.63),new T.MeshBasicMaterial({color:0xff398d,depthTest:false}))
 marker.renderOrder=900;S.add(marker)
 function locate(t){
- if(t.foot){const [a,b,r]=sidewalk(t.actor);return [a+cos(r)*.74,b+sin(r)*.74]}
+ if(t.foot){const [a,b]=t.actor.last||patrol(t.actor,x,z,0);return [a,b]}
  return [t.actor.position.x,t.actor.position.z]
 }
 function tour(){
@@ -1208,13 +1213,18 @@ $('manual').onchange=e=>{
 }
 const inSeat=()=>cabin&&started&&!walk&&!parking
 const freeLook=orbit(()=>active,inSeat,()=>returnDelay)
+import {destinations} from './places.js'
+const visitor=robot();S.remove(visitor)
+const visit=destinations(R,S.environment,visitor,pose,()=>player,()=>{keys={}},()=>consumption)
 let last=performance.now()
 function frame(now){
  let dt=Math.min(.12,(now-last)/1000);last=now;clock+=dt
+ if(visit.active){visit.frame(dt,keys);requestAnimationFrame(frame);return}
+ if($('placesMenu').open){requestAnimationFrame(frame);return}
  if(active){notice-=dt;if(notice<=0)$('msg').textContent='';let t=dt;while(t>0&&active){step(Math.min(t,.01));t-=.01}}
  updateShiftVisibility()
  let p=new V(x,0,z),[wx,wz]=warp(x,z)
- updateSignals(sim)
+ updateSignals(sim,walk?.path)
  ribbon(x,z,yaw,pilot,v,started&&!parking&&!walk&&!reverse&&!parked&&!turning&&!manual&&!recover)
  for(const g of S.children)if(g.userData.garden)g.visible=g.boundingSphere.center.distanceTo(C.position)<190
  C.fov=ease(C.fov,(innerWidth<innerHeight?66:58),6,dt);C.updateProjectionMatrix()
@@ -1256,15 +1266,20 @@ function frame(now){
  for(const box of crowdBoxes)streets.remove(box)
  crowdBoxes=[]
  let people=[]
- for(let b of walkers){if(active)b.s+=b.vel*dt
- let [a,c,r]=sidewalk(b)
- if(b.pair!=null){a+=cos(r)*1.57;c+=sin(r)*1.57;if(b.role)r+=pi}
- else{a+=cos(r)*.74;c+=sin(r)*.74}let d=hypot(a-x,c-z);if(d<85){
- const box=robotBox(a,c)
- if(streets.hit(box))continue
+ for(let b of walkers){
+ const old=b.s
+ if(active)b.s+=b.vel*dt
+ let [a,c,r]=patrol(b,x,z,active?dt:0)
+ if(b.role)r+=pi
+ if(hypot(a-x,c-z)>100){b.last=null;continue}
+ let box=robotBox(a,c)
+ if(streets.hit(box)&&b.last){
+ b.s=old;[a,c,r]=b.last;box=robotBox(a,c)
+ }
+ b.last=[a,c,r]
  crowdBoxes.push(streets.add(box))
- people.push({a,c,r,d,b})
- }}
+ people.push({a,c,r,d:hypot(a-x,c-z),b})
+ }
  people.sort((a,b)=>a.d-b.d)
  renderCrowd(people);talk(people,C,sim,active&&!parking,walk,x,z)
  beacon.visible=!!walk;gate.visible=mode&&!walk
