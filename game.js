@@ -1,3 +1,4 @@
+import {circleSpeed} from './merge.mjs'
 import {junction,nearCircle,footPoint} from './circles.mjs'
 import {asphalt,polish,birds} from './citylife.js'
 import {prepareExit} from './traffic.js'
@@ -324,6 +325,12 @@ function lightBrake(dt,risk,others){
  if(!redStop)return null
  const j=redStop,d=(j.i-x)*j.a+(j.j-z)*j.b-18
  if(signal(j.i,j.j,j.a,sim)===2&&v>=0){redStop=null;return null}
+ if(pilot.ring&&!manual&&!reverse){
+ const limit=circleSpeed(pilot.ring,player,fleet,streets)
+ risk.brake=limit===0||limit<8&&v>limit
+ risk.alert=risk.brake;risk.distance=limit===0?0:Infinity
+ risk.reason=risk.brake?'PRIORITATE ÎN GIRATORIU':''
+ }
  if(risk.brake&&risk.reason!=='SEMAFOR'&&v>=0)return null
  target=null;body.acc=0
  if(!j.stop){
@@ -597,7 +604,7 @@ function handoff(q,dt){
  old.axis=abs(sin(-old.rotation.y))>.7?'x':'z'
  old.dir=Math.sign(old.axis==='x'?sin(-old.rotation.y):-cos(old.rotation.y))
  old.park=old.curb;old.idleAt=null;old.v=0
- player=to;player.detour=player.bend=player.pull=null;player.cruiseLimit=null
+ player=to;player.circle=null;player.detour=player.bend=player.pull=null;player.cruiseLimit=null
  player.backUntil=player.waitUntil=player.widenUntil=0
  x=player.position.x;z=player.position.z;yaw=-player.rotation.y
  parking=null;resetBody();cool=2
@@ -711,7 +718,7 @@ function change(){
  if(!walk){routePower=false;parkStart();return}
  {
  streets.remove(footBox);footBox=null
- let prev=player;player=options[choice];if(player===cop)stopPursuit()
+ let prev=player;player=options[choice];player.circle=null;if(player===cop)stopPursuit()
  if(player.curb){
  const start=me.position.clone()
  player.pull=null;protect(null);walk=null
@@ -1117,7 +1124,7 @@ function simulate(dt){
  const moving=fleet.filter(g=>!g.curb)
  if(sim>=nextReview){
  nextReview=sim+.25-1e-8
- cooperate(moving,sim,player,heat?cop:null,parking||turning?null:streets)
+ cooperate(moving.filter(g=>!g.circle),sim,player,heat?cop:null,parking||turning?null:streets)
  }
  const backing=moving.filter(g=>g.pull?.backup&&g.pull.stage<=1)
  const giveRoom=sim<roomUntil||!walk&&(reverse&&abs(v)<3||turning||parking?.phase===1)
@@ -1145,7 +1152,13 @@ function simulate(dt){
  }
  if(!g.pull&&!g.bend&&(g.circle||outside(g.position.x,g.position.z))){
  const p=g.circle??{x:g.position.x,z:g.position.z,y:-g.rotation.y}
- g.v=Math.min(8,Math.max(0,g.v)+3*dt)
+ if(!p.ring)guideRing(p,.00001)
+ if(!p.ring){g.circle=null;g.v=0;continue}
+ if(!g.circle||sim>=p.review){
+ p.limit=circleSpeed(p.ring,g,moving,streets)
+ p.review=sim+.08
+ }
+ g.v=Math.min(p.limit,Math.max(0,g.v)+3*dt)
  guideRing(p,g.v*dt)
  g.position.set(p.x,0,p.z);g.rotation.y=-p.y;g.circle=p.ring?p:null
  if(!g.circle){g.axis=abs(sin(p.y))>.5?'x':'z';g.dir=round(g.axis==='x'?sin(p.y):-cos(p.y))}
@@ -1174,6 +1187,7 @@ function simulate(dt){
  let p=g.position,k=g.axis
  const j=approach(p.x,p.z,-g.rotation.y)
  let desired=Math.min(g.cruise,g.cruiseLimit??Infinity)
+ if(junction(j.i,j.j)&&j.d<junction(j.i,j.j).r+32)desired=Math.min(desired,6)
  if(j.d>=15&&j.d<20+g.v*g.v/10&&signal(j.i,j.j,j.a,sim)!==2){desired=0}
  if(parking?.phase<2&&parking.axis===k&&parking.dir===g.dir&&abs(p[parking.side]-parking.line-parking.normal*4)<2.8){
  const space=parking.t-p[k]*g.dir
