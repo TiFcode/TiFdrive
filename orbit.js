@@ -33,7 +33,7 @@ export function orbit(enabled,inside,delay){
  pan-=(e.clientX-p.x)*.008
  tilt=clamp(tilt-(e.clientY-p.y)*.006,0,Math.PI*.15)
  }else if(!size){
- az=clamp(az-(e.clientX-p.x)*.008,-Math.PI,Math.PI)
+ az-=(e.clientX-p.x)*.008
  el=clamp(el-(e.clientY-p.y)*.006,-1.05,.65)
  }
  p.x=e.clientX;p.y=e.clientY
@@ -50,10 +50,15 @@ export function orbit(enabled,inside,delay){
  for(const k of ['gesturestart','gesturechange','gestureend'])document.addEventListener(k,e=>{if(surface(e))e.preventDefault()},{passive:false})
  return (camera,center,dt,walk)=>{
  const held=contacts.size||delay()===0||performance.now()-last<delay()*1000
+ if(!held){
+ const decay=Math.exp(-3*dt)
+ pan=Math.atan2(Math.sin(pan),Math.cos(pan))*decay
+ az=Math.atan2(Math.sin(az),Math.cos(az))*decay
+ }
  blend+=((held?1:0)-blend)*(1-Math.exp(-(held?14:3)*dt))
  if(!held&&blend<.002){dx=dy=pan=tilt=az=el=blend=0;zoom=1;return}
  if(inside()){
- camera.rotateY(Math.atan2(Math.sin(pan),Math.cos(pan))*blend)
+ camera.rotateY(pan)
  camera.rotateX(tilt*blend)
  return
  }
@@ -64,7 +69,7 @@ export function orbit(enabled,inside,delay){
  }
  focus.copy(center);focus.y=walk?1.12:.94
  s.setFromVector3(delta.copy(camera.position).sub(focus))
- s.theta+=az*blend;s.phi=clamp(s.phi+el*blend,Math.PI/4,1.56)
+ s.theta+=az;s.phi=clamp(s.phi+el*blend,Math.PI/4,1.56)
  s.radius=clamp(s.radius*Math.pow(zoom,blend),walk?1.6:3.4,180)
  radius=s.radius;heading=s.theta
  const wide=clamp((radius-18)/105,0,1)

@@ -1,5 +1,5 @@
 const {abs,sin,cos,round,PI,min,max,hypot}=Math
-export const warp=(x,z)=>[x+32*sin(z*.019+x*.004)+8*sin(z*.044-x*.007),z+29*sin(x*.021-z*.005)-7*sin(x*.052+z*.006)]
+export const warp=(x,z)=>[x+22*sin(z*.019+x*.004)+5*sin(z*.044-x*.007),z+20*sin(x*.021-z*.005)-4*sin(x*.052+z*.006)]
 export function heading(x,z,y){
  const [a,b]=warp(x,z),[c,d]=warp(x+sin(y)*.1,z-cos(y)*.1)
  return Math.atan2(c-a,b-d)

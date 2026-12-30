@@ -104,8 +104,8 @@ const mat=new T.MeshLambertMaterial()
 mat.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`
  vec4 mvPosition=instanceMatrix*vec4(transformed,1.);
  vec2 q=mvPosition.xz;
- mvPosition.x+=32.*sin(q.y*.019+q.x*.004)+8.*sin(q.y*.044-q.x*.007);
- mvPosition.z+=29.*sin(q.x*.021-q.y*.005)-7.*sin(q.x*.052+q.y*.006);
+ mvPosition.x+=22.*sin(q.y*.019+q.x*.004)+5.*sin(q.y*.044-q.x*.007);
+ mvPosition.z+=20.*sin(q.x*.021-q.y*.005)-4.*sin(q.x*.052+q.y*.006);
  mvPosition=modelViewMatrix*mvPosition;
  gl_Position=projectionMatrix*mvPosition;`)}
 const city=new T.InstancedMesh(cube,mat,tiles.length);city.frustumCulled=false
@@ -179,6 +179,8 @@ function roadGrid(){
 let streets=roadGrid(),footBox=null,crowdBoxes=[]
 import {stations,clearBay,cable,nearbyBay} from './charging.js'
 const chargers=stations(S,streets),showCable=cable(S)
+let consumption=5
+try{const saved=localStorage.getItem("tifConsumption");if(saved!==null&&Number.isFinite(+saved))consumption=clamp(+saved,0,100)}catch{}
 let returnDelay=2,routePower=false
 try{if(localStorage.tifCameraDelay!=null)returnDelay=+localStorage.tifCameraDelay}catch{}
 function makeFleet(model){
@@ -401,7 +403,7 @@ function cancelWalk(){
  if(walkQueued){walkQueued=false;uRequest=false;target=null}
  if(parking){
  const midway=parking.phase>0
- parking=null;me.visible=false;me.scale.setScalar(1)
+ parking=null;me.visible=false;me.rotation.x=0
  player.curb=player.park=false
  v=player.v=0;resetBody()
  // Preserve the actual pose, including when already partly inside the bay.
@@ -440,14 +442,13 @@ function handoff(q,dt){
  }
  if(q.phase===10||q.phase===12){
  const u=smooth(clamp(q.elapsed/.83,0,1)),enter=q.phase===12
- const size=enter?1-u:u
- me.scale.set(.73+.27*size,.52+.48*size,.73+.27*size)
- me.position.y=.04+(1-size)*.34
- me.rotation.x=.45*(1-size);pose(me,sin(u*pi))
+ const lean=enter?u:1-u
+ me.position.y=.04+.06*sin(pi*u)
+ me.rotation.x=-.25*lean;pose(me,sin(u*pi))
  if(u<1)return
  q.phase++;q.elapsed=0
  if(!enter)return
- streets.remove(q.runner);me.visible=false;me.scale.setScalar(1);me.rotation.x=0
+ streets.remove(q.runner);me.visible=false;me.rotation.x=0
  const old=player
  old.axis=abs(sin(-old.rotation.y))>.7?'x':'z'
  old.dir=Math.sign(old.axis==='x'?sin(-old.rotation.y):-cos(old.rotation.y))
@@ -505,9 +506,9 @@ function parkingStep(dt){
  const u=Math.min(1,q.elapsed/q.duration),k=smooth(u)
  me.position.lerpVectors(q.start,player.position,k)
  me.rotation.y=-Math.atan2(player.position.x-q.start.x,q.start.z-player.position.z)
- me.scale.setScalar(1-.72*smooth(clamp((u-.7)/.3,0,1)));pose(me,sin(k*6*pi))
+ me.rotation.x=-.28*smooth(clamp((u-.7)/.3,0,1));pose(me,sin(k*6*pi))
  if(u===1){
- me.visible=false;me.scale.setScalar(1);prepareExit(player);player.pull.clock=3.2;q.phase=4
+ me.visible=false;me.rotation.x=0;prepareExit(player);player.pull.clock=3.2;q.phase=4
  }
  return
  }
@@ -524,7 +525,7 @@ function parkingStep(dt){
  const dest=q.dest
  const [a,b]=sidewalk(dest)
  const dx=a-pos.x,dz=b-pos.z
- me.visible=true;me.scale.setScalar(Math.min(1,.65+u*2))
+ me.visible=true;me.rotation.x=-.28*(1-smooth(Math.min(1,u*3)))
  me.position.set(pos.x+dx*(.21+.79*k),.2,pos.z+dz*(.21+.79*k))
  me.rotation.y=-Math.atan2(dx,-dz);pose(me,sin(k*4*pi))
  if(Math.floor(k*4)>q.last){q.last++;audio.tread()}
@@ -585,10 +586,10 @@ function play(run){manual=manualChoice;roomUntil=stoppedFor=nextReview=nextExit=
  turning=null
  protect(null);prioritize(null)
  stopPursuit()
- for(let g of fleet){g.detour=null;g.deferExit=false;g.contact=null;g.widenUntil=0;g.idleAt=null;g.waitUntil=g.backUntil=g.passUntil=g.retryAt=0;g.seekFront=false;g.stuck=0;g.soc=80;g.position.copy(g.home[0]);g.rotation.set(0,g.home[1],0);g.v=g.home[2];g.dir=g.homeDir;g.axis=g.homeAxis;g.curb=g.homeCurb;g.park=g.curb;g.trip=null;g.retired=false;g.bend=null;g.pull=null;g.cruiseLimit=null}
+ for(let g of fleet){g.detour=null;g.deferExit=false;g.contact=null;g.widenUntil=0;g.progress=null;g.retreatAfter=g.lockUntil=0;g.idleAt=null;g.waitUntil=g.backUntil=g.passUntil=g.retryAt=0;g.seekFront=false;g.stuck=0;g.soc=80;g.position.copy(g.home[0]);g.rotation.set(0,g.home[1],0);g.v=g.home[2];g.dir=g.homeDir;g.axis=g.homeAxis;g.curb=g.homeCurb;g.park=g.curb;g.trip=null;g.retired=false;g.bend=null;g.pull=null;g.cruiseLimit=null}
  streets=roadGrid();footBox=null;crowdBoxes=[]
  for(const g of fleet){g.bounds=null;streets.accept(g)}
- player=fleet[0];walk=null;me.visible=false;me.rotation.x=0;me.scale.setScalar(1);mode=run;x=4;z=64;yaw=v=money=heat=cool=stage=0;job=null;nextJob=9;onFoot=false;beepAt=sim=0;time=240;started=true;resetBody();ui();resumeGame();tell(run?'Treci prin balizele turcoaz':'E · Coboară și explorează')
+ player=fleet[0];walk=null;me.visible=false;me.rotation.x=0;mode=run;x=4;z=64;yaw=v=money=heat=cool=stage=0;job=null;nextJob=9;onFoot=false;beepAt=sim=0;time=240;started=true;resetBody();ui();resumeGame();tell(run?'Treci prin balizele turcoaz':'E · Coboară și explorează')
 }
 function resumeGame(){active=true;updateShiftVisibility();$('panel').hidden=true;audio.enable()}
 $('enter').onclick=change
@@ -849,7 +850,7 @@ function step(dt){
  if(drive&&!walk&&!prevPark?.to&&from!==player.bounds){
  if(parking)parking.blockedFor=0
  const meters=hypot(player.bounds.x-from.x,player.bounds.z-from.z)
- if(meters<2)player.soc=Math.max(0,player.soc-meters*.005)
+ if(meters<2)player.soc=Math.max(0,player.soc-meters*consumption/100)
  }
  if(!walk&&!prevPark?.to)roll(player,px0,pz0,py0,x,z,yaw)
 }
@@ -987,6 +988,7 @@ function simulate(dt){
  g.position.x-=sin(g.rotation.y)*g.v*dt;g.position.z-=cos(g.rotation.y)*g.v*dt
  continue
  }
+ if(g.lockUntil>sim&&g.backUntil<=sim&&!g.pull){g.v=0;continue}
  if(g.detour){passStep(g,dt);continue}
  if(!g.pull&&!g.bend&&g.widenUntil){
  const k=g.axis,l=k==='x'?'z':'x',p=g.position
@@ -1026,13 +1028,14 @@ function simulate(dt){
  }
  for(let o of moving)if(g!==o){
  let ahead=(o.position[k]-p[k])*g.dir,other=k==='x'?'z':'x'
- if(g.passUntil>sim&&o.waitUntil>sim&&g.axis!==o.axis)continue
+ if(g.passUntil>sim&&(o.waitUntil>sim||o.lockUntil>sim)&&g.axis!==o.axis)continue
  if(ahead>0&&ahead<7+g.v*g.v/12&&abs(o.position[other]-p[other])<2.85)desired=0
  }
  if(parking?.runner){
  const d=((k==='x'?x:z)-p[k])*g.dir,l=k==='x'?'z':'x'
  if(d>0&&d<7+g.v*g.v/12&&abs((l==='x'?x:z)-p[l])<4)desired=0
  }
+ if(g.passUntil>sim&&j.d<15&&!g.pull)desired=Math.max(2.2,desired)
  if(g.v<0)g.v=0
  g.v=Math.min(g.v+3*dt,Math.max(desired,g.v-8*dt))
  p[k]+=dt*g.dir*g.v
@@ -1177,13 +1180,15 @@ function fly(){
 $('settings').onclick=()=>{
  if(!active||parking&&parking.phase!==8)return
  $('manual').checked=manualChoice
+ $('consumption').value=consumption
  $('battery').value=+player.soc.toFixed(2);$('delay').value=returnDelay
  keys={};active=false;audio.quiet();$('prefs').showModal()
 }
 $('prefs').onclose=()=>{
  if($('battery').value!==''&&+$('battery').value!==+player.soc.toFixed(2))player.soc=clamp(+$('battery').value,0,100)
  returnDelay=Math.max(0,Number($('delay').value)||0)
- try{localStorage.tifCameraDelay=returnDelay}catch{}
+ if($('consumption').value!=='')consumption=clamp(+$('consumption').value,0,100)
+ try{localStorage.setItem('tifConsumption',String(consumption));localStorage.tifCameraDelay=returnDelay}catch{}
  resumeGame()
 }
 $('manual').onchange=e=>{

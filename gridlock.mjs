@@ -10,8 +10,10 @@ function makeSpace(first,cars,now,player){
  let g=first
  const k=g.axis,l=side(k)
  for(let i=0;g&&i<14;i++){
- if(g===player||g.detour||g.bend||g.pull?.stage>0||g.passUntil>now||g.v>2)break
+ if(g.lockUntil>now||g===player||g.detour||g.bend||g.pull?.stage>0||g.passUntil>now||g.v>2)break
  clearPlan(g)
+ if(g.retreatAfter>now)break
+ g.retreatAfter=now+16
  g.backUntil=now+3.4;g.waitUntil=now+6
  let best=null,dist=12
  for(const o of cars){
@@ -26,12 +28,18 @@ export function cooperate(cars,now,player,cop,grid){
  const owners=new Map(cars.map(g=>[g.bounds,g]))
  for(const g of cars){
  const {x,z}=g.position
+ const along=g.position[g.axis]*g.dir
+ // Reversing and returning to the same point must not count as progress.
+ if(!g.progress||g.progress.axis!==g.axis||g.progress.dir!==g.dir||along>g.progress.best+1.5){
+ g.progress={axis:g.axis,dir:g.dir,best:along,since:now}
+ }
  if(g.idleAt==null||hypot(x-g.idleX,z-g.idleZ)>.55){
  g.idleX=x;g.idleZ=z;g.idleAt=now
  }
  }
+ if(grid)clearJunctions(cars,now,player,cop,grid)
  for(const g of cars){
- if(g.detour||g===player||g===cop||now-g.idleAt<9.9999||g.retryAt>now||g.waitUntil>now||g.passUntil>now)continue
+ if(g.lockUntil>now||g.detour||g===player||g===cop||now-Math.min(g.idleAt,g.progress.since)<9.9999||g.retryAt>now||g.waitUntil>now||g.passUntil>now)continue
  g.retryAt=now+1
  clearPlan(g)
  if(g.pull?.stage===1){g.pull.undo=true;continue}
@@ -145,4 +153,49 @@ function escapeTurn(g,cars,grid,now){
  }
  }
  return false
+}
+
+// Give the vehicle in the crossing an exclusive time window. Select a fresh
+// collision-checked trajectory even if a previous detour has stalled.
+function clearJunctions(cars,now,player,cop,grid){
+ const leaders=cars.filter(g=>g!==player&&g!==cop&&!g.pull&&g.progress&&
+ now-Math.min(g.progress.since,g.idleAt)>=10&&!(g.retryAt>now)&&!(g.lockUntil>now)&&!(g.passUntil>now))
+ .sort((a,b)=>a.progress.since-b.progress.since||a.idNo-b.idNo)
+ for(const g of leaders){
+ const p=g.position,i=Math.round(p.x/160)*160,j=Math.round(p.z/160)*160
+ if(Math.max(abs(p.x-i),abs(p.z-j))>14||cars.some(o=>o!==g&&o.passUntil>now&&o.position.distanceTo(p)<28))continue
+ if(g.bend&&escapeTurn(g,cars,grid,now))continue
+ const angle=-g.rotation.y
+ // Align with the actual exit heading, including an abandoned turn.
+ let found=false
+ for(const delta of [0,.45,-.45,.9,-.9,1.35,-1.35]){
+ const a=angle+delta,axis=abs(Math.sin(a))>.707?'x':'z'
+ const dir=Math.sign(axis==='x'?Math.sin(a):-Math.cos(a))
+ const target=axis==='x'?dir*Math.PI/2:dir<0?0:Math.PI
+ const diff=Math.atan2(Math.sin(target-angle),Math.cos(target-angle))
+ const ex=i+(axis==='x'?dir*19:-dir*4),ez=j+(axis==='z'?dir*19:dir*4)
+ if(abs(ex)>326||abs(ez)>326)continue
+ const length=hypot(ex-p.x,ez-p.z)
+ if(length<3)continue
+ for(const offset of [0,-2,2,-4,4]){
+ const points=[],n=Math.ceil(length/.13)
+ for(let m=0;m<=n;m++){
+ const t=m/n,s=t*t*(3-2*t),shift=offset*Math.sin(Math.PI*t)**2
+ const x=p.x+(ex-p.x)*(axis==='x'?t:s)+(axis==='x'?0:shift)
+ const z=p.z+(ez-p.z)*(axis==='z'?t:s)+(axis==='z'?0:shift)
+ const y=angle+diff*s+Math.atan((axis==='x'?dir:-dir)*offset*Math.PI*Math.sin(2*Math.PI*t)/length)
+ if(grid.hit(footprint(x,z,y,g.bike),g.bounds))break
+ points.push({x,z,y})
+ }
+ if(points.length!==n+1)continue
+ g.detour={points,t:0,length};g.bend=null;g.passUntil=now+length/3+.4
+ g.backUntil=g.waitUntil=g.widenUntil=0
+ for(const o of cars)if(o!==g&&o!==player&&o!==cop&&!o.pull&&o.position.distanceTo(p)<26&&abs(o.v)<3){
+ o.lockUntil=g.passUntil;o.backUntil=0
+ }
+ found=true;break
+ }
+ if(found)break
+ }
+ }
 }
