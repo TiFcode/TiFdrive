@@ -25,7 +25,7 @@ export class Streets{
  }
  wall(x,z,u,w){
  const [a,b]=warp(x,z),[p,q]=warp(u,w),d=hypot(p-a,q-b)
- this.add({x:(p+a)/2,z:(q+b)/2,c:(p-a)/d,s:(q-b)/d,width:d/2+.01,length:.035})
+ this.add({curb:true,x:(p+a)/2,z:(q+b)/2,c:(p-a)/d,s:(q-b)/d,width:d/2+.01,length:.035})
  }
  constructor(){
  // Match the four-metre mesh subdivisions of the sidewalk and perimeter.
@@ -42,9 +42,10 @@ export class Streets{
  const k=key(b)
  for(let i=k-1024;i<=k+1024;i+=1024)for(let j=i-1;j<=i+1;j++){
  const list=this.cells.get(j)
- if(list)for(const other of list)if(other!==skip&&overlaps(b,other))return other
+ if(list)for(const other of list)if(other!==skip&&!(b.pedestrian&&other.curb)&&overlaps(b,other))return other
  }
  }
+ remove(b){if(b)this.cells.get(key(b))?.delete(b)}
  accept(g){
  const {x,z}=g.position,y=-g.rotation.y,old=g.bounds
  if(old&&old.px===x&&old.pz===z&&old.y===y)return true
