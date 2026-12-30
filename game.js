@@ -84,7 +84,7 @@ for(let i=-B;i<=B;i+=L){
  S.add(new T.Mesh(geo,new T.MeshLambertMaterial({map,side:T.DoubleSide})))
 }
 const updateSignals=world(S,box,rnd)
-for(let a of [-1,1]){box(a*331,1,0,1,2,665,0x6a8a54);box(0,1,a*331,665,2,1,0x6a8a54)}
+for(let a of [-1,1])for(let t of [-172,172]){box(a*331,1,t,1,2,320,0x6a8a54);box(t,1,a*331,320,2,1,0x6a8a54)}
 // Grates and asphalt patches are at the same coordinates as the contact profiles.
 for(let i=-320;i<=320;i+=160)for(let j=-320;j<=320;j+=160)for(let a of [-1,1]){
  if(j<320)for(let k=-2;k<=2;k++){
@@ -252,6 +252,7 @@ function requestTurn(side){
  if(!active||parking)return
  if(walk){walk.turn=walk.turn===side?0:side;return}
  if(manual)return
+ if(outside(x,z)){pilot.exit=side;return}
  if(turning||pilot.arc||pending!==null||uRequest){queued=side;return}
  if(pilot.plan?.side===side){pilot.plan=null;recover=false;return}
  pilot.plan=plan(x,z,yaw,side,reverse)
@@ -291,7 +292,8 @@ function control(dt,risk,turn){
  if(target!==null&&pedal)target=Math.max(target,abs(speed))
  const desired=target??abs(speed)
  if(!manual){
- if(sim>=checkAt){cap=ceiling(pilot,reverse,abs(v));checkAt=sim+.06}
+ if(outside(x,z))cap=21
+ else if(sim>=checkAt){cap=ceiling(pilot,reverse,abs(v));checkAt=sim+.06}
  if(desired>cap+.01)target=desired
  }
  if(target!==null){
@@ -353,6 +355,7 @@ function batteryAlert(){
 $('charge').onclick=()=>goCharge()
 function goCharge(site){
  if(!active||walk||visit.active)return
+ if(outside(x,z)){tell('Stațiile sunt în oraș');return}
  if(parking?.phase===8){
  prepareExit(player);player.pull.clock=3.2;parking.phase=4;parking.elapsed=0;parked=false;displayGear();return
  }
@@ -425,6 +428,7 @@ function chargeRoute(){
  }else target=Math.min(13,Math.sqrt(4*(left-7)))
 }
 function parkStart(station=null){
+ if(outside(x,z)){tell('Parcare disponibilă în oraș');return}
  if(parking||walk||turning)return
  if(pilot.arc){tell('WALK · după viraj');walkQueued=true;return}
  const horiz=abs(sin(yaw))>.7,axis=horiz?'x':'z',side=horiz?'z':'x'
@@ -787,6 +791,7 @@ function displayGear(){
 }
 let turning=null
 $('uturn').onclick=()=>{
+ if(outside(x,z)){tell('Întoarce la giratoriu');return}
  if(active&&walk){
  const back=segment(x,z,yaw+pi)
  if(!back){tell('Capăt de trotuar');return}
@@ -1071,10 +1076,11 @@ function simulate(dt){
  const [px,pz]=warp(x,z),[fx,fz]=warp(x+sin(yaw)*.1,z-cos(yaw)*.1)
  const rate=.1/hypot(fx-px,fz-pz)
  if(manual){pilot.y+=body.rate*dt;pilot.x+=sin(pilot.y)*v*dt*rate;pilot.z-=cos(pilot.y)*v*dt*rate}
+ else if(outside(x,z))guideRing(pilot,v*dt*rate)
  else if(recover){pilot.x+=sin(yaw)*v*dt*rate;pilot.z-=cos(yaw)*v*dt*rate}
  else advance(pilot,v*dt*rate,reverse)
  if(pilot.missed){tell('Viraj ratat · Viteză prea mare');pilot.missed=false}
- if(manual?Math.max(abs(pilot.x),abs(pilot.z))<329:!blocked(pilot.x,pilot.z)){x=pilot.x;z=pilot.z;body.rate=(pilot.y-yaw)/dt;yaw=pilot.y}
+ if(outside(pilot.x,pilot.z)?road(pilot.x,pilot.z):manual||!blocked(pilot.x,pilot.z)){x=pilot.x;z=pilot.z;body.rate=(pilot.y-yaw)/dt;yaw=pilot.y}
  else{v=body.acc=0;warning='STOP · MARGINE'}
  suspension(body,x,z,yaw,v,dt)
  player.position.set(x,body.y,z);player.rotation.set(body.pitch,-yaw,body.roll,'YXZ');player.v=v
@@ -1279,7 +1285,8 @@ function capture(){
 
 function draw(){
  m.setTransform(2,0,0,2,0,0)
- m.fillStyle='#111833';m.fillRect(0,0,300,300);m.save();m.translate(150,150);m.rotate(-heading(x,z,yaw));m.scale(.52,.52);let [u,w]=warp(x,z);m.translate(-u,-w)
+ m.fillStyle='#111833';m.fillRect(0,0,300,300);m.save();m.translate(150,150);m.rotate(-heading(x,z,yaw));const scale=.52-.325*smooth(clamp((Math.max(abs(x),abs(z))-125)/215,0,1));m.scale(scale,scale);let [u,w]=warp(x,z);m.translate(-u,-w)
+ mapRing(m)
  m.strokeStyle='#7687aa';m.lineWidth=22
  for(let i=-320;i<=320;i+=160)for(let k of [0,1]){
  m.beginPath();for(let j=-330;j<=330;j+=5)m.lineTo(...warp(k?i:j,k?j:i));m.stroke()}
@@ -1355,9 +1362,11 @@ $('manual').onchange=e=>{
 }
 const inSeat=()=>cabin&&started&&!walk&&!parking
 const freeLook=orbit(()=>active,inSeat,()=>returnDelay)
-import {destinations} from './places.js'
+import {outside,guideRing,mapRing,road} from './ring.mjs'
+import {destinations,sights} from './places.js'
 const visitor=robot();S.remove(visitor)
 const visit=destinations(R,S.environment,visitor,pose,()=>player,()=>{keys={}},()=>consumption)
+const showRing=visit.install(S)
 let last=performance.now()
 function frame(now){
  let dt=Math.min(.12,(now-last)/1000);last=now;clock+=dt
@@ -1367,7 +1376,7 @@ function frame(now){
  updateShiftVisibility()
  let p=new V(x,0,z),[wx,wz]=warp(x,z)
  updateSignals(sim,walk?.path)
- ribbon(x,z,yaw,pilot,v,started&&!parking&&!walk&&!reverse&&!parked&&!turning&&!manual&&!recover)
+ ribbon(x,z,yaw,pilot,v,started&&!outside(x,z)&&!parking&&!walk&&!reverse&&!parked&&!turning&&!manual&&!recover)
  for(const g of S.children)if(g.userData.garden)g.visible=g.boundingSphere.center.distanceTo(C.position)<190
  C.fov=ease(C.fov,(innerWidth<innerHeight?66:58),6,dt);C.updateProjectionMatrix()
  if(!started){glide.follow(C,new V(wx,0,wz),new V(4,2.4,6),new V(-1.6,1,1),dt)}
@@ -1394,7 +1403,7 @@ function frame(now){
  if(!inSeat())freeLook(C,glide.center,dt,walk)}
  const inside=cabin&&started&&!walk&&!parking
  const overview=!inside&&started?clamp((C.position.distanceTo(glide.center)-22)/100,0,1):0
- S.fog.density=.0052-.003*overview
+ S.fog.density=outside(x,z)?.0018:.0052-.003*overview
  sky.position.copy(C.position);flock(sim,wx,wz);polish(walk?null:player)
  let voices=[]
  for(let g of fleet){
@@ -1454,7 +1463,23 @@ function frame(now){
  $('guide').textContent=!active?'':parking?.to?['OPRIRE','COBORÂRE','ALERG SPRE #'+parking.to.idNo,'URCARE'][phase-9]:phase>=5?['CONECTARE','⚡ ÎNCĂRCARE','DECONECTARE','▲ IEȘIRE ↗'][phase-5]:routePower?'⚡ SPRE STAȚIE':parking?[parking.station?'⚡ PARCARE':'WALK · '+Math.ceil(abs(parking.origin+parking.delta-player.position[parking.axis]*parking.dir))+' m',parking.front?'PARCARE · D':'PARCARE · R','COBORÂRE','URCARE',player.pull?.stage===2?'◀ AȘTEPT BANDA':'◀ IEȘIRE DIN PARCARE'][parking.phase]:pending!==null?(pending?'R':'D')+' → '+round(target*3.6)+' km/h · ▲▼':uRequest?'FRÂNARE · 180°':recover?'REVENIRE':parked?'P · PARCARE':turning?'↶ 180°':walk?(walk.path?.cross&&!walk.path.clear?'AȘTEAPTĂ · TRECERE':walk.turn?(walk.turn<0?'◀ STÂNGA':'DREAPTA ▶'):'WALK · ↑ ↓'):warning||(q?(q.side<0?'◀ STÂNGA':'DREAPTA ▶')+' · AUTO':pilot.arc?'VIRAJ ASISTAT':manual?'MANUAL':reverse?'◀ MARȘARIER':'↑ GHIDARE ACTIVĂ')
  $('guide').className=!walk&&warning?'danger':''
  $('region').textContent=started?'CITY TOUR'+' · PORT AURORA':'PORT AURORA'
- tour();draw();fly()
+ tour()
+ const landmark=showRing(x,z)
+ if(active&&outside(x,z)){
+ $('quest').hidden=true;marker.visible=false
+ $('region').textContent='CENTURA · PORT AURORA'
+ $('flag').hidden=true;$('country').textContent='Centura monumentelor';$('city').textContent='Port Aurora';lastCountry=-2
+ if(landmark){
+ const [title,city,code]=sights[landmark.i],id=regions.findIndex(v=>v[0]===code)
+ $('flag').hidden=false;$('flag').style.backgroundPosition=(id%8*100/7)+'% '+(Math.floor(id/8)*100/7)+'%'
+ $('country').textContent=title;$('city').textContent=city
+ }
+ if(pilot.ring&&!manual){
+ const dest=pilot.ring.b.i
+ $('guide').textContent='↻ '+(dest<0?'ORAȘ':sights[dest][0])+' · ◀ ▶'
+ }
+ }
+ draw();fly()
  const save=[]
  for(let g of [...fleet,me,gate,beacon])if(g.visible){
  const {x:a,z:b}=g.position;save.push([g,a,b,g.rotation.y])

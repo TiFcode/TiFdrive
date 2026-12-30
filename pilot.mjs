@@ -1,5 +1,5 @@
 const {abs,sin,cos,round,PI,min,max,hypot}=Math
-export const warp=(x,z)=>[x+22*sin(z*.019+x*.004)+5*sin(z*.044-x*.007),z+20*sin(x*.021-z*.005)-4*sin(x*.052+z*.006)]
+export const warp=(x,z)=>{const t=max(0,min(1,(500-max(abs(x),abs(z)))/130));return [x+t*(22*sin(z*.019+x*.004)+5*sin(z*.044-x*.007)),z+t*(20*sin(x*.021-z*.005)-4*sin(x*.052+z*.006))]}
 export function heading(x,z,y){
  const [a,b]=warp(x,z),[c,d]=warp(x+sin(y)*.1,z-cos(y)*.1)
  return Math.atan2(c-a,b-d)
@@ -52,7 +52,7 @@ export function hazard(p,speed,back,others,time){
  let stop=s*s/15+1.1+s*.23,reason='',distance=Infinity
  function danger(d,what){if(d<distance){reason=what;distance=d}}
  let edge=min((327-Math.sign(a)*p.x)/max(.0001,abs(a)),(327-Math.sign(b)*p.z)/max(.0001,abs(b)))
- if(!p.arc)danger(edge,'LIMITĂ DRUM')
+ if(!p.arc&&max(abs(p.x),abs(p.z))<=326&&!(abs(a)>.99&&abs(p.z)<8||abs(b)>.99&&abs(p.x)<8))danger(edge,'LIMITĂ DRUM')
  if(!p.arc&&!back){
  let j=approach(p.x,p.z,f)
  if(j.d<15){j.i+=160*j.a;j.j+=160*j.b;j.d+=160}

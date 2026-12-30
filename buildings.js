@@ -95,6 +95,7 @@ export function skyline(scene){
  for(const sign of [-1,1])for(const axis of [0,1])for(let row=0;row<2;row++){
  for(let i=-16;i<=16;i++){
  const t=i*24+row*12,d=sign*(380+row*35)
+ if(Math.abs(t)<40)continue
  const [x,z]=warp(axis?t:d,axis?d:t)
  const h=14+row*21+((n*17)%23)
  dummy.position.set(x,h/2,z);dummy.scale.set(23,h,23);dummy.rotation.y=.07*Math.sin(n)

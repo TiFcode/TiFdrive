@@ -35,6 +35,7 @@ export class Streets{
  this.wall(i+d,j+t,i+d,j+t+4)
  }
  for(let t=-332;t<332;t+=4)for(const d of [-330,330]){
+ if(abs(t+2)<10)continue
  this.wall(t,d,t+4,d);this.wall(d,t,d,t+4)
  }
  }

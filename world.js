@@ -37,6 +37,7 @@ export function world(S,box,rnd){
  place(x,z,id,extra[id]++)
  }
  for(let side of [-1,1])for(let t=-304;t<=304;t+=32){
+ if(Math.abs(t)<24)continue
  outside(side*350,t);outside(t,side*350)
  }
  for(let i=-240,id=0;i<=240;i+=160)for(let j=-240;j<=240;j+=160){

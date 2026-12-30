@@ -1,3 +1,5 @@
+import {nodes,links} from './ring.mjs'
+import {warp} from './pilot.mjs'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {quiet,enable} from './sound.js'
@@ -7,7 +9,7 @@ import wall1 from './surfaces/Facade018A_1K-JPG_Color.jpg'
 import wall2 from './surfaces/Facade021A_1K-JPG_Color.jpg'
 import wall3 from './surfaces/Facade025A_1K-JPG_Color.jpg'
 const {sin,cos,PI,abs}=Math,$=id=>document.getElementById(id)
-const sights=[
+export const sights=[
  ['Arcul de Triumf','București · România','ro',null,27,25,11.5],
  ['Turnul Eiffel','Paris · Franța','fr','eiffel-tower',330,125,125],
  ['Turnul înclinat','Pisa · Italia','it','leaning-tower-of-pisa',56,16,16],
@@ -38,7 +40,7 @@ export function destinations(R,environment,robot,pose,car,reset,rate){
  $('places').onclick=()=>{reset();quiet();menu.showModal()}
  menu.onclose=()=>{if(!scene)enable()}
  $('closePlaces').onclick=()=>menu.close()
- ;[...names,...sights.map(v=>v[0]+' · '+v[1].split(' · ')[0])].forEach((title,i)=>{
+ names.forEach((title,i)=>{
  const b=document.createElement('button');b.textContent=title;b.onclick=()=>{menu.close();open(i)}
  $('destinations').append(b)
  })
@@ -146,32 +148,66 @@ export function destinations(R,environment,robot,pose,car,reset,rate){
  mesh(new T.CylinderGeometry(1.35,1.35,.17,36),0x99805c,k*9,16.6,side*5.69).rotation.x=PI/2
  }
  }
- function square(i){
- const [title,city,code,file,h,w,d]=sights[i],id=regions.findIndex(v=>v[0]===code)
- $('flag').hidden=false;$('flag').style.backgroundPosition=(id%8*100/7)+'% '+(Math.floor(id/8)*100/7)+'%'
- $('country').textContent=title;$('city').textContent=city
- radius=Math.max(32,Math.ceil(Math.hypot(w,d)/2)+15)
- const r=radius
- box(0,-.2,0,1600,.3,1600,0x85ae5d)
- for(const dir of [0,PI/2]){
- box(0,-.02,0,1200,.04,16,0x676875,tile(asphalt,120,2)).rotation.y=dir
- for(let k=-24;k<=24;k++)if(abs(k*8)>r+9)box(k*8*cos(dir),.025,k*8*sin(dir),4,.03,.18,0xffdf98).rotation.y=dir
- }
- function disk(size,y,c){mesh(new T.CylinderGeometry(size,size,.1,160),c,0,y,0)}
+ function install(city){
+ // Build permanent junctions in the same scene as the original grid.
+ const groups=[]
+ for(const n of nodes){
+ const root=new T.Group();root.position.set(n.x,0,n.z);city.add(root);groups.push(root)
+ scene=root
+ const r=n.r
+ function disk(size,y,c){mesh(new T.CylinderGeometry(size,size,.1,128),c,0,y,0)}
  disk(r+8,-.012,0x464955);disk(r-7,.065,0xe6d5bd);disk(r-8,.15,0x74a84f)
+ const dash=new T.InstancedMesh(new T.BoxGeometry(1,.02,.2),new T.MeshBasicMaterial({color:0xffffff}),72)
  for(let j=0;j<72;j++){
- const a=j*PI/36
- box((r-3.5)*sin(a),.055,(r-3.5)*cos(a),r*.043,.02,.2,0xffffff).rotation.y=a
- if(j%9===4)for(let k of [-1,1]){
- const u=a+k*.015
- box(r*sin(u),.06,r*cos(u),2,.03,.33,0xffffff).rotation.y=a+k*.68
+ const t=j*PI/36
+ dash.setMatrixAt(j,new T.Matrix4().makeRotationY(t).scale(new T.Vector3(r*.043,1,1)).setPosition((r-3.5)*sin(t),.056,(r-3.5)*cos(t)))
  }
- }
- for(let j=0;j<32;j++){
- const a=(j+.5)*PI/16,b=r+75+10*cos(8*a),height=20+(j%7)*4
+ root.add(dash)
+ for(let j=0;j<24;j++){
+ const a=(j+.5)*PI/12,b=r+82+10*cos(8*a),height=20+(j%7)*4
+ if(Math.min(abs(b*sin(a)),abs(b*cos(a)))<23)continue
  box(b*sin(a),height/2,b*cos(a),21,height,15,0xffffff,tile([wall1,wall2,wall3][j%3],2,3)).rotation.y=a
  }
- if(file)asset(file,0,0,h,w,d,.2);else arch()
+ if(!n.i)arch()
+ }
+ scene=city
+ box(0,-.26,0,2200,.2,2200,0x82aa66)
+ for(const [a,b] of links){
+ const len=Math.hypot(b.x-a.x,b.z-a.z),dx=(b.x-a.x)/len,dz=(b.z-a.z)/len
+ const start=a.r-2,end=len-b.r+(b.i<0?-5:2),steps=Math.ceil((end-start)/3)
+ function strip(w,y,color,map){
+ const g=new T.PlaneGeometry(1,1,1,steps),p=g.attributes.position
+ for(let j=0;j<=steps;j++)for(let k=0;k<2;k++){
+ const s=start+(end-start)*j/steps,offset=w*(k-.5)
+ const [u,v]=warp(a.x+s*dx-dz*offset,a.z+s*dz+dx*offset)
+ p.setXYZ(2*j+k,u,y,v)
+ }
+ g.computeVertexNormals()
+ const lane=mesh(g,color,0,0,0,map);lane.material.side=T.DoubleSide
+ }
+ strip(21,-.035,0xccc6b6)
+ strip(16,.002,0xb7b9c5,tile(asphalt,2,Math.round(len/8)))
+ strip(.16,.015,0xffdb74)
+ }
+ resources=[];scene=null
+ return (x,z)=>{
+ let near
+ for(const n of nodes){
+ const root=groups[n.i],distance=Math.hypot(n.x-x,n.z-z)
+ root.visible=distance<490
+ if(distance<n.r+86)near=n
+ if(distance<480&&n.i&&!root.userData.loading){
+ const [,,,file,h,w,d]=sights[n.i]
+ root.userData.loading=true
+ load(file).then(g=>{
+ const o=g.clone(),b=new T.Box3().setFromObject(o),s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3())
+ const group=new T.Group();o.position.sub(new T.Vector3(c.x,b.min.y,c.z));group.add(o)
+ group.scale.set(w/s.x,h/s.y,d/s.z);group.position.y=.2;root.add(group)
+ }).catch(e=>{console.warn(file,e.message);setTimeout(()=>root.userData.loading=false,5000)})
+ }
+ }
+ return near
+ }
  }
  function open(i,fromDoor=false){
  clear();index=i;pending=0;failed=false;scene=new T.Scene();scene.environment=environment;scene.environmentIntensity=.29
@@ -187,8 +223,6 @@ export function destinations(R,environment,robot,pose,car,reset,rate){
  actor.position.set(0,0,i?9.25:15)
  if(!i){park();if(fromDoor){actor.position.set((fromDoor-2)*21,0,-15);angle=PI}}
  else room(i)
- }else{
- square(i-4);actor=car().shell.clone();actor.visible=true;phase=-45
  }
  scene.add(actor)
  }
@@ -212,38 +246,10 @@ export function destinations(R,environment,robot,pose,car,reset,rate){
  cam.position.set(p.x-arm*dx,1.79+arm*.28,p.z-arm*dz)
  cam.lookAt(p.x+dx*3,1.32,p.z+dz*3)
  tip=index?'Înapoi la ușă · ▼':p.x>43?'◀ Spre Parcul Aurora':'▲ Spre uși · ▶ Parc'
- }else{
- const r=radius
- if(turn&&phase<PI*r-12)loop=turn<0
- speed=Math.max(0,Math.min(19,speed+dt*(keys.s||keys[' ']?-14:keys.w?7:-1.6)))
- const travel=speed*dt;phase+=travel;car().soc=Math.max(0,car().soc-travel*rate()/100)
- const end=PI*r
- if(phase>end-12&&loop){phase-=2*end;step=1}
- if(phase>end+45){const v=speed;open(4+(index-3)%sights.length);speed=v;return}
- // Smooth the entry/exit tangents into the circular lane.
- function location(t){
- const exit=t>end/2,l=exit?end-t:t
- if((exit||!step)&&l<12){
- const f=Math.max(0,(l+12)/24),m=1-f,k=12/r
- const x=l< -12?r-l:m*m*(r+12)+2*m*f*(r+5)+f*f*r*cos(k)
- const z=4+(r*sin(k)-4)*f*f
- return new T.Vector3(exit?x:-x,.06,z)
- }
- return new T.Vector3(-r*cos(t/r),.06,r*sin(t/r))
- }
- p.copy(location(phase));const dir=location(phase+.02).sub(p)
- actor.rotation.y=Math.atan2(-dir.x,-dir.z)
- const h=sights[index-4][4]
- if(wide){cam.position.set(0,h*.55,Math.max(h*1.52,r*2.2,r*1.45/cam.aspect));cam.lookAt(0,h*.60,0)}
- else{
- const behind=new T.Vector3(0,5.3,12).applyQuaternion(actor.quaternion)
- cam.position.copy(p).add(behind);cam.lookAt(p.x*.8,3,p.z*.8)
- }
- tip=Math.round(speed*3.6)+' km/h · '+(loop?'↻ Tur · ▶ Ieșire':'◀ Tur · Spre '+sights[(index-3)%sights.length][1].split(' · ')[0])
  }
  note.textContent=failed?'Model indisponibil · reîncearcă':pending?'Se încarcă modelele…':tip
  note.dataset.ready=String(!pending&&!failed)
  R.render(scene,cam)
  }
- return {get active(){return !!scene},frame}
+ return {install,get active(){return !!scene},frame}
 }
