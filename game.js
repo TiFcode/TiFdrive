@@ -237,6 +237,9 @@ function tell(t){$('msg').textContent=t;notice=2}
 const gap=t=>abs(t-round(t/L)*L),blocked=(a,b)=>Math.max(abs(a),abs(b))>327||Math.min(gap(a),gap(b))>7.55
 let pilot={},warning='',beepAt=0,lastTone='',sim=0
 let manual=false,target=null,pending=null,queued=0,recover=false,uRequest=false,cap=60,checkAt=0
+let manualChoice=false,roomUntil=0,stoppedFor=0
+try{manualChoice=localStorage.tifManual==='1'}catch{}
+manual=$('manual').checked=manualChoice
 function clearAssist(){target=pending=null;queued=0;recover=uRequest=false;checkAt=0;cap=60}
 function requestTurn(side){
  if(!active||parking)return
@@ -339,7 +342,7 @@ $('charge').onclick=()=>{
  if(routePower){routePower=false;target=0;tell('Traseu anulat');return}
  if(player.soc>80){tell('Baterie peste limita de 80%');return}
  if(turning||pilot.arc||pending!==null){tell('Finalizează manevra');return}
- if(manual){manual=false;$('manual').checked=false}
+ manual=false
  routePower=true;reverse=parked=false;keys={};clearAssist();pilot={};displayGear()
 }
 function chargeRoute(){
@@ -486,12 +489,12 @@ function change(){
  resetBody();if(!walk&&player.bend){pilot.arc=player.bend.arc;player.bend=null}ui()
 }
 function pause(){window.speechSynthesis?.cancel();cancelDrag();active=false;keys={};audio.quiet();$('panel').hidden=false;$('resume').hidden=!started}
-function play(run){routePower=false;nextPark=8;parking=null;walkQueued=false;redStop=null;skidAt=0;tracking.reset();cabin=false;view=0;
+function play(run){manual=manualChoice;roomUntil=stoppedFor=0;routePower=false;nextPark=8;parking=null;walkQueued=false;redStop=null;skidAt=0;tracking.reset();cabin=false;view=0;
  flight=null;nextLaunch=10;airTime=0
  turning=null
  protect(null);prioritize(null)
  stopPursuit()
- for(let g of fleet){g.soc=80;g.position.copy(g.home[0]);g.rotation.set(0,g.home[1],0);g.v=g.home[2];g.dir=g.homeDir;g.axis=g.homeAxis;g.curb=g.homeCurb;g.park=g.curb;g.trip=null;g.retired=false;g.bend=null;g.pull=null;g.cruiseLimit=null}
+ for(let g of fleet){g.stuck=0;g.soc=80;g.position.copy(g.home[0]);g.rotation.set(0,g.home[1],0);g.v=g.home[2];g.dir=g.homeDir;g.axis=g.homeAxis;g.curb=g.homeCurb;g.park=g.curb;g.trip=null;g.retired=false;g.bend=null;g.pull=null;g.cruiseLimit=null}
  streets=roadGrid()
  for(const g of fleet){g.bounds=null;streets.accept(g)}
  player=fleet[0];walk=null;me.visible=false;mode=run;x=4;z=64;yaw=v=money=heat=cool=stage=0;job=null;nextJob=9;onFoot=false;beepAt=sim=0;time=240;started=true;resetBody();ui();resumeGame();tell(run?'Treci prin balizele turcoaz':'E · Coboară și explorează')
@@ -552,6 +555,7 @@ function displayGear(){
 let turning=null
 $('uturn').onclick=()=>{
  if(!active||walk||turning||parking)return
+ routePower=false
  if(parked)shift(false)
  target=abs(v);uRequest=true;pending=null;recover=false;pilot.plan=null
 }
@@ -561,32 +565,45 @@ function beginU(){
 
  const y=round((pilot.arc?.y??yaw)/(pi/2))*pi/2,a=round(sin(y)),b=-round(cos(y))
  const axis=x*a+z*b,road=round((-x*b+z*a)/L)*L
- for(let n=0;n<100;n++){
- const end=clamp(axis,-318,318)-5*Math.ceil(n/2)*(n%2?1:-1)
+ for(let n=0;n<9;n++){
+ const end=clamp(axis,-318,318)-1.4*Math.ceil(n/2)*(n%2?1:-1)
  if(abs(end)>319)continue
  const u=end*a-(road-4)*b,w=end*b+(road-4)*a
  if(fleet.some(g=>g!==player&&hypot(g.position.x-u,g.position.z-w)<5.2))continue
- turning={x,z,yaw,angle:y-pi,u,w,a,b,t:0,bulge:clamp(325-axis,0,4)}
+ const candidate={x,z,yaw,angle:y-pi,u,w,a,b,t:0}
+ for(const bulge of [clamp(325-axis,0,4),2,0,-1.5]){
+ candidate.bulge=bulge
+ let ok=true
+ for(let i=1;i<=64;i++){
+ const [px,pz,angle]=turnPose(candidate,i/64)
+ if(streets.hit(footprint(px,pz,angle),player.bounds)){ok=false;break}
+ }
+ if(ok){turning=candidate;break}
+ }
+ if(!turning)continue
  cancelDrag();v=player.v=0;pilot={};reverse=false;body=state();displayGear();target=resume;return
  }
- tell('Banda opusă este ocupată')
+ roomUntil=sim+5;target=0;tell('Fac loc · încearcă R sau 180°')
+}
+function turnPose(q,t){
+ const f=(1-cos(pi*t))/2,h=sin(pi*t)*q.bulge
+ return [q.x+(q.u-q.x)*f+h*q.a,q.z+(q.w-q.z)*f+h*q.b,q.yaw+(q.angle-q.yaw)*f]
 }
 function turnStep(dt){
  const q=turning
  q.t=Math.min(1,q.t+dt/7.8)
- const f=(1-cos(pi*q.t))/2,h=sin(pi*q.t)*q.bulge;v=player.v=pi*4/7.8
- x=q.x+(q.u-q.x)*f+h*q.a;z=q.z+(q.w-q.z)*f+h*q.b
- yaw=q.yaw+(q.angle-q.yaw)*f;camYaw=yaw
+ v=player.v=pi*4/7.8
+ ;[x,z,yaw]=turnPose(q,q.t);camYaw=yaw
  player.position.set(x,0,z);player.rotation.set(0,-yaw,0)
  if(q.t===1){turning=null;cool=2;body=state();checkAt=0;v=Math.min(v,target??0);player.v=v}
 }
 function shift(toReverse){
  if(turning)return
  if(parking||!active||walk||(!parked&&toReverse===reverse))return
- if(pilot.arc){tell('Finalizează virajul');return}
+ if(pilot.arc){if(abs(v)>1){tell('Finalizează virajul');return}pilot={};manual=true}
  pilot.plan=null;pilot.hold='';recover=uRequest=false;parked=false
  if(abs(v)>.01){pending=toReverse;target=0;return}
- reverse=toReverse;pending=null;target=null;displayGear()
+ reverse=toReverse;pending=null;target=null;v=body.acc=body.rate=0;displayGear()
 }
 function cancelDrag(){
  clearTimeout(holdTimer);drag=null;strip.classList.remove('drag');thumb.style.transform=''
@@ -612,6 +629,7 @@ strip.onpointerup=e=>{
  if(e.pointerId!==drag?.id)return
  const dy=e.clientY-drag.y,dx=e.clientX-drag.x
  cancelDrag()
+ if(abs(dy)<8&&abs(dx)<8){const r=strip.getBoundingClientRect(),t=(e.clientY-r.top)/r.height;if(t<.35||t>.65)shift(t>.65);return}
  if(abs(dy)>=Math.max(24,strip.clientHeight*.20)&&abs(dy)>abs(dx))shift(dy>0)
 }
 strip.onpointercancel=strip.onlostpointercapture=cancelDrag
@@ -697,8 +715,28 @@ function step(dt){
  v=body.acc=body.rate=0;camYaw=yaw
  pilot=prevPilot;turning=prevTurn;parking=prevPark
  warning='STOP · OBSTACOL'
+ if(turning){
+ turning.stall=(turning.stall||0)+dt;roomUntil=sim+3
+ if(turning.stall>1.3){turning=null;manual=true;target=null;tell('Control manual · D / R')}
  }
- for(const g of fleet)if(g!==player)commitMotion(g)
+ }
+ for(const g of fleet)if(g!==player){
+ if(!commitMotion(g)){
+ g.stuck=(g.stuck||0)+dt
+ if(g.pull?.stage===1&&g.stuck>.85&&!g.pull.undo){g.pull.undo=true;g.stuck=0}
+ }else g.stuck=0
+ }
+ if(drive&&!walk&&!turning&&!parking&&!parked&&keys.w&&abs(v)<.2&&warning&&!warning.includes('SEMAFOR')){
+ stoppedFor+=dt
+ if(stoppedFor>1.1){
+ stoppedFor=0;roomUntil=sim+3
+ for(const o of fleet){
+ if(o===player||!o.pull||o.pull.stage>1||o.position.distanceTo(player.position)>16)continue
+ if(o.pull.stage===0){o.pull=null;o.cruiseLimit=null}
+ else if(o.pull.backup&&o.pull.clock<2.5)o.pull.undo=true
+ }
+ }
+ }else stoppedFor=0
  if(drive&&!walk&&from!==player.bounds){
  const meters=hypot(player.bounds.x-from.x,player.bounds.z-from.z)
  if(meters<2)player.soc=Math.max(0,player.soc-meters*.005)
@@ -707,6 +745,13 @@ function step(dt){
 }
 function simulate(dt){
  sim+=dt
+ if(!turning&&!parking&&!routePower&&!walk&&manual!==manualChoice){
+ if(manualChoice){manual=true;pilot={};clearAssist()}
+ else if(!pilot.arc){
+ const y=round(yaw/(pi/2))*pi/2,h=abs(sin(y))>.5
+ if(abs(y-yaw)<.16&&abs((h?z:x)-round((h?z:x)/L)*L-4*(h?sin(y):cos(y)))<.6){manual=false;yaw=y;pilot={};clearAssist()}
+ }
+ }
  if(routePower&&(keys.s||keys[' '])){routePower=false;target=0}
  if(routePower&&!turning&&!uRequest&&!parking&&!walk&&!pilot.arc)chargeRoute()
  let turn=(keys.d||0)-(keys.a||0)
@@ -747,12 +792,18 @@ function simulate(dt){
  const urgent=risk.brake&&risk.reason!=='SEMAFOR'
  warning=risk.alert?(risk.brake?'FRÂNARE · ':'ATENȚIE · ')+risk.reason:''
 
+ // At walking speed the driver's pedal can close the conservative assist gap.
+ // The oriented collision boxes still veto every actual contact.
+ const creep=keys.w&&!keys.s&&!keys[' ']&&!uRequest&&!routePower&&pending===null&&
+ (manual||reverse||abs(v)<1.9)&&abs(v)<2.1&&['VEHICUL','TRAFIC LATERAL'].includes(risk.reason)&&risk.brake
+ if(creep){risk.brake=false;target=null;warning='MANEVRĂ LENTĂ'}
  if(urgent&&abs(v)>.1||risk.alert&&risk.reason!=='SEMAFOR'&&abs(v)>1){
  const tone=urgent?'stop':'warn'
  if(sim>=beepAt||lastTone!==tone&&urgent){audio.warning(urgent);beepAt=sim+(urgent?1:2);lastTone=tone}
  }else lastTone=''
  const previous=v
  v=lightBrake(dt,risk,others)??control(dt,risk,turn)
+ if(creep)v=clamp(v,-1.7,1.7)
  if(abs(previous)>6&&(abs(previous)-abs(v))/dt>7.4&&sim>skidAt){audio.skid();skidAt=sim+2}
 
  if(turning)return
@@ -762,7 +813,7 @@ function simulate(dt){
  else if(recover){pilot.x+=sin(yaw)*v*dt*rate;pilot.z-=cos(yaw)*v*dt*rate}
  else advance(pilot,v*dt*rate,reverse)
  if(pilot.missed){tell('Viraj ratat · Viteză prea mare');pilot.missed=false}
- if(!blocked(pilot.x,pilot.z)&&(!manual||Math.min(gap(pilot.x),gap(pilot.z))<5.2)){x=pilot.x;z=pilot.z;body.rate=(pilot.y-yaw)/dt;yaw=pilot.y}
+ if(manual?Math.max(abs(pilot.x),abs(pilot.z))<329:!blocked(pilot.x,pilot.z)){x=pilot.x;z=pilot.z;body.rate=(pilot.y-yaw)/dt;yaw=pilot.y}
  else{v=body.acc=0;warning='STOP · MARGINE'}
  suspension(body,x,z,yaw,v,dt)
  player.position.set(x,body.y,z);player.rotation.set(body.pitch,-yaw,body.roll,'YXZ');player.v=v
@@ -785,8 +836,30 @@ function simulate(dt){
  }
  const exits=fleet.filter(o=>o.pull&&(o.pull.stage===3||o.pull.stage===2&&o.pull.clock>=3.2))
  const moving=fleet.filter(g=>!g.curb)
+ const backing=moving.filter(g=>g.pull?.backup&&g.pull.stage<=1)
+ const giveRoom=sim<roomUntil||!walk&&(reverse&&abs(v)<3||turning||parking?.phase===1)
+ // Propagate the request backwards through a stationary queue.
+ const retreat=new Set()
+ if(giveRoom){
+ let rear=player.position
+ for(let i=0;i<5;i++){
+ let nearest,dist=i?8:11
+ for(const o of moving){
+ if(o===player||o===cop||o.pull||o.bend||o.v>2||retreat.has(o))continue
+ const k=o.axis,l=k==='x'?'z':'x',d=(rear[k]-o.position[k])*o.dir
+ if(d>0&&d<dist&&abs(rear[l]-o.position[l])<2.8){nearest=o;dist=d}
+ }
+ if(!nearest)break
+ retreat.add(nearest);rear=nearest.position
+ }
+ }
  for(let g of moving){
  if(g===player||g.park||g===cop&&heat)continue
+ if(retreat.has(g)){
+ g.v=Math.max(-1.6,g.v-6*dt)
+ g.position[g.axis]+=g.v*g.dir*dt
+ continue
+ }
  if(g.pull&&parkingTraffic(g,dt,fleet))continue
  if(edgeTurn(g,dt))continue
  let p=g.position,k=g.axis
@@ -797,6 +870,12 @@ function simulate(dt){
  const space=parking.t-p[k]*g.dir
  if(space>=6&&space<8+g.v*g.v/14)desired=0
  }
+ for(const o of backing){
+ const r=o.pull
+ if(!r||o===g||r.k!==k||r.dir!==g.dir||abs(p[r.side]-r.road-r.sign*4)>2.8)continue
+ const d=r.t-p[k]*g.dir
+ if(d>=6&&d<9+g.v*g.v/14)desired=0
+ }
  for(const o of exits){
  const r=o.pull,d=(o.position[k]-p[k])*g.dir
  if(r?.k===k&&r.dir===g.dir&&abs(p[r.side]-r.road-r.sign*4)<2.7&&d>5&&d<11+g.v*g.v/14)desired=0
@@ -805,6 +884,7 @@ function simulate(dt){
  let ahead=(o.position[k]-p[k])*g.dir,other=k==='x'?'z':'x'
  if(ahead>0&&ahead<7+g.v*g.v/12&&abs(o.position[other]-p[other])<2.85)desired=0
  }
+ if(g.v<0)g.v=0
  g.v=Math.min(g.v+3*dt,Math.max(desired,g.v-8*dt))
  p[k]+=dt*g.dir*g.v
  if(!walk&&!parking&&!turning&&cool<=0&&hypot(x-p.x,z-p.z)<3.15){
@@ -946,7 +1026,8 @@ function fly(){
  plane.rotation.set(0,-heading(flight.x,flight.z,flight.y),0)
 }
 $('settings').onclick=()=>{
- if(!active||parking)return
+ if(!active||parking&&parking.phase!==8)return
+ $('manual').checked=manualChoice
  $('battery').value=+player.soc.toFixed(2);$('delay').value=returnDelay
  keys={};active=false;audio.quiet();$('prefs').showModal()
 }
@@ -957,14 +1038,18 @@ $('prefs').onclose=()=>{
  resumeGame()
 }
 $('manual').onchange=e=>{
- if(turning||pending!==null||pilot.arc||recover){e.target.checked=manual;tell('Finalizează manevra');return}
- manual=e.target.checked;clearAssist();pilot={}
+ manualChoice=e.target.checked
+ try{localStorage.tifManual=manualChoice?'1':'0'}catch{}
+ routePower=false
+ if(turning||parking)return
+ manual=manualChoice;clearAssist();pilot={}
  if(!manual&&!walk){
- const y=round(yaw/(pi/2))*pi/2
- const horiz=abs(sin(y))>.5
- if(gap(horiz?z:x)>8){manual=true;e.target.checked=true;tell('Aliniază mașina cu strada');return}
- yaw=camYaw=y
- if(horiz)z=round(z/L)*L+4*round(sin(y));else x=round(x/L)*L+4*round(cos(y))
+ const y=round(yaw/(pi/2))*pi/2,h=abs(sin(y))>.5
+ const a=h?x:round(x/L)*L+4*round(cos(y)),b=h?round(z/L)*L+4*round(sin(y)):z
+ if(hypot(a-x,b-z)>1.8||streets.hit(footprint(a,b,y),player.bounds)){
+ manual=true;tell('Aliniază mașina pe banda dreaptă pentru ghidare');return
+ }
+ yaw=camYaw=y;x=a;z=b
  }
 }
 const inSeat=()=>cabin&&started&&!walk&&!parking

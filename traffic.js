@@ -37,6 +37,11 @@ export function parkingTraffic(g,dt,fleet){
  g.cruiseLimit=Math.sqrt(10*left)
  return false
  }
+ // Do not start backing into an occupied approach. Continue down the lane.
+ if(backup&&fleet.some(o=>o!==g&&!o.curb&&abs(o.position[side]-pos[side])<3&&
+ o.position[k]*dir>t-6&&o.position[k]*dir<along)){
+ g.pull=null;g.cruiseLimit=null;return false
+ }
  p.stage=1;g.cruiseLimit=null;g.v=0
  }
  if(p.stage===2){
@@ -46,7 +51,7 @@ export function parkingTraffic(g,dt,fleet){
  if(fleet.some(o=>o!==g&&!o.curb&&(o.position[k]-pos[k])*dir<15&&(o.position[k]-pos[k])*dir>-(o.v>1?17:5)&&abs(o.position[side]-road-sign*4)<3))return true
  p.clock=0;p.stage=3;g.curb=g.park=false
  }
- p.clock+=dt
+ p.clock=Math.max(0,p.clock+(p.undo?-dt:dt))
  const out=p.stage===3,span=out?3.3:backup?5:3.8
  const progress=min(1,p.clock/span),u=smooth(progress)
  const shift=out?1-smooth(u):smooth(u)
@@ -54,6 +59,11 @@ export function parkingTraffic(g,dt,fleet){
  pos[side]=road+sign*(4+4.55*shift)
  g.rotation.y=-base+(out||backup?1:-1)*Math.atan(3.6*u*(1-u)*(out?u:1-u))
  g.v=(backup&&!out?-1:1)*10*6*progress*(1-progress)/span
+ if(p.undo){
+ g.v=-g.v
+ if(progress===0){g.pull=null;g.v=0;g.cruiseLimit=null}
+ return true
+ }
  if(progress>=1){
  g.rotation.y=-base
  if(out){g.pull=null;g.v=0;g.trip=0}
