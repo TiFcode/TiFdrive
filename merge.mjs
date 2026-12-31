@@ -48,3 +48,23 @@ export function passInCircle(path,g,grid){
  }
  return path
 }
+
+// Queue before the zebra, not between the crossing and the circular lanes.
+// Wait for the whole entry corridor, including space for the rear bumper.
+export function entryOpen(n,g,cars,grid){
+ const {x,z}=g.position,dx=Math.sin(-g.rotation.y),dz=-Math.cos(g.rotation.y)
+ const along=(n.x-x)*dx+(n.z-z)*dz
+ if(along<n.r+20||along>n.r+22)return true
+ for(const o of cars){
+ if(o===g||o.curb)continue
+ const a=o.position.x-n.x,b=o.position.z-n.z
+ if(Math.abs(Math.hypot(a,b)-n.r)>6.6)continue
+ const behind=Math.atan2(dz*a-dx*b,-dx*a-dz*b)*n.r
+ if(behind> -11&&behind<Math.max(20,Math.abs(o.v)*3.2))return false
+ }
+ for(let d=1;d<=14;d+=.65){
+ const box=footprint(x+d*dx,z+d*dz,-g.rotation.y,g.bike)
+ if(grid.hit(box,g.bounds))return false
+ }
+ return true
+}

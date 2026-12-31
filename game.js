@@ -32,7 +32,7 @@ function pullAway(dt){
 document.addEventListener('click',e=>{
  if(e.target.closest?.('#enter,#charge,#uturn,#places,#pick'))takeOver()
 },true)
-import {circleSpeed,passInCircle} from './merge.mjs'
+import {circleSpeed,passInCircle,entryOpen} from './merge.mjs'
 import {junction,nearCircle,footPoint,crossingAt,onZebra} from './circles.mjs'
 import {asphalt,polish,birds} from './citylife.js'
 import {prepareExit} from './traffic.js'
@@ -266,7 +266,14 @@ let consumption=5
 try{const saved=localStorage.getItem("tifConsumption");if(saved!==null&&Number.isFinite(+saved))consumption=clamp(+saved,0,100)}catch{}
 let returnDelay=2,routePower=false
 try{if(localStorage.tifCameraDelay!=null)returnDelay=+localStorage.tifCameraDelay}catch{}
-function makeFleet(model){
+async function loading(value,label){
+ $('meter').value=value;$('phase').textContent=label;$('percent').textContent=value+'%'
+ await new Promise(done=>setTimeout(done,24))
+}
+function finishLoading(){
+ $('startup')?.remove();$('panel').classList.remove('booting')
+}
+async function makeFleet(model){
  let palette=[0xfafafa,0xb81c27,0x2459a4,0x292f38,0xc0c9d1,0x00746b,0xf6f5ea,0x414653,0xd18d32]
  const bays=[...chargers];const far=distantCars(model,palette)
  const movingBike=bikeModel(true),parkedBike=bikeModel(false)
@@ -340,6 +347,7 @@ function makeFleet(model){
  }
  if(!g.bike){
  if(g.curb)parkedCount++;else live++
+ if((live+parkedCount)%400===0)await loading(40+Math.floor(58*(live+parkedCount)/5058),'Se pregătește traficul…')
  if(extra&&g.curb)bays.push({u:g.bounds.x,w:g.bounds.z})
  }
  g.homeDir=g.dir;g.homeAxis=g.axis;g.homeCurb=g.curb;g.home=[g.position.clone(),g.rotation.y,g.v];fleet.push(g)
@@ -1425,7 +1433,7 @@ function simulate(dt){
  g.pull=null;g.deferExit=true
  }else parkingTraffic(g,dt,fleet)
  }
- if(g.trip!=null&&!g.curb&&!g.pull){
+ if(g.trip!=null&&!g.curb&&!g.pull&&!g.circle&&!nearCircle(g.position.x,g.position.z,30)){
  g.trip+=dt
  if(g.trip>14+g.idNo%17){if(yieldCar(g,g.idNo%2===0))g.trip=null;else g.trip-=5}
  }
@@ -1443,7 +1451,7 @@ function simulate(dt){
  }
  if(sim>=nextReview){
  nextReview=sim+.25-1e-8
- cooperate(moving.filter(g=>!g.circle),sim,player,heat?cop:null,parking||turning?null:streets)
+ cooperate(moving.filter(g=>!g.circle&&!nearCircle(g.position.x,g.position.z,24)),sim,player,heat?cop:null,parking||turning?null:streets)
  }
  const backing=moving.filter(g=>g.pull?.backup&&g.pull.stage<=1)
  const giveRoom=sim<roomUntil||!walk&&(reverse&&abs(v)<3||turning||parking?.phase===1)
@@ -1468,13 +1476,18 @@ function simulate(dt){
  const {n,side,h,horizontal}=yielding
  const dx=g.position.x-n.x,dz=g.position.z-n.z
  const d=(horizontal?dz:dx)*side-h
- if(abs(horizontal?dx:dz)<10&&abs(d)>5.2&&abs(d)<19&&d*side*(horizontal?cos(g.rotation.y):sin(g.rotation.y))>0){g.v=0;continue}
+ const approachSpeed=side*(horizontal?cos(g.rotation.y):sin(g.rotation.y))
+ // Never stop a car that already occupies the zebra.
+ if(abs(horizontal?dx:dz)<10&&abs(d)>5.2&&abs(d)<19&&d*approachSpeed>.1){
+ g.v=0;continue
+ }
  }
  if(g===parking?.to){
  g.v=Math.sign(g.v)*Math.max(0,abs(g.v)-dt*10)
  g.position.x-=sin(g.rotation.y)*g.v*dt;g.position.z-=cos(g.rotation.y)*g.v*dt
  continue
  }
+ if(g.pull?.stage===0&&nearCircle(g.position.x,g.position.z,24)){g.pull=null;g.cruiseLimit=null;g.trip=12;g.seekFront=false}
  if(!g.pull&&!g.bend&&(g.circle||outside(g.position.x,g.position.z))){
  const p=g.circle??{x:g.position.x,z:g.position.z,y:-g.rotation.y}
  if(!p.ring){p.exit=[-1,0,1][g.idNo%3];guideRing(p,.00001)}
@@ -1490,6 +1503,7 @@ function simulate(dt){
  if(!g.circle){g.axis=abs(sin(p.y))>.5?'x':'z';g.dir=round(g.axis==='x'?sin(p.y):-cos(p.y))}
  continue
  }
+ if(onZebra(g.position.x,g.position.z)&&!g.pull){g.waitUntil=g.backUntil=g.lockUntil=0}
  if(g.lockUntil>sim&&g.backUntil<=sim&&!g.pull){g.v=0;continue}
  if(g.detour){passStep(g,dt);continue}
  if(!g.pull&&!g.bend&&g.widenUntil){
@@ -1513,7 +1527,11 @@ function simulate(dt){
  let p=g.position,k=g.axis
  const j=approach(p.x,p.z,-g.rotation.y)
  let desired=Math.min(g.cruise,g.cruiseLimit??Infinity)
- if(junction(j.i,j.j)&&j.d<junction(j.i,j.j).r+32)desired=Math.min(desired,6)
+ const roundabout=junction(j.i,j.j)
+ if(roundabout&&j.d<roundabout.r+32){
+ desired=Math.min(desired,6)
+ if(!entryOpen(roundabout,g,moving,streets)){g.v=0;continue}
+ }
  if(j.d>=15&&j.d<20+g.v*g.v/10&&signal(j.i,j.j,j.a,sim)!==2){desired=0}
  if(parking?.phase<2&&parking.axis===k&&parking.dir===g.dir&&abs(p[parking.side]-parking.line-parking.normal*4)<2.8){
  const space=parking.t-p[k]*g.dir
@@ -1995,13 +2013,15 @@ function frame(now){
  for(let [g,a,b,r] of save){g.position.x=a;g.position.z=b;g.rotation.y=r}
  requestAnimationFrame(frame)
 }
-new GLTFLoader().parse(glb.buffer,'',({scene:g})=>{
+loading(20,'Se încarcă modelele 3D…').then(()=>new GLTFLoader().parse(glb.buffer,'',async ({scene:g})=>{
+ await loading(40,'Se pregătește orașul…')
  let bounds=()=>new T.Box3().setFromObject(g),size=bounds().getSize(new V)
  console.log('size',size.toArray().join(','))
  if(size.x>size.z)g.rotation.y=pi/2
  g.scale.setScalar(4.75/Math.max(size.x,size.z))
- let b=bounds(),c=b.getCenter(new V);g.position.set(-c.x,.06-b.min.y,-c.z);roofHeight=b.max.y-b.min.y+.06;makeFleet(g)
+ let b=bounds(),c=b.getCenter(new V);g.position.set(-c.x,.06-b.min.y,-c.z);roofHeight=b.max.y-b.min.y+.06;await makeFleet(g)
+ await loading(100,"Gata de drum");finishLoading()
  $("info").textContent="W ▲ accelerează · S ▼ frânează · A/D: cere virajul următor, repetă pentru anulare. Viteza se menține. Q Chill · H claxon · Glisează în dreapta ↑ D / ↓ R (B) · ține 1 s pentru P · C cameră. E cobori sau urci, Tab alegi mașina. Pe jos: W mergi, A/D alegi sensul."
  $('go').disabled=$('free').disabled=false
  requestAnimationFrame(frame)
-},e=>{$('info').textContent=String(e)})
+},e=>{finishLoading();$('info').textContent=String(e)}))
