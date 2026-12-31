@@ -16,7 +16,7 @@ export function gardens(scene,box){
  crown.computeVertexNormals()
  const trunk=new T.CylinderGeometry(.65,1,1,7),disc=new T.CircleGeometry(1,15).rotateX(-Math.PI/2)
  function put(geo,x,y,z,w,h,d,color,r=0){
- if(nearCircle(x,z,12))return
+ if(nearCircle(x,z,25)||Math.abs(x)<151&&z>9&&z<151)return
  const key=[Math.floor(x/96),Math.floor(z/96),geo.id].join()
  if(!groups.has(key))groups.set(key,{geo,rows:[]})
  groups.get(key).rows.push([x,y,z,w,h,d,color,r])

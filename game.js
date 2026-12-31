@@ -33,7 +33,7 @@ document.addEventListener('click',e=>{
  if(e.target.closest?.('#enter,#charge,#uturn,#places,#pick'))takeOver()
 },true)
 import {circleSpeed,passInCircle} from './merge.mjs'
-import {junction,nearCircle,footPoint} from './circles.mjs'
+import {junction,nearCircle,footPoint,crossingAt,onZebra} from './circles.mjs'
 import {asphalt,polish,birds} from './citylife.js'
 import {prepareExit} from './traffic.js'
 import {orbit} from './orbit.js'
@@ -271,16 +271,20 @@ function makeFleet(model){
  const bays=[...chargers];const far=distantCars(model,palette)
  const movingBike=bikeModel(true),parkedBike=bikeModel(false)
  let live=0,parkedCount=0
- for(let i=0;i<680||live<288||parkedCount<1398;i++){
- if(i>9000)break
+ for(let i=0;i<680||live<864||parkedCount<4194;i++){
+ if(i>24000)break
  const extra=i>=680
- const parkedExtra=live>=288
+ const parkedExtra=live>=864
  const nExtra=i-680
  const laneExtra=(nExtra*17)%44
  const axisExtra=laneExtra%2?'x':'z',dirExtra=laneExtra%4<2?1:-1
  const lineExtra=(Math.floor(laneExtra/4)-5)*160
- const alongExtra=((Math.floor(nExtra/44)+laneExtra*3)%10-5)*160+23+rnd()*114
- if(extra&&parkedExtra&&!bay(axisExtra,lineExtra,dirExtra,alongExtra,bays))continue
+ const cycle=Math.floor(nExtra/440)
+ const alongExtra=((Math.floor(nExtra/44)+laneExtra*3)%10-5)*160+23+(parkedExtra?((cycle*7)%17)*7:22+cycle%4*22)
+ if(extra&&parkedExtra){
+ const side=lineExtra+(axisExtra==='x'?dirExtra:-dirExtra)*8.55
+ if(abs(side)>809||!bay(axisExtra,lineExtra,dirExtra,alongExtra,[]))continue
+ }
  let g=i?new T.Group:player;S.add(g)
  // Three otherwise walks every hidden vehicle subtree on every render.
  g.updateMatrixWorld=function(force){if(this.visible)T.Group.prototype.updateMatrixWorld.call(this,force)}
@@ -321,6 +325,7 @@ function makeFleet(model){
  g.position[along?'x':'z']=(lane-5)*160+g.dir*(along?-4:4)
  }
  if(i===0){g.position.set(4,0,64);g.rotation.y=0;g.v=0}
+ if(g.curb&&onZebra(g.position.x,g.position.z)){S.remove(g);continue}
  if(g.curb&&chargers.some(p=>hypot(g.position.x-p.x,g.position.z-p.z)<13)){S.remove(g);continue}
  if(outside(g.position.x,g.position.z)||!streets.accept(g)){
  const origin=g.position[g.axis]
@@ -360,7 +365,11 @@ function requestTurn(side){
  if(visit.active)return
  if(!active||parking)return
  if(walk?.garden)return
- if(walk){walk.turn=walk.turn===side?0:side;return}
+ if(walk){
+ const gate=gateAngle()
+ if(gate!==null&&cos(yaw+side*pi/2-gate)>.95){enterGarden(gate);return}
+ walk.turn=walk.turn===side?0:side;return
+ }
  if(manual)return
  if(pilot.align||pilot.pass){queued=side;return}
  if(outside(x,z)){pilot.exit=pilot.exit===side?0:side;return}
@@ -1006,7 +1015,7 @@ $('uturn').onclick=()=>{
  const back=segment(x,z,yaw+pi)
  if(!back){tell('Capăt de trotuar');return}
  if(back.cross&&walk.path?.cross&&walk.path.clear)back.clear=true
- walk.turn=0;walk.path=back;yaw=back.y
+ walk.turn=0;walk.path=back;yaw=back.y;walk.facing=(walk.facing??(yaw-pi))+pi
  protect(back.cross?back:null)
  return
  }
@@ -1209,13 +1218,22 @@ function rescueStep(dt){
  const [a,c]=footPoint(x,z);me.position.set(a,.2,c);footBox=streets.add(robotBox(a,c))
  tell('Mașina a fost ridicată · Atinge altă mașină')
 }
+// Keep collision boxes city-wide; only tick traffic inside the camera's
+// maximum reach plus a buffer. Always include selected/controlled actors.
+let localCars=[],lastArea=-1,areaX=0,areaZ=0,areaPlayer,areaTarget,areaSize
 function step(dt){
+ if(lastArea<0||sim<lastArea||sim-lastArea>.24||abs(areaX-x)>16||abs(areaZ-z)>16||areaPlayer!==player||areaTarget!==parking?.to||areaSize!==fleet.length){
+ areaX=x;areaZ=z;areaPlayer=player;areaTarget=parking?.to;lastArea=sim;areaSize=fleet.length
+ localCars=fleet.filter(g=>g===player||g===cop||g===areaTarget||g===job?.actor||g.pull||
+ abs(g.position.x-x)<335&&abs(g.position.z-z)<335&&(!g.curb||abs(g.position.x-x)<100&&abs(g.position.z-z)<100))
+ }
+
  if(!rescue&&!walk&&!player.removed&&!parking?.to&&player.soc<=0&&!(parking?.station&&parking.phase>=5))beginRescue()
  if(rescue){rescueStep(dt);return}
  const px0=x,pz0=z,py0=yaw,from=player.bounds
  const drive=!walk,prevPilot={...pilot,arc:pilot.arc&&{...pilot.arc}}
  const prevTurn=turning&&{...turning},prevPark=parking&&{...parking}
- for(const g of fleet)if(!g.curb||g.pull||g===player||g===cop)checkpoint(g)
+ for(const g of localCars)if(!g.curb||g.pull||g===player||g===cop)checkpoint(g)
  simulate(dt)
  if(!player.removed&&!commitMotion(player)&&drive){
  x=player.position.x;z=player.position.z;yaw=-player.rotation.y
@@ -1236,7 +1254,7 @@ function step(dt){
  if(turning.stall>1.3){turning=null;manual=true;target=null;tell('Viraj blocat · D / R')}
  }
  }
- for(const g of fleet)if(g!==player&&(!g.curb||g.pull||g===cop||!g.bounds||g.position.x!==g.bounds.px||g.position.z!==g.bounds.pz||-g.rotation.y!==g.bounds.y)){
+ for(const g of localCars)if(g!==player&&(!g.curb||g.pull||g===cop||!g.bounds||g.position.x!==g.bounds.px||g.position.z!==g.bounds.pz||-g.rotation.y!==g.bounds.y)){
  if(!commitMotion(g)){
  g.stuck=(g.stuck||0)+dt
  if(g.pull?.stage===1&&g.stuck>.85&&!g.pull.undo){g.pull.undo=true;g.stuck=0}
@@ -1246,7 +1264,7 @@ function step(dt){
  stoppedFor+=dt
  if(stoppedFor>1.1){
  stoppedFor=0;roomUntil=sim+3
- for(const o of fleet){
+ for(const o of localCars){
  if(o===player||!o.pull||o.pull.stage>1||o.position.distanceTo(player.position)>16)continue
  if(o.pull.stage===0){o.seekFront=o.pull.backup;o.pull=null;o.cruiseLimit=null}
  else if(o.pull.backup&&o.pull.clock<2.5)o.pull.undo=true
@@ -1294,13 +1312,29 @@ function simulate(dt){
  path=walk.path=next;walk.turn=0;protect(null)
  }
  let dist=Math.min(path.d,walk.speed*dt)
- if(path.cross){
+ const ringCross=path.cross&&junction(path.i,path.j)
+ const [startX,startZ]=footPoint(x,z)
+ if(walk.speed&&nearCircle(x,z,16)){
+ const l=Math.min(.04,path.d),[a,b]=footPoint(x+l*path.a,z+l*path.b)
+ const [u,w]=warp(a,b),[sx,sz]=warp(startX,startZ)
+ dist=Math.min(path.d,walk.speed*dt*l/Math.max(.001,hypot(u-sx,w-sz)))
+ }
+ const crossing=ringCross&&crossingAt(x,z)
+ if(path.cross&&(!ringCross||crossing?.t<=12.6)){
  protect(path)
  if(!path.clear){
  path.wait=(path.wait||0)+dt
  path.clear=path.wait>.45
+ if(crossing){
+ const {horizontal,n,h,side}=crossing
+ for(let l=-10;l<=10;l+=.4){
+ const a=n.x+(horizontal?l:side*h),b=n.z+(horizontal?side*h:l)
+ if(streets.hit(robotBox(a,b),footBox)){path.clear=false;break}
+ }
+ }else{
  for(let l=0;l<=path.d;l+=.4)if(streets.hit(robotBox(...footPoint(x+path.a*l,z+path.b*l)),footBox)){path.clear=false;break}
- if(path.clear&&fleet.some(g=>!g.park&&abs(g.v)>.2&&Math.max(abs(g.position.x-path.i),abs(g.position.z-path.j))<16&&abs((g.position.x-x)*path.b-(g.position.z-z)*path.a)<6))path.clear=false
+ if(path.clear&&localCars.some(g=>!g.park&&abs(g.v)>.2&&Math.max(abs(g.position.x-path.i),abs(g.position.z-path.j))<16&&abs((g.position.x-x)*path.b-(g.position.z-z)*path.a)<6))path.clear=false
+ }
  if(!path.clear)dist=0
  }}
  const nextBox=robotBox(...footPoint(x+path.a*dist,z+path.b*dist))
@@ -1308,16 +1342,18 @@ function simulate(dt){
  else{streets.remove(footBox);footBox=streets.add(nextBox)}
  yaw=path.y;x+=path.a*dist;z+=path.b*dist;path.d-=dist
  if(path.d<.001){x=path.u;z=path.w}
- stride+=dist/1.53
+ const [fx,fz]=footPoint(x,z),actual=hypot(fx-startX,fz-startZ)
+ stride+=actual/1.53
  if(dist&&stride-lastStep>.46){audio.tread();lastStep=stride}
  if(!dist)lastStep=stride-.45
- const [fx,fz]=footPoint(x,z);me.position.set(fx,path.cross?.04:.19,fz);me.rotation.y=-yaw;pose(me,dist?sin(stride*6.83):0)
- camYaw+=Math.atan2(sin(yaw-camYaw),cos(yaw-camYaw))*(1-Math.exp(-9*dt))
+ if(actual>.0001)walk.facing=Math.atan2(fx-startX,startZ-fz)
+ me.position.set(fx,path.cross&&(!crossing||crossing.t<=10)?.04:.19,fz);me.rotation.y=-(walk.facing??yaw);pose(me,dist?sin(stride*6.83):0)
+ camYaw+=Math.atan2(sin((walk.facing??yaw)-camYaw),cos((walk.facing??yaw)-camYaw))*(1-Math.exp(-9*dt))
  }else{
  if(queued&&!pilot.pass&&!pilot.align&&!pilot.arc&&pending===null&&!uRequest){const side=queued;queued=0;requestTurn(side)}
  if(!pilot.arc)prioritize(approach(x,z,yaw))
  Object.assign(pilot,{x,z,y:yaw})
- const others=fleet.filter(g=>g!==player&&!g.curb&&abs(g.position.x-x)<155&&abs(g.position.z-z)<155).map(g=>({x:g.position.x,z:g.position.z,vx:-sin(g.rotation.y)*g.v,vz:-cos(g.rotation.y)*g.v}))
+ const others=localCars.filter(g=>g!==player&&!g.curb&&abs(g.position.x-x)<155&&abs(g.position.z-z)<155).map(g=>({x:g.position.x,z:g.position.z,vx:-sin(g.rotation.y)*g.v,vz:-cos(g.rotation.y)*g.v}))
  if(!manual&&!reverse&&!parking&&!turning&&!recover&&!uRequest&&!pilot.arc&&!pilot.align&&!pilot.plan&&!pilot.pass&&!parked&&!routePower){
  if(pilot.ring&&sim>=(pilot.passCheck||0)){
  pilot.passCheck=sim+.3;pilot.ring=passInCircle(pilot.ring,player,streets)
@@ -1372,14 +1408,14 @@ function simulate(dt){
  cool-=dt
  if(sim>=nextPark){
  nextPark=sim+9+Math.random()*10
- const near=fleet.filter(g=>!g.curb&&!g.bike&&g!==player&&g!==job?.actor&&hypot(g.position.x-x,g.position.z-z)<105)
+ const near=localCars.filter(g=>!g.curb&&!g.bike&&g!==player&&g!==job?.actor&&hypot(g.position.x-x,g.position.z-z)<105)
  for(let i=0;i<Math.min(near.length,5);i++)if(yieldCar(near[Math.floor(Math.random()*near.length)],Math.random()<.58))break
  }
- for(const g of fleet){
+ for(const g of localCars){
  if(g===parking?.to||g===player||g.bike||g===cop)continue
  if(!g.deferExit&&sim>=nextExit&&g.curb&&!g.pull&&abs(g.position.x-x)<72&&abs(g.position.z-z)<72){
  nextExit=sim+2
- if(!fleet.some(o=>o!==g&&!o.curb&&abs(o.v)<.5&&o.position.distanceTo(g.position)<24)){
+ if(!localCars.some(o=>o!==g&&!o.curb&&abs(o.v)<.5&&o.position.distanceTo(g.position)<24)){
  g.idleAt=null;prepareExit(g)
  }
  }
@@ -1394,8 +1430,9 @@ function simulate(dt){
  if(g.trip>14+g.idNo%17){if(yieldCar(g,g.idNo%2===0))g.trip=null;else g.trip-=5}
  }
  }
- const exits=fleet.filter(o=>o.pull&&(o.pull.stage===3||o.pull.stage===2&&o.pull.clock>=3.2))
- const moving=fleet.filter(g=>!g.curb)
+ const exits=localCars.filter(o=>o.pull&&(o.pull.stage===3||o.pull.stage===2&&o.pull.clock>=3.2))
+ const moving=localCars.filter(g=>!g.curb)
+ const yielding=walk?.path?.cross&&crossingAt(x,z)
  // A cruising vehicle checks at most 32 m ahead. Include adjacent cells
  // so vehicles crossing a cell edge within this step remain visible.
  const bins=new Map()
@@ -1427,6 +1464,12 @@ function simulate(dt){
  }
  for(let g of moving){
  if(g===player||g.park||g===cop&&heat)continue
+ if(yielding&&yielding.t<=18){
+ const {n,side,h,horizontal}=yielding
+ const dx=g.position.x-n.x,dz=g.position.z-n.z
+ const d=(horizontal?dz:dx)*side-h
+ if(abs(horizontal?dx:dz)<10&&abs(d)>5.2&&abs(d)<19&&d*side*(horizontal?cos(g.rotation.y):sin(g.rotation.y))>0){g.v=0;continue}
+ }
  if(g===parking?.to){
  g.v=Math.sign(g.v)*Math.max(0,abs(g.v)-dt*10)
  g.position.x-=sin(g.rotation.y)*g.v*dt;g.position.z-=cos(g.rotation.y)*g.v*dt
@@ -1616,7 +1659,7 @@ function draw(){
  const full=sheet.open,canvas=full?big:mini,f=canvas.width/300
  m=canvas.getContext('2d')
  m.setTransform(f,0,0,f,0,0)
- m.fillStyle='#111833';m.fillRect(0,0,300,300);m.save();m.translate(150,150);const angle=heading(x,z,yaw);if(!full)m.rotate(-angle);const scale=full?300/span:.46;m.scale(scale,scale);let [u,w]=warp(x,z);if(!full)m.translate(-u,-w)
+ m.fillStyle='#111833';m.fillRect(0,0,300,300);m.save();m.translate(150,150);const angle=heading(x,z,yaw);if(!full)m.rotate(-angle);const scale=full?300/span:.46;m.scale(scale,scale);let [u,w]=walk?warp(...footPoint(x,z)):warp(x,z);if(!full)m.translate(-u,-w)
  if(!mapLayer){
  mapLayer=document.createElement('canvas');mapLayer.width=mapLayer.height=1800
  const ctx=m;m=mapLayer.getContext('2d');m.translate(900,900)
@@ -1718,21 +1761,34 @@ const visit=destinations((side,title)=>{
  navigatorMap.select(4*side,80)
  tell(title+' · WALK pe trotuarul '+(side>0?'estic':'vestic')+' → PARC')
 },()=>{keys={}})
-const parkGate=()=>walk&&!parking&&!walk.garden&&abs(abs(x)-12)<.2&&z>=50&&z<=110
-const cityMenu=$('places').onclick
-$('places').onclick=()=>{
- if(!parkGate())return cityMenu()
- walk.garden=Math.sign(x);walk.turn=0;walk.speed=0;walk.path=null;protect(null)
- yaw=walk.garden*pi/2;camYaw=yaw;glide.ready=false
- tell('▲ înainte · ▼ înapoi · ◀ ▶ rotire · ieși spre bulevard')
+function gateAngle(){
+ if(!walk||parking||walk.garden||walk.path?.cross||nearCircle(x,z,11.3))return null
+ const a=abs(x)
+ if(z>=12&&z<=148&&abs(a-12)<.001)return Math.sign(x)*pi/2
+ if(z>=12&&z<=148&&abs(a-148)<.001)return -Math.sign(x)*pi/2
+ if(a>=12&&a<=148&&abs(z-12)<.001)return pi
+ if(a>=12&&a<=148&&abs(z-148)<.001)return 0
+ return null
 }
+const parkGate=()=>gateAngle()!==null
+const cityMenu=$('places').onclick
+function enterGarden(angle,steering=false){
+ walk.garden=Math.sign(x);walk.turn=0;walk.speed=0;walk.path=null;protect(null)
+ yaw=steering?yaw:angle;camYaw=yaw;glide.ready=false
+ tell('▲ înainte · ▼ înapoi · ◀ ▶ rotire · ieși pe trotuar')
+}
+$('places').onclick=()=>parkGate()?enterGarden(gateAngle()):cityMenu()
 function gardenStep(dt,turn){
  const side=walk.garden
  yaw+=turn*dt*2.15
  const d=(Number(!!keys.w)-Number(!!keys.s))*4.45*dt,dx=sin(yaw)*d,dz=-cos(yaw)*d
  const free=(a,b)=>visit.free(side,a,b)&&!streets.hit(robotBox(a,b),footBox)
- if(side*(x+dx)<12&&abs(z-80)<=30){
- x=12*side;yaw=cos(yaw)>=0?0:pi;walk.garden=0;walk.path=segment(x,z,yaw);walk.speed=0;walk.turn=0;glide.ready=false
+ const u=side*(x+dx),w=z+dz
+ if((u<12||u>148||w<12||w>148)&&!nearCircle(x,z,11.1)){
+ const vertical=u<12||u>148
+ if(vertical)x=side*(u<12?12:148);else z=w<12?12:148
+ yaw=vertical?(cos(yaw)>=0?0:pi):(sin(yaw)>=0?pi/2:-pi/2)
+ walk.garden=0;walk.path=segment(x,z,yaw);walk.facing=yaw;walk.speed=0;walk.turn=0;glide.ready=false
  tell('Trotuar · ▲ pentru mers')
  }else{
  if(free(x+dx,z))x+=dx
@@ -1750,14 +1806,14 @@ function frame(now){
  if($('placesMenu').open){requestAnimationFrame(frame);return}
  if(active&&conversation.hidden){notice-=dt;if(notice<=0)$('msg').textContent='';let t=Math.min(dt,.12);while(t>1e-8&&active){step(Math.min(t,1/60));t-=1/60}}
  updateShiftVisibility()
- let p=new V(x,0,z),[wx,wz]=walk?footPoint(x,z):warp(x,z)
+ let p=new V(x,0,z),[wx,wz]=walk?warp(...footPoint(x,z)):warp(x,z)
  updateSignals(sim,walk?.path,wx,wz)
  ribbon(x,z,yaw,pilot,v,started&&!rescue&&!walk&&(!parking||parking.phase===4),manual,body.steer,reverse||recover,parking?.phase===4?player.pull:null)
  for(const g of S.children)if(g.userData.garden)g.visible=g.boundingSphere.center.distanceTo(C.position)<190
  C.fov=ease(C.fov,(innerWidth<innerHeight?66:58),6,dt);C.updateProjectionMatrix()
  if(!started){glide.follow(C,new V(wx,0,wz),new V(4,2.4,6),new V(-1.6,1,1),dt)}
  else{
- const angle=heading(x,z,camYaw)
+ const angle=heading(wx,wz,camYaw)
  const ahead=heading(x+sin(yaw)*7,z-cos(yaw)*7,yaw)
  const diff=Math.atan2(sin(ahead-angle),cos(ahead-angle))
  const lead=angle+diff*.55+camLead*.52
@@ -1809,7 +1865,13 @@ function frame(now){
  const old=b.s
  if(active&&!rescue&&conversation.hidden)b.s+=b.vel*dt
  let [a,c,r]=patrol(b,x,z,active?dt:0)
- ;[a,c]=footPoint(a,c,b.pair!=null?5.25:b.vel>0?2:3.65)
+ const lane=b.pair!=null?5.25:b.vel>0?2:3.65
+ const [pa,pc]=footPoint(a,c,lane)
+ if(abs(pa-a)+abs(pc-c)>.001){
+ const [na,nc]=footPoint(a+sin(r)*.05,c-cos(r)*.05,lane)
+ r=Math.atan2(na-pa,pc-nc)
+ }
+ a=pa;c=pc
  if(b.role)r+=pi
  if(hypot(a-x,c-z)>100){b.last=null;continue}
  if(walk&&abs(x)<24&&z>=48&&z<=112&&abs(a)<20&&x*a>0){
@@ -1908,8 +1970,9 @@ function frame(now){
  const dx=sin(yaw),dz=-cos(yaw)
  let arm=3.6
  while(arm>.15&&!visit.free(walk.garden,x-dx*arm,z-dz*arm))arm-=.15
- C.position.set(x-dx*arm,2.1+arm*.26,z-dz*arm)
- C.lookAt(x+dx*3,1.63,z+dz*3);sky.position.copy(C.position)
+ const [cx,cz]=warp(x-dx*arm,z-dz*arm),[tx,tz]=warp(x+dx*3,z+dz*3)
+ C.position.set(cx,2.1+arm*.26,cz)
+ C.lookAt(tx,1.63,tz);sky.position.copy(C.position)
  }
  showCable(parking,player)
  if(shoot)capture()

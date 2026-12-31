@@ -1,4 +1,5 @@
 import {nodes} from './ring.mjs'
+import {nearCircle} from './circles.mjs'
 import {warp} from './pilot.mjs'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -79,7 +80,7 @@ export function destinations(route,reset){
  box(sign*72,.024,80,116,.02,5,0xcab696)
  box(center,.024,80,5,.02,96,0xcab696)
  label(sign>0?names[0]:'Parcul Fântânii',sign*24,3.8,80).rotation.y=-sign*PI/2
- for(const side of [-1,1])box(sign*24,1.65,80+side*3.1,.2,3.3,.2,0x21384a)
+ for(const side of [-1,1]){box(sign*24,1.65,80+side*3.1,.2,3.3,.2,0x21384a);block(sign*24,80+side*3.1,.2,.2)}
  for(const x of [36,52,68,92,108,124])for(const z of [94,116]){
  if((x>110&&z>100)||x===68&&z===94)continue
  tree(sign*x,z)
@@ -117,8 +118,8 @@ export function destinations(route,reset){
  }
  function indoors(x,z){return rooms.find(r=>abs(x-r.x)<10.3&&z>=41.7&&z<70.4)}
  function free(side,x,z){
- if(x*side<12||x*side>132||z<30||z>129||Math.hypot(abs(x)-160,z-160)<58)return false
- if(x*side<19&&abs(z-80)>30)return false
+ if(x*side<12||x*side>148||z<12||z>148||nearCircle(x,z,10.99))return false
+
  const r=indoors(x,z)
  if(r&&(abs(x-r.x)>9.35||z<42.65||z>69.35&&abs(x-r.x)>1.35))return false
  return !barriers.some(([a,b,c,d])=>abs(a-x)<c&&abs(b-z)<d)
@@ -181,6 +182,13 @@ export function destinations(route,reset){
  layout(city)
  // Build permanent junctions in the same scene as the original grid.
  const groups=[]
+ const stripes=new T.InstancedMesh(new T.BoxGeometry(1.05,.035,3.8),new T.MeshBasicMaterial({color:0xf9faf6}),nodes.length*40)
+ let count=0
+ for(const n of nodes)for(const side of [-1,1])for(const axis of [0,1])for(let q=-9;q<=9;q+=2){
+ const t=side*(n.r+16),[a,b]=warp(n.x+(axis?t:q),n.z+(axis?q:t))
+ stripes.setMatrixAt(count++,new T.Matrix4().makeRotationY(axis?PI/2:0).setPosition(a,.081,b))
+ }
+ city.add(stripes)
  for(const n of nodes){
  const root=new T.Group();root.position.set(n.x,0,n.z);city.add(root);groups.push(root)
  scene=root
