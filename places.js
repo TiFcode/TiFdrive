@@ -4,10 +4,10 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {quiet,enable} from './sound.js'
 import regions from './regions.cjs'
-import asphalt from './surfaces/asphalt_diff.jpg'
-import wall1 from './surfaces/Facade018A_1K-JPG_Color.jpg'
-import wall2 from './surfaces/Facade021A_1K-JPG_Color.jpg'
-import wall3 from './surfaces/Facade025A_1K-JPG_Color.jpg'
+import {asphaltMaterial,path,grass} from './materials.js'
+import wall1 from './surfaces/red_brick.jpg'
+import wall2 from './surfaces/sandstone_blocks_04.jpg'
+import wall3 from './surfaces/marble_01.jpg'
 const {sin,cos,PI,abs}=Math,$=id=>document.getElementById(id)
 export const sights=[
  ['Arcul de Triumf','București · România','ro',null,27,25,11.5],
@@ -56,8 +56,9 @@ export function destinations(R,environment,robot,pose,car,reset,rate){
  back.onclick=()=>{clear();enable();document.body.classList.remove('visiting');$('country').textContent=''}
  $('panorama').onclick=()=>wide=!wide
  function mesh(geo,color,x,y,z,map=null){
- const mat=new T.MeshStandardMaterial({color,map,roughness:.88})
- resources.push(geo,mat)
+ const shared=color===0x679443?grass:[0xcab696,0xe3ccac,0xdac6a3].includes(color)?path:null
+ const mat=shared||new T.MeshStandardMaterial({color,map,roughness:.88})
+ resources.push(geo);if(!shared)resources.push(mat)
  const o=new T.Mesh(geo,mat);o.position.set(x,y,z);scene.add(o);return o
  }
  function box(x,y,z,w,h,d,c,map){return mesh(new T.BoxGeometry(w,h,d),c,x,y,z,map)}
@@ -157,8 +158,8 @@ export function destinations(R,environment,robot,pose,car,reset,rate){
  const root=new T.Group();root.position.set(n.x,0,n.z);city.add(root);groups.push(root)
  scene=root
  const r=n.r
- function disk(size,y,c){mesh(new T.CylinderGeometry(size,size,.1,128),c,0,y,0)}
- disk(r+8,-.012,0x464955);disk(r-7,.065,0xe6d5bd);disk(r-8,.15,0x74a84f)
+ function disk(size,y,mat){const o=new T.Mesh(new T.CylinderGeometry(size,size,.1,128),mat);o.position.y=y;root.add(o)}
+ disk(r+8,-.012,asphaltMaterial);disk(r-7,.065,path);disk(r-8,.15,grass)
  for(const lane of [-2.2,2.2]){
  const dash=new T.InstancedMesh(new T.BoxGeometry(1,.02,.2),new T.MeshBasicMaterial({color:0xffffff}),72)
  for(let j=0;j<72;j++){

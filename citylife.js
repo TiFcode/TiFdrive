@@ -1,16 +1,8 @@
 import * as T from 'three'
-import ground from './surfaces/asphalt_diff.jpg'
-import normal from './surfaces/asphalt_nor_gl.jpg'
-import rough from './surfaces/asphalt_rough.jpg'
+import {asphaltMaterial} from './materials.js'
 import town from './surfaces/urban.jpg'
-function surface(url,color=false){
- const t=new T.TextureLoader().load(url)
- t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(298,298);t.anisotropy=8
- if(color)t.colorSpace=T.SRGBColorSpace
- return t
-}
 export function asphalt(scene){
- const mat=new T.MeshStandardMaterial({map:surface(ground,true),normalMap:surface(normal),roughnessMap:surface(rough),normalScale:new T.Vector2(.65,.65),roughness:.93})
+ const mat=asphaltMaterial
  const road=new T.Mesh(new T.PlaneGeometry(1800,1800),mat)
  road.rotation.x=-Math.PI/2;road.position.y=-.018;scene.add(road)
 }

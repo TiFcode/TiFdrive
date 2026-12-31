@@ -134,16 +134,18 @@ for(let i=-800;i<=800;i+=160)for(let j=-320;j<=320;j+=160)for(let a of [-1,1]){
 gardens(S,box)
 const ribbon=pathRibbon(S)
 for(let k=tiles.length-1;k>=0;k--)if(nearCircle(tiles[k][0],tiles[k][2],11))tiles.splice(k,1)
+import {path as paving,grass} from './materials.js'
 const sections={}
-for(let t of tiles)(sections[[Math.floor(t[0]/80),Math.floor(t[2]/80)]]??=[]).push(t)
+for(let t of tiles)(sections[[Math.floor(t[0]/80),Math.floor(t[2]/80),t[6]===0xc3b5a4?1:t[6]===0x72a249?2:0]]??=[]).push(t)
 for(let tiles of Object.values(sections)){
-const mat=new T.MeshLambertMaterial()
-mat.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`
+const ground=tiles[0][6]===0xc3b5a4?paving:tiles[0][6]===0x72a249?grass:null
+const mat=ground||new T.MeshLambertMaterial()
+if(!ground)mat.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`
  vec4 mvPosition=instanceMatrix*vec4(transformed,1.);
  mvPosition=modelViewMatrix*mvPosition;
  gl_Position=projectionMatrix*mvPosition;`)}
 const city=new T.InstancedMesh(cube,mat,tiles.length);city.frustumCulled=false
-tiles.forEach(([x,y,z,w,h,d,c],i)=>{const [a,b]=warp(x,z);obj.position.set(a,y,b);obj.rotation.y=d===8?-heading(x,z,0):w===8?pi/2-heading(x,z,pi/2):0;obj.scale.set(w,h,d);obj.updateMatrix();city.setMatrixAt(i,obj.matrix);city.setColorAt(i,new T.Color(c))});city.onBeforeRender=()=>{};S.add(city);city.computeBoundingSphere();city.userData.chunk=true}
+tiles.forEach(([x,y,z,w,h,d,c],i)=>{const [a,b]=warp(x,z);obj.position.set(a,y,b);obj.rotation.y=d===8?-heading(x,z,0):w===8?pi/2-heading(x,z,pi/2):0;obj.scale.set(w,h,d);obj.updateMatrix();city.setMatrixAt(i,obj.matrix);if(!ground)city.setColorAt(i,new T.Color(c))});city.onBeforeRender=()=>{};S.add(city);city.computeBoundingSphere();city.userData.chunk=true}
 let player=new T.Group;S.add(player)
 function part(g,x,y,z,w,h,d,c,lit=false){let m=new T.Mesh(cube,lit?new T.MeshBasicMaterial({color:c}):new T.MeshStandardMaterial({color:c}));m.scale.set(w,h,d);m.position.set(x,y,z);g.add(m);return m}
 function robot(){
