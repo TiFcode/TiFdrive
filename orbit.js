@@ -1,5 +1,5 @@
 import * as T from 'three'
-export function orbit(enabled,inside,delay){
+export function orbit(enabled,inside,delay,pov=()=>false){
  const contacts=new Map(),clamp=T.MathUtils.clamp
  const delta=new T.Vector3(),s=new T.Spherical(),focus=new T.Vector3()
  let reset=null
@@ -22,7 +22,7 @@ export function orbit(enabled,inside,delay){
  if(size){
  const mx=(e.clientX-p.x)/2,my=(e.clientY-p.y)/2
  if(inside()){
- pan-=mx*.008;tilt=clamp(tilt-my*.006,0,Math.PI*.15)
+ pan-=mx*.008;tilt=clamp(tilt-my*.006,pov()?-.97:0,pov()?1.02:Math.PI*.15)
  }else{
  const scale=radius*1.25/Math.max(1,innerHeight)
  dx-=scale*(mx*Math.cos(heading)+my*Math.sin(heading))
@@ -33,7 +33,7 @@ export function orbit(enabled,inside,delay){
  }else if(paired){p.x=e.clientX;p.y=e.clientY;return}
  else if(inside()){
  pan-=(e.clientX-p.x)*.008
- tilt=clamp(tilt-(e.clientY-p.y)*.006,0,Math.PI*.15)
+ tilt=clamp(tilt-(e.clientY-p.y)*.006,pov()?-.97:0,pov()?1.02:Math.PI*.15)
  }else if(!size){
  az-=(e.clientX-p.x)*.008
  el=clamp(el-(e.clientY-p.y)*.006,-1.05,.65)

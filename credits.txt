@@ -122,3 +122,9 @@ prop217.glb — Wooden Stool / Bench — tomghodder — by https://sketchfab.com
 prop268.glb — Salt Lamp Model — aaronmakar — by https://sketchfab.com/3d-models/d1b4c1662c334cf5b118574e16b3295e
 prop554.glb — Hunting Scene Mechanical Mantel Clock (Raw Scan) — Jordan F — by https://sketchfab.com/3d-models/e7e68d6e6a964759bfe7abfa45c71454
 prop623.glb — Pizza! #3DST6 — Victor — by https://sketchfab.com/3d-models/5b72a76136d547bf9789db41ac2323e2
+prop12.glb — Broken Tree — CL4PTRAP — by https://sketchfab.com/3d-models/8352cb0d4e2b4f269ca0177e62e1ce91
+prop20.glb — Old Stump 3 — lascoyt — by https://sketchfab.com/3d-models/5004b7ef6c094023b9368d76eba88a47
+prop28.glb — Tree Stump - Photogrammetry — nuFF3 — by https://sketchfab.com/3d-models/1a9c0596e71d4139a15313432eef8730
+prop38.glb — Fountain 3D Scan — Mehdi Mirzaie — by https://sketchfab.com/3d-models/cf6d890ae0c94a419f8c0fce04f78beb
+prop52.glb — Squirrel on tree 3D scan — OpenScan — by https://sketchfab.com/3d-models/0e4b0d594fe845d38dbff70a7c461246
+prop210.glb — Flat Mushroom cluster — Terrie Simmons-Ehrhardt — by https://sketchfab.com/3d-models/697b73a3277045b2bbcb45ffdd31a3ac

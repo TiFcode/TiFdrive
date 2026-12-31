@@ -117,12 +117,37 @@ export function destinations(route,reset){
  const rows=[];all.set(id,rows);pending++
  load('prop'+id).then(model=>{
  model.updateMatrixWorld(true)
- const bounds=new T.Box3().setFromObject(model,id===128),s=bounds.getSize(new T.Vector3()),c=bounds.getCenter(new T.Vector3())
+ const bounds=new T.Box3().setFromObject(model,true),s=bounds.getSize(new T.Vector3()),c=bounds.getCenter(new T.Vector3())
+ if(id===128){
+ const middle=new T.Vector3(),v=new T.Vector3();let count=0
+ model.traverse(o=>{
+ if(!o.isMesh)return
+ const p=o.geometry.attributes.position
+ for(let i=0;i<p.count;i++){
+ v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld)
+ const level=(v.y-bounds.min.y)/s.y
+ if(level>.23&&level<.39){middle.add(v);count++}
+ }
+ })
+ if(count){c.x=middle.x/count;c.z=middle.z/count}
+ }
  const center=new T.Matrix4().makeTranslation(-c.x,-bounds.min.y,-c.z)
  model.traverse(o=>{
  if(!o.isMesh||!o.geometry.attributes.position||o.geometry.attributes.position.count<3)return
  if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals()
- const mesh=new T.InstancedMesh(o.geometry,o.material,rows.length)
+ let geo=o.geometry
+ if(id===128){
+ // Clip the forest floor once, in model coordinates including nested transforms.
+ const pos=geo.attributes.position,index=geo.index?.array,ids=[],v=new T.Vector3()
+ const keep=Array.from({length:pos.count},(_,i)=>v.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld).y>bounds.min.y+s.y*.21)
+ for(let i=0;i<(index?.length??pos.count);i+=3){
+ const a=index?index[i]:i,b=index?index[i+1]:i+1,d=index?index[i+2]:i+2
+ if(keep[a]&&keep[b]&&keep[d])ids.push(a,b,d)
+ }
+ if(!ids.length)return
+ geo=geo.clone();geo.setIndex(ids)
+ }
+ const mesh=new T.InstancedMesh(geo,o.material,rows.length)
  rows.forEach(([a,b,d,h,r],i)=>{
  const k=d/Math.max(s.x,s.y,s.z)
  mesh.setMatrixAt(i,new T.Matrix4().makeRotationY(r).scale(new T.Vector3(k,k,k)).setPosition(a,h,b).multiply(center).multiply(o.matrixWorld))
@@ -159,8 +184,10 @@ export function destinations(route,reset){
  g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals()
  const m=path.clone();m.side=T.DoubleSide;const o=new T.Mesh(g,m);scene.add(o)
  }
- trail([[29,80],[33,99],[46,119],[65,120],[80,109],[98,118],[117,110],[126,95],[131,80]],1.65)
- if(sign<0)trail([[29,80],[35,52],[60,37],[80,44],[105,37],[124,52],[131,80]],1.65)
+ trail([[29,80],[38,90],[32,102],[41,115],[54,120],[66,117],[75,108],[86,107],[98,119],[111,116],[121,103],[118,92],[131,80]],1.65)
+ trail([[80,94],[91,91],[99,96],[110,89],[118,92]],1.15)
+ trail([[54,120],[62,131],[74,127],[80,122]],1.12)
+ if(sign<0)trail([[29,80],[38,64],[32,49],[47,34],[66,38],[80,57],[98,46],[111,39],[126,55],[120,68],[131,80]],1.65)
  const lake=sign>0?1:.72
  const pool=mesh(new T.CircleGeometry(1,80),0x247f80,sign*pondX,.052,pondZ)
  pool.rotation.x=-PI/2;pool.scale.set(15*lake,9*lake,1);pool.material.roughness=.68;pool.material.color.setHex(0x215e59)
@@ -191,7 +218,7 @@ export function destinations(route,reset){
  if(trails.some(p=>Math.hypot(p.x-sign*u,p.z-z)<4.4)||abs(u-80)<6||abs(z-80)<9||nearCircle(sign*u,z,17)||sign>0&&u>42&&u<118&&z>38&&z<74)continue
  if(Math.hypot((u-pondX)/15,(z-pondZ)/9)<lake+.24)continue
  const h=j?4+rnd()*5:10+rnd()*5
- scan(128,sign*u,z,h,-h*.165,t);trunks.push([sign*u,z,h]);canopies.push([sign*u,z,h])
+ scan(128,sign*u,z,h,.02,t);trunks.push([sign*u,z,h]);canopies.push([sign*u,z,h])
  block(sign*u,z,h*.23,h*.23)
  shadows.push([sign*u,z,h*.95])
  if(!j)for(let k=0;k<3;k++){
@@ -200,8 +227,29 @@ export function destinations(route,reset){
  }
  }
  }
- const timber=new T.InstancedMesh(new T.CylinderGeometry(.017,.036,.52,9),new T.MeshStandardMaterial({color:0x493628}),trunks.length)
- trunks.forEach(([a,b,h],i)=>timber.setMatrixAt(i,new T.Matrix4().makeScale(h,h,h).setPosition(a,h*.25,b)))
+ // Small groups off the paths, with collision footprints for large exhibits.
+ const exhibits=[]
+ function place(a,z,id,h,turn=0){
+ const r=h*.42
+ if(nearCircle(a*sign,z,12+r)||trails.some(v=>Math.hypot(v.x-sign*a,v.z-z)<r+1.9)||abs(a-80)<3+r||abs(z-80)<3+r)return
+ if(Math.hypot((a-pondX)/15,(z-pondZ)/9)<lake+.17)return
+ if(trunks.some(([x,b,d])=>Math.hypot(x-sign*a,b-z)<r+.26*d)||exhibits.some(([x,b,d])=>Math.hypot(x-a,b-z)<r+d))return
+ if(sign>0&&a>42&&a<118&&z<74&&z>37)return
+ scan(id,a*sign,z,h,id===38?.02:-h*.052,turn)
+ if(h>.84)block(a*sign,z,h*.64,h*.64)
+ exhibits.push([a,z,r])
+ }
+ place(96,101,38,4)
+ place(59,93,27,2.4)
+ for(let j=0;j<20;j++){
+ const p=trails[3+j*9],a=Math.abs(p.x),z=p.z
+ for(let k=0;k<8;k++){
+ const t=k*2.4+j*.73,id=[12,20,28,52,41,217,27,57][j%8]
+ place(a+4.4*cos(t),z+4.4*sin(t),k?[127,210,135][k%3]:id,k?.36+rnd()*.41:1.35+rnd()*1.25,t)
+ }
+ }
+ const timber=new T.InstancedMesh(new T.CylinderGeometry(.013,.023,.32,10),new T.MeshStandardMaterial({color:0x493628}),trunks.length)
+ trunks.forEach(([a,b,h],i)=>timber.setMatrixAt(i,new T.Matrix4().makeScale(h,h,h).setPosition(a,h*.154,b)))
  scene.add(timber)
  const shade=new T.InstancedMesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas),transparent:true,depthWrite:false}),shadows.length)
  shadows.forEach(([a,b,d],i)=>shade.setMatrixAt(i,new T.Matrix4().makeRotationX(-PI/2).scale(new T.Vector3(d,d,1)).setPosition(a,.058,b)))

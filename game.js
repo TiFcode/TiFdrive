@@ -177,6 +177,44 @@ function robot(){
 }
 function pose(g,t){g.limbs.forEach((p,i)=>p.rotation.x=(i===0||i===3?1:-1)*t*.42)}
 let me=robot();me.visible=false
+// Joint pivots for the pedestrian only; seated passengers have their own rig.
+for(const [i,p] of me.limbs.entries()){
+ const joint=new T.Group();joint.position.y=i%2?-.45:-.34
+ for(const o of p.children.slice(i%2?2:3)){o.position.y-=joint.position.y;joint.add(o)}
+ p.add(joint);p.hinge=joint
+}
+function gait(distance,dt,floor,turn){
+ const speed=distance/Math.max(.00001,dt)
+ walk.motion=ease(walk.motion||0,Math.min(1,speed/1.5),9,dt)
+ walk.lean=ease(walk.lean||0,turn,6,dt)
+ walk.pace=ease(walk.pace||0,speed,7,dt)
+ stride+=distance/(1.25+.22*walk.pace)
+ if(distance&&stride-lastStep>.46){audio.tread();lastStep=stride}
+ const t=stride*2*pi,m=walk.motion,run=clamp((walk.pace-1.6)/2.9,0,1)
+ me.position.set(x,floor+.008+.009*sin(sim*2.35)+m*(.031-.029*cos(2*t)),z)
+ me.rotation.set(-m*(.044+.107*run),-yaw+.064*sin(t)*m+.018*sin(sim*1.6),.04*cos(t)*m-.057*walk.lean+.009*sin(sim*1.22),'YXZ')
+ for(const [i,p] of me.limbs.entries()){
+ const side=i<2?-1:1,leg=i%2,phase=t+(i<2?pi:0)
+ p.rotation.x=leg?m*(.36+.32*run)*sin(phase):.06-m*(.31+.3*run)*sin(phase-.22)+.04*sin(sim*2+side)
+ p.rotation.z=side*(leg?.018:.09+.025*cos(phase)*m)
+ p.hinge.rotation.x=leg?-.04-m*(.54+.7*run)*Math.max(0,cos(phase))**2:.22+.84*run+.09*sin(phase)*m+.03*sin(sim*2.1)
+ }
+}
+function walkCamera(dt,wx,wz){
+ const m=walk.motion||0,t=stride*2*pi,lean=walk.lean||0
+ const breath=sin(sim*2.35),sway=m*sin(t+.25),bob=m*sin(2*t-.38)
+ if(walk.pov){
+ const a=heading(x,z,yaw),lat=.037*sway+.006*sin(sim*1.3)
+ C.position.set(wx+.18*sin(a)+lat*cos(a),me.position.y+1.39+.024*bob+.009*breath,wz-.18*cos(a)+lat*sin(a))
+ C.rotation.set(-.085+.013*bob+.004*breath,-a+.013*sway+.035*lean,.023*sway-.047*lean+.004*sin(sim*1.9),'YXZ')
+ C.near=.04;C.fov=81;C.updateProjectionMatrix();freeLook(C,glide.center,dt,true)
+ }else{
+ C.translateX(.045*sway+.07*sin(sim*.81)+.15*lean)
+ C.position.y+=.023*bob+.018*breath
+ C.rotateZ(.007*sway-.018*lean);C.rotateX(.003*breath+.003*bob)
+ }
+ sky.position.copy(C.position)
+}
 const crew=[],driver=robot()
 function gild(g){
  g.traverse(o=>{if(o.isMesh&&o.material.color.getHex()===0xe6eaf2){
@@ -636,7 +674,7 @@ function invite(b){
  return
  }
  if(guest||parking)return
- walk.speed=0;keys={}
+ walk.speed=walk.cruise=0;keys={}
  const [a,c,r]=b.last
  guest={b,a,c,r,home:{x:a,z:c},retry:0,started:sim}
  tell('Vine să vorbiți')
@@ -797,7 +835,7 @@ function handoff(q,dt){
  if(!path)return
  streets.remove(footBox);footBox=null
  q.path=path;q.elapsed=0;q.phase=walk?11:10
- walk=null;protect(null);me.visible=true;stride=0;lastStep=0
+ for(const p of me.limbs){p.hinge.rotation.x=0;p.rotation.z=0}me.rotation.z=0;walk=null;protect(null);me.visible=true;stride=0;lastStep=0
  const start=path.shift()
  x=start.x;z=start.z;v=player.v=0
  q.runner=q.vault?null:streets.add(robotBox(x,z))
@@ -931,7 +969,7 @@ function finishWalk(dest){
  options=fleet.filter(g=>!g.bike).sort((a,b)=>a.position.distanceToSquared(me.position.set(x,0,z))-b.position.distanceToSquared(me.position))
  if(!player.removed){options.splice(options.indexOf(player),1);options.unshift(player)}
  ;[x,z]=footPoint(x,z)
- walk.speed=0;walk.turn=0;walk.path=null;prioritize(null);tell('▲ înainte · ▼ înapoi · ◀ ▶ rotire')
+ walk.speed=0;walk.turn=0;walk.path=null;prioritize(null);tell('▲ accelerezi · ▼ frânezi · ◀ ▶ rotire')
  resetBody();ui()
 }
 function change(){
@@ -1104,7 +1142,7 @@ strip.onkeydown=e=>{
 }
 
 $('mute').onclick=()=>{$('mute').textContent=audio.mute()?'Sunet OFF':'Sunet ON'}
-$('resume').onclick=resumeGame;$('go').onclick=()=>play(true);$('free').onclick=()=>play(false);$('menu').onclick=()=>active?pause():started&&resumeGame();$('cam').onclick=()=>{cabin=!cabin&&view===0;if(!cabin){view=(view+1)%3;tracking.manual(view)}}
+$('resume').onclick=resumeGame;$('go').onclick=()=>play(true);$('free').onclick=()=>play(false);$('menu').onclick=()=>active?pause():started&&resumeGame();$('cam').onclick=()=>{if(walk){walk.pov=!walk.pov;freeLook.home();glide.ready=false;tell(walk.pov?'BODYCAM':'URMĂRIRE');return}cabin=!cabin&&view===0;if(!cabin){view=(view+1)%3;tracking.manual(view)}}
 const aliases={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'}
 function departOnGas(key){
  if(manualChoice&&['a','d','s','w',' '].includes(key))takeOver()
@@ -1721,7 +1759,7 @@ $('manual').onchange=e=>{
  if(!manual&&!walk)resumeSteering()
 }
 const inSeat=()=>cabin&&started&&!walk&&!parking
-const freeLook=orbit(()=>active,inSeat,()=>returnDelay)
+const freeLook=orbit(()=>active,()=>inSeat()||walk?.pov,()=>returnDelay,()=>!!walk?.pov)
 import {outside,guideRing,mapRing,followEdge} from './ring.mjs'
 import {destinations,sights} from './places.js'
 const visit=destinations((side,title)=>{
@@ -1740,14 +1778,15 @@ function gateAngle(){
 const parkGate=()=>gateAngle()!==null
 const cityMenu=$('places').onclick
 function enterGarden(angle,steering=false){
- walk.garden=Math.sign(x);walk.turn=0;walk.speed=0;walk.path=null;protect(null)
+ walk.garden=Math.sign(x);walk.turn=0;walk.path=null;protect(null)
  yaw=steering?yaw:angle;camYaw=yaw;glide.ready=false;freeLook.home()
- tell('▲ înainte · ▼ înapoi · ◀ ▶ rotire · ieși pe trotuar')
+ tell('▲ accelerezi · ▼ frânezi · ◀ ▶ rotire · ieși pe trotuar')
 }
 $('places').onclick=()=>parkGate()?enterGarden(gateAngle()):cityMenu()
 function pedestrianStep(dt,turn){
  yaw+=turn*dt*2.15
- const d=(Number(!!keys.w)-Number(!!keys.s))*4.45*dt,dx=sin(yaw)*d,dz=-cos(yaw)*d
+ walk.cruise=accelerate(walk.cruise||0,keys.w,keys.s||keys[' '],dt)
+ const d=walk.cruise*dt,dx=sin(yaw)*d,dz=-cos(yaw)*d
  const oldX=x,oldZ=z
  let waiting=false
  function free(a,b){
@@ -1786,27 +1825,27 @@ function pedestrianStep(dt,turn){
  const actual=hypot(x-oldX,z-oldZ)
  walk.speed=actual/dt;walk.facing=yaw;camYaw=yaw
  streets.remove(footBox);footBox=streets.add(robotBox(x,z))
- stride+=actual/1.53
- if(actual&&stride-lastStep>.46){audio.tread();lastStep=stride}
- me.position.set(x,edge<10.35?.04:.19,z);me.rotation.y=-yaw;pose(me,actual?sin(stride*6.83):0)
+ gait(actual,dt,edge<10.35?.04:.19,turn)
 }
 function gardenStep(dt,turn){
- const side=walk.garden
+ const side=walk.garden,oldX=x,oldZ=z
  yaw+=turn*dt*2.15
- const d=(Number(!!keys.w)-Number(!!keys.s))*4.45*dt,dx=sin(yaw)*d,dz=-cos(yaw)*d
+ walk.cruise=accelerate(walk.cruise||0,keys.w,keys.s||keys[' '],dt)
+ const d=walk.cruise*dt,dx=sin(yaw)*d,dz=-cos(yaw)*d
  const free=(a,b)=>visit.free(side,a,b)&&!streets.hit(robotBox(a,b),footBox)
  const u=side*(x+dx),w=z+dz
  if((u<12||u>148||w<12||w>148)&&!nearCircle(x,z,11.1)){
  const vertical=u<12||u>148
  if(vertical)x=side*(u<12?12:148);else z=w<12?12:148
- walk.garden=0;walk.path=null;walk.facing=yaw;walk.speed=0;walk.turn=0;glide.ready=false
+ walk.garden=0;walk.path=null;walk.facing=yaw;walk.turn=0;glide.ready=false
  tell('Trotuar · ▲ pentru mers')
  }else{
  if(free(x+dx,z))x+=dx
  if(free(x,z+dz))z+=dz
  }
  streets.remove(footBox);footBox=streets.add(robotBox(x,z))
- walk.speed=abs(d)/dt;stride+=abs(d)/1.53;me.position.set(x,.28,z);me.rotation.y=-yaw;pose(me,d?sin(stride*6.83):0)
+ const actual=hypot(x-oldX,z-oldZ)
+ walk.speed=actual/dt;gait(actual,dt,.26,turn)
  camYaw=yaw
 }
 const showRing=visit.install(S)
@@ -1844,7 +1883,7 @@ function frame(now){
  if(parking.air&&parking.phase>=12){offset.y=3.1;aimAt.y=2.8}
  }
  glide.follow(C,focus,offset,aimAt,dt)
- if(!inSeat()&&!walk?.garden)freeLook(C,glide.center,dt,walk)}
+ if(!inSeat()&&!walk?.garden&&!walk?.pov)freeLook(C,glide.center,dt,walk)}
  const inside=cabin&&started&&!walk&&!parking
  company(dt,inside)
  const overview=!inside&&started?clamp((C.position.distanceTo(glide.center)-22)/100,0,1):0
@@ -1977,7 +2016,7 @@ function frame(now){
  $('guide').textContent=q.t<4?'0% · SOS':q.t<8?'EVACUARE':'RIDICARE AUTO'
  $('msg').textContent=''
  }
- if(walk?.garden){
+ if(walk?.garden&&!walk.pov){
  const dx=sin(yaw),dz=-cos(yaw)
  let arm=3.6
  while(arm>.15&&visit.indoors(x,z)&&!visit.free(walk.garden,x-dx*arm,z-dz*arm))arm-=.15
@@ -1999,10 +2038,14 @@ function frame(now){
  }
  sky.position.copy(C.position)
  }
+ if(walk&&!parking)walkCamera(dt,wx,wz)
  showCable(parking,player)
  if(shoot)capture()
  scans(clock,C.position.x,C.position.z)
+ const hideBody=walk?.pov&&me.visible&&!parking
+ if(hideBody)me.visible=false
  R.render(S,C)
+ if(hideBody)me.visible=true
  for(let [g,a,b,r] of save){g.position.x=a;g.position.z=b;g.rotation.y=r}
  requestAnimationFrame(frame)
 }
