@@ -57,7 +57,8 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import glb from './model.glb'
 const $=id=>document.getElementById(id),R=new T.WebGLRenderer({antialias:false}),S=new T.Scene,C=new T.PerspectiveCamera(63,1,.09,520),V=T.Vector3,pi=Math.PI,{sin,cos,abs,hypot,round}=Math
 R.domElement.id='world';document.body.append(R.domElement)
-onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setPixelRatio(Math.min(1.5,devicePixelRatio));R.setSize(innerWidth,innerHeight)};onresize()
+let pixelBudget=1
+onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setPixelRatio(Math.min(1.5,devicePixelRatio)*pixelBudget);R.setSize(innerWidth,innerHeight)};onresize()
 S.environment=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture
 const rails=skyrail(S),scans=heritage(S);bridges(S)
 S.add(new T.HemisphereLight(0xe0f3ff,0x939485,1.8))
@@ -146,7 +147,7 @@ if(!ground)mat.onBeforeCompile=shader=>{shader.vertexShader=shader.vertexShader.
  vec4 mvPosition=instanceMatrix*vec4(transformed,1.);
  mvPosition=modelViewMatrix*mvPosition;
  gl_Position=projectionMatrix*mvPosition;`)}
-const city=new T.InstancedMesh(cube,mat,tiles.length);city.frustumCulled=false
+const city=new T.InstancedMesh(cube,mat,tiles.length);city.frustumCulled=true
 tiles.forEach(([x,y,z,w,h,d,c],i)=>{const [a,b]=warp(x,z);obj.position.set(a,y,b);obj.rotation.y=d===8?-heading(x,z,0):w===8?pi/2-heading(x,z,pi/2):0;obj.scale.set(w,h,d);obj.updateMatrix();city.setMatrixAt(i,obj.matrix);if(!ground)city.setColorAt(i,new T.Color(c))});city.onBeforeRender=()=>{};S.add(city);city.computeBoundingSphere();city.userData.chunk=true}
 let player=new T.Group;S.add(player)
 function part(g,x,y,z,w,h,d,c,lit=false){let m=new T.Mesh(cube,lit?new T.MeshBasicMaterial({color:c}):new T.MeshStandardMaterial({color:c}));m.scale.set(w,h,d);m.position.set(x,y,z);g.add(m);return m}
@@ -282,6 +283,8 @@ function makeFleet(model){
  const alongExtra=((Math.floor(nExtra/44)+laneExtra*3)%10-5)*160+23+rnd()*114
  if(extra&&parkedExtra&&!bay(axisExtra,lineExtra,dirExtra,alongExtra,bays))continue
  let g=i?new T.Group:player;S.add(g)
+ // Three otherwise walks every hidden vehicle subtree on every render.
+ g.updateMatrixWorld=function(force){if(this.visible)T.Group.prototype.updateMatrixWorld.call(this,force)}
  g.detail=()=>{
  if(g.shell)return
  const shell=model.clone()
@@ -1701,15 +1704,25 @@ import {destinations,sights} from './places.js'
 const visitor=robot();S.remove(visitor)
 const visit=destinations(R,S.environment,visitor,pose,()=>player,()=>{keys={}},()=>consumption)
 const showRing=visit.install(S)
-let last=performance.now()
+let last=performance.now(),frameMean=16,probe=0
+function tuneResolution(dt){
+ if(!active||document.hidden||dt<=0)return
+ frameMean+=.06*(dt*1000-frameMean)
+ if(++probe<75)return
+ probe=0
+ const prev=pixelBudget
+ if(frameMean>26)pixelBudget=Math.max(.68,pixelBudget-.12)
+ else if(frameMean<18)pixelBudget=Math.min(1,pixelBudget+.06)
+ if(prev!==pixelBudget)R.setPixelRatio(Math.min(1.5,devicePixelRatio)*pixelBudget)
+}
 function frame(now){
- let dt=Math.min(.12,(now-last)/1000);last=now;clock+=dt
+ let dt=Math.min(.12,(now-last)/1000);last=now;clock+=dt;tuneResolution(dt)
  batteryAlert();if(visit.active){visit.frame(dt,keys);requestAnimationFrame(frame);return}
  if($('placesMenu').open){requestAnimationFrame(frame);return}
  if(active&&conversation.hidden){notice-=dt;if(notice<=0)$('msg').textContent='';let t=dt;while(t>0&&active){step(Math.min(t,.01));t-=.01}}
  updateShiftVisibility()
  let p=new V(x,0,z),[wx,wz]=walk?footPoint(x,z):warp(x,z)
- updateSignals(sim,walk?.path)
+ updateSignals(sim,walk?.path,wx,wz)
  ribbon(x,z,yaw,pilot,v,started&&!rescue&&!walk&&(!parking||parking.phase===4),manual,body.steer,reverse||recover,parking?.phase===4?player.pull:null)
  for(const g of S.children)if(g.userData.garden)g.visible=g.boundingSphere.center.distanceTo(C.position)<190
  C.fov=ease(C.fov,(innerWidth<innerHeight?66:58),6,dt);C.updateProjectionMatrix()
@@ -1745,7 +1758,7 @@ function frame(now){
  let a=g.position.x-x,b=g.position.z-z,d=hypot(a,b)
  g.visible=d<(g.bike?68:112)+overview*165||g===player||g===parking?.to||g===options[choice]&&!!walk||g===cop&&heat>0
  if(g.visible&&!g.bike)indicate(g,sideOfTurn(g),sim)
- if(g.low&&g.visible){g.low.visible=d>18&&g!==player&&g!==job?.actor;if(!g.low.visible)g.detail();if(g.shell)g.shell.visible=!g.low.visible}
+ if(g.low&&g.visible){g.low.visible=d>(g.low.visible?8:10)&&g!==player&&g!==job?.actor&&g!==parking?.to;if(!g.low.visible)g.detail();if(g.shell)g.shell.visible=!g.low.visible}
  if(!g.park)voices.push({d,v:g.v,acc:g===player?body.acc:0,pan:clamp((a*cos(yaw)+b*sin(yaw))/(d+1),-1,1)})
  }
  if(active)audio.mix(voices.sort((a,b)=>a.d-b.d),walk)
@@ -1847,7 +1860,7 @@ function frame(now){
  }
  showCable(parking,player)
  if(shoot)capture()
- rails(clock);scans(clock,C.position.x,C.position.z)
+ rails(sim,C.position,overview);scans(clock,C.position.x,C.position.z)
  R.render(S,C)
  for(let [g,a,b,r] of save){g.position.x=a;g.position.z=b;g.rotation.y=r}
  requestAnimationFrame(frame)

@@ -31,7 +31,7 @@ export function world(S,box,rnd){
  }}
  const lamps=new T.InstancedMesh(new T.SphereGeometry(.355,8,6),new T.MeshBasicMaterial(),lights.length*3)
  lamps.frustumCulled=false;S.add(lamps)
- lights.forEach(({a,b},i)=>{let [x,z]=warp(a,b);for(let n=0;n<3;n++)lamps.setMatrixAt(3*i+n,new T.Matrix4().makeTranslation(x,5.81-n*.81,z))})
+ for(const light of lights){const [x,z]=warp(light.a,light.b);light.bulbs=[0,1,2].map(n=>new T.Matrix4().makeTranslation(x,5.81-n*.81,z))}
  const colors=[0xff2137,0xffb000,0x17ff80,0x30313e].map(c=>new T.Color(c))
  const extra=Array(64).fill(4)
  function place(x,z,id,slot){
@@ -86,15 +86,25 @@ export function world(S,box,rnd){
  mesh.frustumCulled=false;S.add(mesh);return mesh
  })
  signs.forEach(o=>o.matrix=new T.Matrix4().makeRotationY(o.angle).setPosition(o.p,2.48,o.q))
- return (time,path)=>{
+ return (time,path,cx,cz)=>{
  icons.forEach(m=>m.count=0)
  for(const o of signs){
+ if(Math.abs(o.x-cx)>180||Math.abs(o.z-cz)>180)continue
  const waiting=path?.cross&&o.x===path.i&&o.z===path.j
  const go=waiting?path.clear:signal(o.x,o.z,o.across,time)===0&&signal(o.x,o.z,!o.across,time)===2
  const m=icons[go?1:0];m.setMatrixAt(m.count++,o.matrix)
  }
  icons.forEach(m=>m.instanceMatrix.needsUpdate=true)
- lights.forEach(({x,z,across},i)=>{let s=signal(x,z,across,time);for(let n=0;n<3;n++)lamps.setColorAt(i*3+n,colors[n===s?n:3])})
+ lamps.count=0
+ for(const {x,z,across,bulbs} of lights){
+ if(Math.abs(x-cx)>200||Math.abs(z-cz)>200)continue
+ const s=signal(x,z,across,time)
+ for(let n=0;n<3;n++){
+ lamps.setMatrixAt(lamps.count,bulbs[n])
+ lamps.setColorAt(lamps.count++,colors[n===s?n:3])
+ }
+ }
+ lamps.instanceMatrix.needsUpdate=true
  lamps.instanceColor.needsUpdate=true
  }
 }

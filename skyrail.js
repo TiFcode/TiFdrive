@@ -10,17 +10,33 @@ const materials=[
  new T.MeshStandardMaterial({color:0x378ca9,metalness:.52,roughness:.19}),
  ...[0xf5b73f,0x24eeeb,0xfef5d0,0xe64240,0x1aa496].map(color=>new T.MeshBasicMaterial({color}))
 ]
+const transitPaint=new T.MeshLambertMaterial({vertexColors:true})
 function kit(parent){
  const parts=materials.map(()=>[])
  function put(i,x,y,z,w,h,d,angle=0,geo=new T.BoxGeometry()){
  geo.scale(w,h,d);geo.rotateZ(angle);geo.translate(x,y,z);parts[i].push(geo)
  }
  function build(){
+ const batch=[]
  parts.forEach((list,k)=>{
  if(!list.length)return
- const g=new T.Mesh(mergeGeometries(list),materials[k]);parent.add(g)
+ const geo=mergeGeometries(list)
+ if(k===0&&parent.parent){
+ const skin=new T.Mesh(geo,materials[0]);skin.updateMatrix();skin.matrixAutoUpdate=false;parent.add(skin)
+ for(const item of list)item.dispose()
+ return
+ }
+ const rgb=new T.BufferAttribute(new Float32Array(geo.attributes.position.count*3),3)
+ const {r,g,b}=materials[k].color
+ for(let i=0;i<rgb.count;i++)rgb.setXYZ(i,r,g,b)
+ geo.setAttribute("color",rgb);batch.push(geo)
  for(const item of list)item.dispose()
  })
+ if(batch.length){
+ const mesh=new T.Mesh(mergeGeometries(batch),transitPaint)
+ mesh.updateMatrix();mesh.matrixAutoUpdate=false;parent.add(mesh)
+ for(const geo of batch)geo.dispose()
+ }
  }
  return {put,build}
 }
@@ -40,9 +56,9 @@ function shuttle(color){
  build();return root
 }
 export function skyrail(scene){
- const trains=[]
+ const trains=[],lines=[]
  for(const [across,line,h,color] of [[true,-400,21,6],[true,400,21,3],[false,-400,32,7],[false,400,32,6],[true,560,54,7]]){
- const root=new T.Group();scene.add(root)
+ const root=new T.Group();scene.add(root);lines.push({root,across,line})
  root.position.set(across?0:line,h,across?line:0)
  root.rotation.y=across?0:-Math.PI/2
  const {put,build}=kit(root)
@@ -52,7 +68,7 @@ export function skyrail(scene){
  const sample=shuttle(color)
  for(let n=0;n<5;n++){
  const train=sample.clone();train.rotation.y=side<0?Math.PI:0;root.add(train)
- trains.push({train,side,n,line})
+ trains.push({train,side,n,line,across})
  }
  }
  for(let t=-720;t<=720;t+=160){
@@ -76,10 +92,13 @@ export function skyrail(scene){
  }
  build()
  }
- return time=>{
- for(const {train,side,n,line} of trains){
+ return (time,camera,wide)=>{
+ const limit=285+wide*240
+ for(const {root,line,across} of lines)root.visible=Math.abs((across?camera.z:camera.x)-line)<limit
+ for(const {train,side,n,line,across} of trains){
  const t=((time*17+line+1600+n*320)%1600-800)*side
- train.position.set(t,0,side*2.45)
+ train.visible=Math.abs(t-(across?camera.x:camera.z))<limit
+ if(train.visible)train.position.set(t,0,side*2.45)
  }
  }
 }
@@ -117,14 +136,16 @@ export function heritage(scene){
  if(corridor(x,z)||nearCircle(i,j,32)||Math.max(Math.abs(i),Math.abs(j))<320)continue
  lots.push({x,z,id:ids[(lots.length*7)%ids.length]})
  }
- let next=-1
+ let next=-1,loading=false
  return (time,x,z)=>{
  if(time<next&&time>next-1)return
  next=time+.35
+ lots.sort((a,b)=>(a.x-x)**2+(a.z-z)**2-(b.x-x)**2-(b.z-z)**2)
  for(const lot of lots){
  const d=Math.hypot(x-lot.x,z-lot.z)
  if(lot.model){lot.model.visible=d<360;continue}
- if(d>225||lot.pending)continue
+ if(d>225||lot.pending||loading||time<lot.retry)continue
+ loading=true
  lot.pending=true
  if(!assets.has(lot.id))assets.set(lot.id,loader.loadAsync('places/scan'+lot.id+'.glb'))
  assets.get(lot.id).then(({scene:m})=>{
@@ -132,7 +153,7 @@ export function heritage(scene){
  model.position.sub(new T.Vector3(center.x,bounds.min.y,center.z))
  const root=new T.Group();root.add(model);root.scale.setScalar(44/Math.max(size.x,size.z))
  root.position.set(lot.x,.19,lot.z);root.name='heritage-'+lot.id;scene.add(root);lot.model=root
- }).catch(e=>{assets.delete(lot.id);console.warn(e)})
+ }).catch(e=>{assets.delete(lot.id);lot.pending=false;lot.retry=time+20;console.warn(e)}).finally(()=>{loading=false})
  }
  }
 }
