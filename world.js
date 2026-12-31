@@ -1,3 +1,4 @@
+import {blockGround} from './terrain.js'
 import {nearCircle,junction} from './circles.mjs'
 import {building,skyline} from './buildings.js'
 import * as T from 'three'
@@ -10,8 +11,7 @@ export function world(S,box,rnd){
  skyline(S)
  for(let i=-720;i<=720;i+=160)for(let j=-720;j<=720;j+=160)
  if(Math.max(Math.abs(i),Math.abs(j))>320){
- box(i,.09,j,140,.2,140,0xc3b5a4)
- box(i,.19,j,124,.05,124,0x72a249)
+ blockGround(S,i,j)
  }
  const flags=[],lights=[]
  function flag(x,y,z,angle,id){
@@ -49,8 +49,7 @@ export function world(S,box,rnd){
  outside(side*830,t);outside(t,side*830)
  }
  for(let i=-240,id=0;i<=240;i+=160)for(let j=-240;j<=240;j+=160){
- box(i,.09,j,140,.2,140,0xc3b5a4)
- box(i,.19,j,124,.05,124,0x72a249)
+ blockGround(S,i,j)
  for(let a of [-1,1])for(let b of [-1,1]){
  if(Math.abs(i)===80&&j===80){
  let slot=0

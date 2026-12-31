@@ -43,12 +43,15 @@ export function alignment(x,z,y){
  return {angle,h,sign,offset}
 }
 export function rejoin(p,ds){
- const {angle,h,sign,offset}=p.align
- const d=abs(ds),turn=Math.atan2(sin(angle-p.y),cos(angle-p.y))
- const shift=min(abs(offset),d*.46)*Math.sign(offset)
- const forward=Math.sign(ds)*sqrt(max(0,d*d-shift*shift))
- p.x+=sin(angle)*forward-(h?0:shift*sign)
- p.z-=cos(angle)*forward+(h?shift*sign:0)
- p.y+=Math.sign(turn)*min(abs(turn),d*.18)
- p.align=abs(offset-shift)<.001&&abs(angle-p.y)<.001?null:{...p.align,offset:offset-shift}
+ if(!ds)return
+ const {angle,offset}=p.align
+ const dir=Math.sign(ds),d=abs(ds)
+ const turn=Math.atan2(sin(p.y-angle),cos(p.y-angle))
+ const aim=-dir*Math.atan(max(-.42,min(.42,offset*.32)))
+ const steer=turn+max(-d*.16,min(d*.16,aim-turn))
+ p.y=angle+steer
+ p.x+=sin(p.y)*ds;p.z-=cos(p.y)*ds
+ const left=offset+sin(steer)*ds
+ if(abs(left)<.001&&abs(steer)<.001){p.align=null;p.y=angle}
+ else p.align={...p.align,offset:left}
 }

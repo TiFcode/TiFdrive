@@ -39,7 +39,7 @@ function tile(url,n,m){
 export function destinations(route,reset){
  const menu=$('placesMenu')
  let scene,resources=[],pending=0,failed=false,barriers=[],ox=0,oz=0
- const parks=[],rooms=[]
+ const parks=[],rooms=[],canopies=[]
  $('places').onclick=()=>{reset();quiet();menu.showModal()}
  menu.onclose=()=>enable()
  $('closePlaces').onclick=()=>menu.close()
@@ -77,9 +77,9 @@ export function destinations(route,reset){
  scene=new T.Group();scene.position.set(0,.225,0);city.add(scene);parks.push({sign,root:scene})
  collection(sign)
  const center=sign*80
- box(center,.005,80,112,.012,105,0x679443)
+
  box(sign*72,.024,80,116,.02,5,0xcab696)
- box(center,.024,80,5,.02,96,0xcab696)
+ for(const k of [-1,1])if(sign<0||k>0)box(center,.024,80+k*25.25,5,.02,45.5,0xcab696)
  label(sign>0?names[0]:'Parcul Fântânii',sign*24,3.8,80).rotation.y=-sign*PI/2
  for(const side of [-1,1]){box(sign*24,1.65,80+side*3.1,.2,3.3,.2,0x21384a);block(sign*24,80+side*3.1,.2,.2)}
  for(const x of [40,64,96,120])for(const k of [-1,1]){
@@ -91,7 +91,7 @@ export function destinations(route,reset){
  asset('stone-garden-fountain',-80,80,4.2,6,6,.05);block(-80,80,6,6)
 
  }else for(const x of [56,80,104]){
- box(x,.025,75,4,.02,11,0xe3ccac)
+ box(x,.024,73.75,4,.02,7.5,0xe3ccac)
  const i=(x-32)/24
  const tex=tile([wall1,wall2,wall3][i-1],2,2)
  box(x,7.7,56,20.4,4.5,28.6,0xffffff,tex)
@@ -153,13 +153,13 @@ export function destinations(route,reset){
  const a=p.x+k*w*t.z,b=p.z-k*w*t.x
  verts.push(a,p.y,b);uv.push(a/5,b/5)
  }
- const j=i*2;if(i)idx.push(j-2,j,j-1,j,j+1,j-1)
+ const j=i*2;if(i&&!nearCircle(p.x,p.z,13))idx.push(j-2,j,j-1,j,j+1,j-1)
  }
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals()
  const m=path.clone();m.side=T.DoubleSide;const o=new T.Mesh(g,m);scene.add(o)
  }
- trail([[29,80],[33,99],[46,119],[65,120],[80,109],[98,118],[122,113],[132,95],[131,80]],1.65)
+ trail([[29,80],[33,99],[46,119],[65,120],[80,109],[98,118],[117,110],[126,95],[131,80]],1.65)
  if(sign<0)trail([[29,80],[35,52],[60,37],[80,44],[105,37],[124,52],[131,80]],1.65)
  const lake=sign>0?1:.72
  const pool=mesh(new T.CircleGeometry(1,80),0x247f80,sign*pondX,.052,pondZ)
@@ -183,15 +183,15 @@ export function destinations(route,reset){
  reeds.setColorAt(i,new T.Color().setHSL(.19+rnd()*.07,.51,.1+rnd()*.18))
  }
  scene.add(reeds)
- const trunks=[];const groves=[[51,113],[61,114],[48,126],[69,129],[86,131],[40,108],[68,113],[96,110],[27,67],[35,49],[35,34],[58,32],[94,32],[124,40],[129,65],[26,100],[37,117],[58,128],[93,127],[128,118],[137,100],[43,89],[68,90],[91,89],[117,89]]
+ const trunks=[];const groves=[[51,113],[61,114],[48,126],[69,129],[86,131],[40,108],[68,113],[90,103],[27,67],[35,49],[35,34],[58,32],[94,32],[124,40],[129,65],[26,100],[37,117],[58,128],[93,127],[128,118],[137,100],[43,89],[68,90],[91,89],[117,89]]
  if(sign<0)groves.push([56,55],[101,57],[56,102])
  for(const [a,b] of groves){
  for(let j=0;j<4;j++){
  const t=j*2.35+a,r=j?4+rnd()*3:0,u=a+r*cos(t),z=b+r*sin(t)
- if(trails.some(p=>Math.hypot(p.x-sign*u,p.z-z)<4.4)||abs(u-80)<6||abs(z-80)<9||nearCircle(sign*u,z,14)||sign>0&&u>42&&u<118&&z>38&&z<74)continue
+ if(trails.some(p=>Math.hypot(p.x-sign*u,p.z-z)<4.4)||abs(u-80)<6||abs(z-80)<9||nearCircle(sign*u,z,17)||sign>0&&u>42&&u<118&&z>38&&z<74)continue
  if(Math.hypot((u-pondX)/15,(z-pondZ)/9)<lake+.24)continue
  const h=j?4+rnd()*5:10+rnd()*5
- scan(128,sign*u,z,h,-h*.19,t);trunks.push([sign*u,z,h])
+ scan(128,sign*u,z,h,-h*.19,t);trunks.push([sign*u,z,h]);canopies.push([sign*u,z,h])
  block(sign*u,z,h*.23,h*.23)
  shadows.push([sign*u,z,h*.95])
  if(!j)for(let k=0;k<3;k++){
@@ -349,5 +349,5 @@ export function destinations(route,reset){
  return near
  }
  }
- return {install,update,free,indoors,active:false,get ready(){return pending===0&&!failed}}
+ return {install,update,free,indoors,treeHit:(x,z,y)=>canopies.some(([a,b,h])=>y<h&&(x-a)**2+(z-b)**2<(h*.33)**2),active:false,get ready(){return pending===0&&!failed}}
 }

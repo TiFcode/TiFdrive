@@ -360,7 +360,7 @@ let arrow=new T.Mesh(new T.ConeGeometry(1.2,2,5),ring.material);arrow.rotation.z
 let cabin=false
 let keys={},active=false,started=false,mode=false,x=4,z=64,yaw=0,v=0,money=0,time=0,stage=0,heat=0,cool=0,view=0,notice=0,clock=0,record=0
 try{record=+localStorage.tifDrive||0}catch{}
-const route=[[4,-4],[156,-4],[156,-164],[-4,-164],[-4,156],[-164,156],[-164,316],[156,316],[156,156],[4,156]]
+const route=[[4,32],[50,4],[100,4],[156,72],[87,156],[55,156],[-4,215],[-4,265],[-64,316],[-98,316]]
 function tell(t){$('msg').textContent=t;notice=2}
 const gap=t=>abs(t-round(t/L)*L),blocked=(a,b)=>Math.max(abs(a),abs(b))>807||Math.min(gap(a),gap(b))>7.55
 let pilot={},warning='',beepAt=0,lastTone='',sim=0
@@ -1506,12 +1506,6 @@ function simulate(dt){
  if(onZebra(g.position.x,g.position.z)&&!g.pull){g.waitUntil=g.backUntil=g.lockUntil=0}
  if(g.lockUntil>sim&&g.backUntil<=sim&&!g.pull){g.v=0;continue}
  if(g.detour){passStep(g,dt);continue}
- if(!g.pull&&!g.bend&&g.widenUntil){
- const k=g.axis,l=k==='x'?'z':'x',p=g.position
- const normal=g.dir*(k==='x'?1:-1),offset=round(p[l]/160)*160+normal*(g.widenUntil>sim?5.35:4)
- p[l]+=clamp(offset-p[l],-dt,dt)
- if(g.widenUntil<=sim&&abs(p[l]-offset)<.001)g.widenUntil=0
- }
  if(g.waitUntil>sim&&g.backUntil<=sim){g.v=0;continue}
  if(retreat.has(g)||g.backUntil>sim){
  g.v=Math.max(-1.6,g.v-6*dt)
@@ -1564,7 +1558,18 @@ function simulate(dt){
  if(g.passUntil>sim&&j.d<15&&!g.pull)desired=Math.max(2.2,desired)
  if(g.v<0)g.v=0
  g.v=Math.min(g.v+3*dt,Math.max(desired,g.v-8*dt))
- p[k]+=dt*g.dir*g.v
+ if(g.widenUntil&&g.v>0&&!g.pull&&!g.bend){
+ const l=k==='x'?'z':'x',normal=g.dir*(k==='x'?1:-1),base=round(p[l]/160)*160
+ const offset=(p[l]-base)*normal-4
+ const goal=sim<g.widenUntil?1.35:0
+ const ds=dt*g.v,angle=k==='x'?g.dir*pi/2:g.dir>0?pi:0
+ const turn=Math.atan2(sin(-g.rotation.y-angle),cos(-g.rotation.y-angle))
+ const aim=clamp((goal-offset)*.32,-.26,.26)
+ const steer=turn+clamp(aim-turn,-ds*.11,ds*.11)
+ g.rotation.y=-(angle+steer)
+ p[l]+=normal*ds*sin(steer);p[k]+=g.dir*ds*cos(steer)
+ if(!goal&&abs(offset)<.002&&abs(steer)<.001){g.widenUntil=0;g.rotation.y=-angle}
+ }else p[k]+=dt*g.dir*g.v
  if(!walk&&!parking&&!turning&&cool<=0&&hypot(x-p.x,z-p.z)<3.15){
  v*=.42;body.acc=0;cool=3
  if(!heat&&cop!==player&&!cop.retired){
@@ -1686,7 +1691,7 @@ function draw(){
  m.beginPath();for(let j=-810;j<=810;j+=5)m.lineTo(...warp(k?i:j,k?j:i));m.stroke()}
  mapRing(m)
  for(const px of [-80,80]){
- m.fillStyle='#267656';m.fillRect(px-47,32,94,96)
+ m.fillStyle='#267656';for(let a=px-48;a<px+48;a+=2)for(let b=32;b<128;b+=2)if(!nearCircle(a+1,b+1,13))m.fillRect(a,b,2,2)
  m.fillStyle='#b9ffbf';m.font='bold 22px Arial';m.fillText(px>0?'A':'F',px-7,86)
  }
  m=ctx
@@ -1828,7 +1833,7 @@ function frame(now){
  updateSignals(sim,walk?.path,wx,wz)
  ribbon(x,z,yaw,pilot,v,started&&!rescue&&!walk&&(!parking||parking.phase===4),manual,body.steer,reverse||recover,parking?.phase===4?player.pull:null)
  for(const g of S.children)if(g.userData.garden)g.visible=g.boundingSphere.center.distanceTo(C.position)<190
- C.fov=ease(C.fov,(innerWidth<innerHeight?66:58),6,dt);C.updateProjectionMatrix()
+ C.near=inSeat()||walk?.garden ? .09 : .4;C.fov=ease(C.fov,(innerWidth<innerHeight?66:58),6,dt);C.updateProjectionMatrix()
  if(!started){glide.follow(C,new V(wx,0,wz),new V(4,2.4,6),new V(-1.6,1,1),dt)}
  else{
  const angle=heading(wx,wz,camYaw)
@@ -1999,7 +2004,7 @@ function frame(now){
  for(let t=.12;t<len;t+=.12){
  const a=eye.x+ray.x*t/len,b=eye.z+ray.z*t/len,h=eye.y+ray.y*t/len
  const room=visit.indoors(a,b)
- if((room!==interior&&h<10.4)||(interior&&h>5.56)){
+ if((!interior&&visit.treeHit(a,b,h))||(room!==interior&&h<10.4)||(interior&&h>5.56)){
  C.position.copy(eye).addScaledVector(ray,Math.max(.05,t-.15)/len)
  C.lookAt(eye);break
  }
