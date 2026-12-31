@@ -40,68 +40,6 @@ function kit(parent){
  }
  return {put,build}
 }
-function shuttle(color){
- const root=new T.Group(),{put,build}=kit(root)
- for(const x of [-12,0,12]){
- put(0,x,0,0,11.65,3,3.1)
- put(1,x,0,0,11.77,1.74,3.18)
- put(color,x,-1.06,0,11.7,.37,3.22)
- put(1,x,2.1,0,6,1.3,1)
- for(const side of [-1,1]){
- for(let i=-2;i<=2;i++)put(2,x+i*2.15,.06,side*1.61,1.87,1.33,.06)
- put(4,x,-1.51,side*1.3,11.3,.09,.19)
- put(5,x+5.88,-1,side*1.1,.12,.33,.41)
- }
- }
- build();return root
-}
-export function skyrail(scene){
- const trains=[],lines=[]
- for(const [across,line,h,color] of [[true,-400,21,6],[true,400,21,3],[false,-400,32,7],[false,400,32,6],[true,560,54,7]]){
- const root=new T.Group();scene.add(root);lines.push({root,across,line})
- root.position.set(across?0:line,h,across?line:0)
- root.rotation.y=across?0:-Math.PI/2
- const {put,build}=kit(root)
- for(const side of [-1,1]){
- put(1,0,3.15,side*2.45,1640,1.2,1.8)
- put(4,0,2.56,side*2.45,1640,.09,1.52)
- const sample=shuttle(color)
- for(let n=0;n<5;n++){
- const train=sample.clone();train.rotation.y=side<0?Math.PI:0;root.add(train)
- trains.push({train,side,n,line,across})
- }
- }
- for(let t=-720;t<=720;t+=160){
- // A clear central slot suspends the carriages under a covered station.
- if(Math.abs(line)===80&&Math.abs(t)<320)continue
- for(const sign of [-1,1]){
- put(0,t,-h/2+2,sign*7.8,9,h+4,4)
- put(2,t,-h/2+2,sign*7.8,9.3,h+3,3.3)
- for(let f=4;f<h;f+=4)put(0,t,f-h,sign*7.8,9.7,.23,4.4)
- }
- put(0,t,5,0,14,2.5,22)
- put(color,t,5,0,14.2,.43,22.4)
- // Offset stacked glass galleries hang out over the rail corridor.
- for(let j=0;j<4;j++){
- const u=t+Math.sin(j*1.6+t)*5
- put(2,u,8+j*4,0,18,3.95,21)
- put(0,u,10+j*4,0,19,.48,22)
- for(let k=-2;k<=2;k++)put(1,u+k*4,8+j*4,0,.26,3.8,21.2)
- }
- put(color,t,27,0,1,1,1,0,new T.TorusGeometry(4,.42,6,32))
- }
- build()
- }
- return (time,camera,wide)=>{
- const limit=285+wide*240
- for(const {root,line,across} of lines)root.visible=Math.abs((across?camera.z:camera.x)-line)<limit
- for(const {train,side,n,line,across} of trains){
- const t=((time*17+line+1600+n*320)%1600-800)*side
- train.visible=Math.abs(t-(across?camera.x:camera.z))<limit
- if(train.visible)train.position.set(t,0,side*2.45)
- }
- }
-}
 // Street-spanning sky lounges at the centres of blocks, never at junctions.
 export function bridges(scene){
  for(const axis of [0,1])for(const line of [-640,-320,0,320,640])for(const t of [-560,-240,240,560]){
@@ -128,7 +66,7 @@ export function bridges(scene){
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {nearCircle} from './circles.mjs'
 const ids=[9,63,65,108,225,226,227,252,253,259,278,306]
-export const corridor=(x,z)=>Math.abs(Math.abs(x)-400)<24||Math.abs(Math.abs(z)-400)<24||Math.abs(z-560)<24
+export const corridor=(x,z)=>Math.abs(Math.abs(x)-400)<65&&Math.abs(z-400)<65
 export function heritage(scene){
  const lots=[],assets=new Map(),loader=new GLTFLoader()
  for(let i=-720;i<=720;i+=160)for(let j=-720;j<=720;j+=160){

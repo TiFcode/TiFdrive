@@ -52,6 +52,11 @@ export function world(S,box,rnd){
  box(i,.09,j,140,.2,140,0xc3b5a4)
  box(i,.19,j,124,.05,124,0x72a249)
  for(let a of [-1,1])for(let b of [-1,1]){
+ if(Math.abs(i)===80&&j===80){
+ let slot=0
+ for(const u of [45,15])for(const v of [45,15])place(Math.sign(i)*400+a*u,400+b*v,id,slot++)
+ id++;continue
+ }
  const x=i+a*33,z=j+b*33
  let slot=0;for(let u of [45,15])for(let v of [45,15])place(i+a*u,j+b*v,id,slot++)
  for(const [u,w,angle] of [[x,j+b*61,b===1?0:Math.PI],[i+a*61,z,a*Math.PI/2]]){

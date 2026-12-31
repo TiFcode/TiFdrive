@@ -35,26 +35,18 @@ function tile(url,n,m){
  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(n,m);textures.set(key,map)}
  return textures.get(key)
 }
-export function destinations(R,environment,robot,pose,car,reset,rate){
- const cam=new T.PerspectiveCamera(66,1,.04,1800)
- const menu=$('placesMenu'),back=$('homeCity'),note=$('placeNote')
- let scene,index=-1,actor,angle,speed,step,barriers,radius,phase,loop,resources=[],pending,failed,wide=false
+export function destinations(route,reset){
+ const menu=$('placesMenu')
+ let scene,resources=[],pending=0,failed=false,barriers=[],ox=0,oz=0
+ const parks=[],rooms=[]
  $('places').onclick=()=>{reset();quiet();menu.showModal()}
- menu.onclose=()=>{if(!scene)enable()}
+ menu.onclose=()=>enable()
  $('closePlaces').onclick=()=>menu.close()
- names.forEach((title,i)=>{
- const b=document.createElement('button');b.textContent=title;b.onclick=()=>{menu.close();open(i)}
+ for(const i of [0,4,1,2,3]){
+ const b=document.createElement('button'),title=i===4?'Parcul Fântânii':names[i]
+ b.textContent=title;b.onclick=()=>{menu.close();route(i===4?-1:1,title)}
  $('destinations').append(b)
- })
- const parkButton=document.createElement('button');parkButton.textContent='Parcul Fântânii'
- parkButton.onclick=()=>{menu.close();open(0);actor.position.set(65,0,13)}
- $('destinations').children[0].after(parkButton)
- function clear(){
- for(const r of resources)r.dispose()
- resources=[];scene=null;index=-1;reset()
  }
- back.onclick=()=>{clear();enable();document.body.classList.remove('visiting');$('country').textContent=''}
- $('panorama').onclick=()=>wide=!wide
  function mesh(geo,color,x,y,z,map=null){
  const shared=color===0x679443?grass:[0xcab696,0xe3ccac,0xdac6a3].includes(color)?path:null
  const mat=shared||new T.MeshStandardMaterial({color,map,roughness:.88})
@@ -62,15 +54,15 @@ export function destinations(R,environment,robot,pose,car,reset,rate){
  const o=new T.Mesh(geo,mat);o.position.set(x,y,z);scene.add(o);return o
  }
  function box(x,y,z,w,h,d,c,map){return mesh(new T.BoxGeometry(w,h,d),c,x,y,z,map)}
- function block(x,z,w,d){barriers.push([x,z,w/2+.38,d/2+.38])}
+ function block(x,z,w,d){barriers.push([x+ox,z+oz,w/2+.38,d/2+.38])}
  function asset(name,x,z,h,w,d,y=0,turn=0){
  const parent=scene;pending++
  load(name).then(g=>{
- if(scene!==parent)return
+
  const o=g.clone(),b=new T.Box3().setFromObject(o),s=b.getSize(new T.Vector3()),c=b.getCenter(new T.Vector3())
  const group=new T.Group();group.add(o);o.position.sub(new T.Vector3(c.x,b.min.y,c.z))
  group.scale.set(w/s.x,h/s.y,d/s.z);group.rotation.y=turn;group.position.set(x,y,z);parent.add(group)
- }).catch(e=>{console.warn(name,e);if(parent===scene)failed=true}).finally(()=>{if(parent===scene)pending--})
+ }).catch(e=>{console.warn(name,e);failed=true}).finally(()=>{pending--})
  }
  function label(text,x,y,z){
  const c=document.createElement('canvas');c.width=768;c.height=124
@@ -79,33 +71,67 @@ export function destinations(R,environment,robot,pose,car,reset,rate){
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;resources.push(t)
  return box(x,y,z,7,1.15,.12,0xffffff,t)
  }
- function park(){
- box(25,-.12,0,150,.22,90,0x679443)
- box(55,.01,1,44,.03,5,0xcab696)
- box(65,.01,0,5,.03,41,0xcab696)
- mesh(new T.CylinderGeometry(8,8,.04,64),0xcab696,65,.016,1)
- asset('stone-garden-fountain',65,1,4.2,6,6,.035);block(65,1,6,6)
- for(let j=0;j<12;j++){
- const t=(j+.5)*PI/6,x=65+14*sin(t),z=1+14*cos(t)
- asset('large-green-oak-tree',x,z,9,7,7,0,t);block(x,z,1.3,1.3)
+ function layout(city){
+ for(const sign of [1,-1]){
+ scene=new T.Group();scene.position.set(0,.225,0);city.add(scene);parks.push({sign,root:scene})
+ const center=sign*80
+ box(center,.005,80,112,.012,105,0x679443)
+ box(sign*72,.024,80,116,.02,5,0xcab696)
+ box(center,.024,80,5,.02,96,0xcab696)
+ label(sign>0?names[0]:'Parcul Fântânii',sign*24,3.8,80).rotation.y=-sign*PI/2
+ for(const side of [-1,1])box(sign*24,1.65,80+side*3.1,.2,3.3,.2,0x21384a)
+ for(const x of [36,52,68,92,108,124])for(const z of [94,116]){
+ if((x>110&&z>100)||x===68&&z===94)continue
+ tree(sign*x,z)
  }
- for(let x of [56,74])for(let z of [-4,6]){
- asset('wooden-park-bench',x,z,1,2.1,1,0,z>0?PI:0);block(x,z,2.1,1)
+ for(const x of [40,64,96,120])for(const k of [-1,1]){
+ const z=80+k*5
+ asset('wooden-park-bench',sign*x,z,1,2.1,1,0,k>0?PI:0);block(sign*x,z,2.1,1)
  }
- for(let x of [-21,0,21])box(x,0,1,5,.02,43,0xe3ccac)
- box(0,.01,1,74,.02,5,0xdac6a3)
- for(let j=0;j<3;j++){
- const x=(j-1)*21
- box(x,7,-24,20,14,12,0xffffff,tile([wall1,wall2,wall3][j],2,2))
- box(x,1.6,-17.85,3.8,3.2,.35,0x21384a)
- box(x,1.6,-17.63,.08,3.2,.08,0xffcb70)
- label(names[j+1],x,4,-17.72)
+ if(sign<0){
+ mesh(new T.CylinderGeometry(11,11,.05,48),0xcab696,-80,.025,80)
+ asset('stone-garden-fountain',-80,80,4.2,6,6,.05);block(-80,80,6,6)
+ for(const x of [38,62,99,117])for(const z of [46,63])tree(-x,z)
+ }else for(const x of [56,80,104]){
+ box(x,.025,75,4,.02,11,0xe3ccac)
+ const i=(x-32)/24
+ const tex=tile([wall1,wall2,wall3][i-1],2,2)
+ box(x,7.7,56,20.4,4.5,28.6,0xffffff,tex)
+ for(const k of [-1,1]){
+ box(x+k*5.9,2.8,70,8.2,5.6,.25,0xffffff,tex)
+ box(x+k*10,2.8,56,.25,5.6,28,0xffffff,tex)
+ box(x+k*1.86,1.8,70.15,.12,3.6,.12,0xffcb70)
  }
- for(let x of [-30,-12,12,30])for(let z of [-11,9,18]){
- asset('large-green-oak-tree',x,z,10,8,8,0,x*z);block(x,z,1.6,1.6)
+ box(x,2.8,42,20,5.6,.25,0xffffff,tex)
+ box(x,4.75,70,4,2,.25,0xffffff,tex)
+ label(names[i],x,4.65,70.22)
+ rooms.push({x,i,root:scene})
  }
- for(let x of [-15,-7,7,15])for(let k of [-1,1]){
- asset('wooden-park-bench',x,1+k*3.7,1,2.1,1,0,k>0?PI:0);block(x,1+k*3.7,2.1,1)
+ }
+ }
+ function tree(x,z){
+ const t=mesh(new T.CylinderGeometry(.28,.44,4,7),0x6a462b,x,2,z)
+ mesh(new T.IcosahedronGeometry(3.35,1),0x368653,x,5.8,z)
+ mesh(new T.IcosahedronGeometry(2.35,1),0x72aa4a,x+.8,7.5,z)
+ block(x,z,1.2,1.2)
+ }
+ function indoors(x,z){return rooms.find(r=>abs(x-r.x)<10.3&&z>=41.7&&z<70.4)}
+ function free(side,x,z){
+ if(x*side<12||x*side>132||z<30||z>129||Math.hypot(abs(x)-160,z-160)<58)return false
+ if(x*side<19&&abs(z-80)>30)return false
+ const r=indoors(x,z)
+ if(r&&(abs(x-r.x)>9.35||z<42.65||z>69.35&&abs(x-r.x)>1.35))return false
+ return !barriers.some(([a,b,c,d])=>abs(a-x)<c&&abs(b-z)<d)
+ }
+ function update(x,z){
+ for(const p of parks)p.root.visible=Math.hypot(x-p.sign*80,z-80)<300
+ for(const r of rooms){
+ const d=Math.hypot(x-r.x,z-70)
+ if(!r.inside&&d<19){
+ const parent=scene;scene=r.inside=new T.Group();r.root.add(scene)
+ ox=r.x;oz=56;scene.position.set(ox,.045,oz);room(r.i);ox=oz=0;scene=parent
+ }
+ if(r.inside)r.inside.visible=d<38
  }
  }
  function room(i){
@@ -113,14 +139,14 @@ export function destinations(R,environment,robot,pose,car,reset,rate){
  for(let k=-19;k<20;k++)box(k*.5,.004,0,.015,.008,28,0x875334)
  for(let k of [-1,1]){
  box(10*k,2.8,0,.2,5.6,28,0x416066)
- box(0,2.8,k*14,20,5.6,.2,0xe6d4bb)
+ if(k<0)box(0,2.8,k*14,20,5.6,.2,0xe6d4bb)
  for(let z=-10;z<=10;z+=5){
  box(k*9.85,2.6,z,.13,3,3.6,0xb3dbf3)
  box(k*9.7,2.6,z,.15,3,.1,0x253749)
  box(k*4,5.3,z,3,.11,.44,0xffebb5).material.emissive.set(0xffeaaa)
  }}
  box(0,5.65,0,20,.2,28,0xf6e9d8);label(names[i],0,3,-13.75)
- box(0,1.6,13.8,3.4,3.2,.23,0x223342);label('Ieșire',0,4,13.6).rotation.y=PI
+ label('Ieșire',0,4,13.6).rotation.y=PI
  if(i===1){
  for(let x of [-6,-2.8,2.8,6])for(let z of [-9,-3,3,8]){
  asset('oak-dining-table',x,z,.8,1.9,1)
@@ -152,6 +178,7 @@ export function destinations(R,environment,robot,pose,car,reset,rate){
  }
  }
  function install(city){
+ layout(city)
  // Build permanent junctions in the same scene as the original grid.
  const groups=[]
  for(const n of nodes){
@@ -191,47 +218,5 @@ export function destinations(R,environment,robot,pose,car,reset,rate){
  return near
  }
  }
- function open(i,fromDoor=false){
- clear();index=i;pending=0;failed=false;scene=new T.Scene();scene.environment=environment;scene.environmentIntensity=.29
- scene.background=new T.Color(0x9ed9fa)
- scene.add(new T.HemisphereLight(0xfffaff,0xffe0b0,1.12))
- const sun=new T.DirectionalLight(0xffefcf,i>0&&i<4?.9:1.55);sun.position.set(-30,60,30);scene.add(sun)
- angle=speed=step=0;loop=false;barriers=[];wide=false
- document.body.classList.add('visiting')
- $('panorama').hidden=i<4;$('flag').hidden=true
- $('country').textContent=names[i]||'';$('city').textContent=i?'Parcul Aurora':'Port Aurora'
- if(i<4){
- actor=robot;actor.rotation.set(0,0,0);actor.visible=true
- actor.position.set(0,0,i?9.25:15)
- if(!i){park();if(fromDoor){actor.position.set((fromDoor-2)*21,0,-15);angle=PI}}
- else room(i)
- }
- scene.add(actor)
- }
- function frame(dt,keys){
- const p=actor.position,turn=(keys.d||0)-(keys.a||0)
- cam.aspect=innerWidth/innerHeight;cam.fov=65;cam.updateProjectionMatrix()
- let tip
- if(index<4){
- angle+=turn*dt*2.15
- speed=((keys.w||0)-(keys.s||0))*4.45
- const dx=sin(angle),dz=-cos(angle),u=p.x+speed*dt*dx,w=p.z+speed*dt*dz
- const free=(x,z)=>(index?abs(x)<9.4:x> -36&&x<83)&&z>(index?-13.4:-17.3)&&z<(index?13.4:21)&&!barriers.some(([a,b,c,d])=>abs(a-x)<c&&abs(b-z)<d)
- if(free(u,p.z))p.x=u
- if(free(p.x,w))p.z=w
- if(!index)$('country').textContent=p.x>43?'Parcul Fântânii':names[0]
- if(!index&&p.z< -16.9&&abs(p.x-21*Math.round(p.x/21))<1.6&&abs(p.x)<23)return open(2+Math.round(p.x/21))
- if(index&&p.z>13&&abs(p.x)<1.6)return open(0,index)
- step+=speed*dt*2;pose(actor,speed?sin(step):0);actor.rotation.y=-angle
- let arm=4
- while(arm>.25&&!free(p.x-arm*dx,p.z-arm*dz))arm-=.15
- cam.position.set(p.x-arm*dx,1.79+arm*.28,p.z-arm*dz)
- cam.lookAt(p.x+dx*3,1.32,p.z+dz*3)
- tip=index?'Înapoi la ușă · ▼':p.x>43?'◀ Spre Parcul Aurora':'▲ Spre uși · ▶ Parc'
- }
- note.textContent=failed?'Model indisponibil · reîncearcă':pending?'Se încarcă modelele…':tip
- note.dataset.ready=String(!pending&&!failed)
- R.render(scene,cam)
- }
- return {install,get active(){return !!scene},frame}
+ return {install,update,free,indoors,active:false,get ready(){return pending===0&&!failed}}
 }

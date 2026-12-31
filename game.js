@@ -1,4 +1,4 @@
-import {skyrail,bridges,heritage} from "./skyrail.js"
+import {bridges,heritage} from "./skyrail.js"
 import {findPass,passMove} from './overtake.mjs'
 import {departure} from './departure.mjs'
 function takeOver(prefs=false){
@@ -57,10 +57,9 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
 import glb from './model.glb'
 const $=id=>document.getElementById(id),R=new T.WebGLRenderer({antialias:false}),S=new T.Scene,C=new T.PerspectiveCamera(63,1,.09,520),V=T.Vector3,pi=Math.PI,{sin,cos,abs,hypot,round}=Math
 R.domElement.id='world';document.body.append(R.domElement)
-let pixelBudget=1
-onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setPixelRatio(Math.min(1.5,devicePixelRatio)*pixelBudget);R.setSize(innerWidth,innerHeight)};onresize()
+onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setPixelRatio(Math.min(1.5,devicePixelRatio));R.setSize(innerWidth,innerHeight)};onresize()
 S.environment=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture
-const rails=skyrail(S),scans=heritage(S);bridges(S)
+const scans=heritage(S);bridges(S)
 S.add(new T.HemisphereLight(0xe0f3ff,0x939485,1.8))
 const sun=new T.DirectionalLight(0xfff1d2,2.65);sun.position.set(-80,55,40);S.add(sun)
 let sky=new T.Mesh(new T.SphereGeometry(440,40,28),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 v;void main(){vec3 d=normalize(v);float h=max(d.y,0.);vec3 c=mix(vec3(.76,.89,.98),vec3(.12,.51,.89),smoothstep(.0,.38,h));float r=distance(d,normalize(vec3(-.82,.57,.4)));gl_FragColor=vec4(c+vec3(1.,.65,.24)*(.8*(1.-smoothstep(.069,.071,r))+.33*exp(-9.*r)),1.);}`}))
@@ -360,6 +359,7 @@ function clearAssist(){target=pending=null;queued=0;recover=uRequest=false;check
 function requestTurn(side){
  if(visit.active)return
  if(!active||parking)return
+ if(walk?.garden)return
  if(walk){walk.turn=walk.turn===side?0:side;return}
  if(manual)return
  if(pilot.align||pilot.pass){queued=side;return}
@@ -999,6 +999,7 @@ function displayGear(){
 }
 let turning=null
 $('uturn').onclick=()=>{
+ if(walk?.garden){yaw+=pi;camYaw=yaw;return}
  if(pilot.pass)return
  if(outside(x,z)){tell('Întoarce la giratoriu');return}
  if(active&&walk){
@@ -1235,7 +1236,7 @@ function step(dt){
  if(turning.stall>1.3){turning=null;manual=true;target=null;tell('Viraj blocat · D / R')}
  }
  }
- for(const g of fleet)if(g!==player){
+ for(const g of fleet)if(g!==player&&(!g.curb||g.pull||g===cop||!g.bounds||g.position.x!==g.bounds.px||g.position.z!==g.bounds.pz||-g.rotation.y!==g.bounds.y)){
  if(!commitMotion(g)){
  g.stuck=(g.stuck||0)+dt
  if(g.pull?.stage===1&&g.stuck>.85&&!g.pull.undo){g.pull.undo=true;g.stuck=0}
@@ -1284,6 +1285,7 @@ function simulate(dt){
  if(walkQueued&&!pilot.pass&&!outside(x,z)&&!pilot.ring&&!uRequest&&!turning&&!pilot.arc){walkQueued=false;parkStart()}
  if(parking)parkingStep(dt)
  else if(turning)turnStep(dt)
+ else if(walk?.garden)gardenStep(dt,turn)
  else if(walk){
  walk.speed=accelerate(walk.speed,keys.w,keys.s||keys[' '],dt)
  let path=walk.path
@@ -1609,15 +1611,26 @@ function capture(){
  tell(job.name+' fotografiat! +250 lei');money+=250;job=null;nextJob=sim+24
 }
 
+let mapLayer
 function draw(){
  const full=sheet.open,canvas=full?big:mini,f=canvas.width/300
  m=canvas.getContext('2d')
  m.setTransform(f,0,0,f,0,0)
  m.fillStyle='#111833';m.fillRect(0,0,300,300);m.save();m.translate(150,150);const angle=heading(x,z,yaw);if(!full)m.rotate(-angle);const scale=full?300/span:.46;m.scale(scale,scale);let [u,w]=warp(x,z);if(!full)m.translate(-u,-w)
+ if(!mapLayer){
+ mapLayer=document.createElement('canvas');mapLayer.width=mapLayer.height=1800
+ const ctx=m;m=mapLayer.getContext('2d');m.translate(900,900)
  m.strokeStyle='#7687aa';m.lineWidth=22
  for(let i=-800;i<=800;i+=160)for(let k of [0,1]){
  m.beginPath();for(let j=-810;j<=810;j+=5)m.lineTo(...warp(k?i:j,k?j:i));m.stroke()}
  mapRing(m)
+ for(const px of [-80,80]){
+ m.fillStyle='#267656';m.fillRect(px-47,32,94,96)
+ m.fillStyle='#b9ffbf';m.font='bold 22px Arial';m.fillText(px>0?'A':'F',px-7,86)
+ }
+ m=ctx
+ }
+ m.drawImage(mapLayer,-900,-900)
  function dot(a,b,c,r){m.fillStyle=c;m.beginPath();m.arc(...warp(a,b),r,0,2*pi);m.fill()}
  for(const p of chargers){
  m.fillStyle='#22ffbc';m.fillRect(p.u-9,p.w-9,18,18)
@@ -1701,25 +1714,41 @@ const inSeat=()=>cabin&&started&&!walk&&!parking
 const freeLook=orbit(()=>active,inSeat,()=>returnDelay)
 import {outside,guideRing,mapRing,followEdge} from './ring.mjs'
 import {destinations,sights} from './places.js'
-const visitor=robot();S.remove(visitor)
-const visit=destinations(R,S.environment,visitor,pose,()=>player,()=>{keys={}},()=>consumption)
-const showRing=visit.install(S)
-let last=performance.now(),frameMean=16,probe=0
-function tuneResolution(dt){
- if(!active||document.hidden||dt<=0)return
- frameMean+=.06*(dt*1000-frameMean)
- if(++probe<75)return
- probe=0
- const prev=pixelBudget
- if(frameMean>26)pixelBudget=Math.max(.68,pixelBudget-.12)
- else if(frameMean<18)pixelBudget=Math.min(1,pixelBudget+.06)
- if(prev!==pixelBudget)R.setPixelRatio(Math.min(1.5,devicePixelRatio)*pixelBudget)
+const visit=destinations((side,title)=>{
+ navigatorMap.select(4*side,80)
+ tell(title+' · WALK pe trotuarul '+(side>0?'estic':'vestic')+' → PARC')
+},()=>{keys={}})
+const parkGate=()=>walk&&!parking&&!walk.garden&&abs(abs(x)-12)<.2&&z>=50&&z<=110
+const cityMenu=$('places').onclick
+$('places').onclick=()=>{
+ if(!parkGate())return cityMenu()
+ walk.garden=Math.sign(x);walk.turn=0;walk.speed=0;walk.path=null;protect(null)
+ yaw=walk.garden*pi/2;camYaw=yaw;glide.ready=false
+ tell('▲ înainte · ▼ înapoi · ◀ ▶ rotire · ieși spre bulevard')
 }
+function gardenStep(dt,turn){
+ const side=walk.garden
+ yaw+=turn*dt*2.15
+ const d=(Number(!!keys.w)-Number(!!keys.s))*4.45*dt,dx=sin(yaw)*d,dz=-cos(yaw)*d
+ const free=(a,b)=>visit.free(side,a,b)&&!streets.hit(robotBox(a,b),footBox)
+ if(side*(x+dx)<12&&abs(z-80)<=30){
+ x=12*side;yaw=cos(yaw)>=0?0:pi;walk.garden=0;walk.path=segment(x,z,yaw);walk.speed=0;walk.turn=0;glide.ready=false
+ tell('Trotuar · ▲ pentru mers')
+ }else{
+ if(free(x+dx,z))x+=dx
+ if(free(x,z+dz))z+=dz
+ }
+ streets.remove(footBox);footBox=streets.add(robotBox(x,z))
+ stride+=abs(d)/1.53;me.position.set(x,.28,z);me.rotation.y=-yaw;pose(me,d?sin(stride*6.83):0)
+ camYaw=yaw
+}
+const showRing=visit.install(S)
+let last=performance.now()
 function frame(now){
- let dt=Math.min(.12,(now-last)/1000);last=now;clock+=dt;tuneResolution(dt)
- batteryAlert();if(visit.active){visit.frame(dt,keys);requestAnimationFrame(frame);return}
+ let dt=Math.min(.12,(now-last)/1000);last=now;clock+=dt
+ batteryAlert();
  if($('placesMenu').open){requestAnimationFrame(frame);return}
- if(active&&conversation.hidden){notice-=dt;if(notice<=0)$('msg').textContent='';let t=dt;while(t>0&&active){step(Math.min(t,.01));t-=.01}}
+ if(active&&conversation.hidden){notice-=dt;if(notice<=0)$('msg').textContent='';let t=Math.min(dt,.12);while(t>1e-8&&active){step(Math.min(t,1/60));t-=1/60}}
  updateShiftVisibility()
  let p=new V(x,0,z),[wx,wz]=walk?footPoint(x,z):warp(x,z)
  updateSignals(sim,walk?.path,wx,wz)
@@ -1766,15 +1795,27 @@ function frame(now){
  crowdBoxes=[]
  let people=[]
  if(active)meet(dt)
- for(let b of walkers){
+ for(let first=0;first<walkers.length;first+=96){
+ const group=walkers[first]
+ if(abs(group.cx-x)>180||abs(group.cz-z)>180){
+ if(group.wasNear){for(let j=first;j<first+96;j++)walkers[j].last=null;group.wasNear=false}
+ continue
+ }
+ group.wasNear=true
+ for(let j=first;j<first+96;j++){
+ const b=walkers[j]
  if(b.passenger||b===guest?.b||chase.runners.has(b))continue
- if(abs(b.cx-x)>180||abs(b.cz-z)>180){b.last=null;continue}
+
  const old=b.s
  if(active&&!rescue&&conversation.hidden)b.s+=b.vel*dt
  let [a,c,r]=patrol(b,x,z,active?dt:0)
  ;[a,c]=footPoint(a,c,b.pair!=null?5.25:b.vel>0?2:3.65)
  if(b.role)r+=pi
  if(hypot(a-x,c-z)>100){b.last=null;continue}
+ if(walk&&abs(x)<24&&z>=48&&z<=112&&abs(a)<20&&x*a>0){
+ const delta=c-z
+ if(abs(delta)<4)c+=Math.sign(delta||b.vel)*1.8*(1-abs(delta)/4)
+ }
  let box=robotBox(a,c)
  if(streets.hit(box)&&b.last){
  b.s=old;[a,c,r]=b.last;box=robotBox(a,c)
@@ -1782,6 +1823,7 @@ function frame(now){
  b.last=[a,c,r]
  crowdBoxes.push(streets.add(box))
  people.push({a,c,r,d:hypot(a-x,c-z),b})
+ }
  }
  if(guest){
  const {a,c,r,b}=guest
@@ -1818,6 +1860,10 @@ function frame(now){
  $('guide').className=!walk&&warning?'danger':''
  $('region').textContent=started?'CITY TOUR'+' · PORT AURORA':'PORT AURORA'
  tour()
+ visit.update(x,z)
+ const parkButton=parkGate()?'PARC':'LOCURI'
+ if($('places').textContent!==parkButton)$('places').textContent=parkButton
+ if(walk?.garden)$('guide').textContent=['','Restaurant','Bowling','Bibliotecă'][visit.indoors(x,z)?.i]||(walk.garden>0?'Parcul Aurora':'Parcul Fântânii')
  const landmark=showRing(x,z)
  if(active&&landmark){
  $('quest').hidden=true;marker.visible=false
@@ -1858,9 +1904,16 @@ function frame(now){
  $('guide').textContent=q.t<4?'0% · SOS':q.t<8?'EVACUARE':'RIDICARE AUTO'
  $('msg').textContent=''
  }
+ if(walk?.garden){
+ const dx=sin(yaw),dz=-cos(yaw)
+ let arm=3.6
+ while(arm>.15&&!visit.free(walk.garden,x-dx*arm,z-dz*arm))arm-=.15
+ C.position.set(x-dx*arm,2.1+arm*.26,z-dz*arm)
+ C.lookAt(x+dx*3,1.63,z+dz*3);sky.position.copy(C.position)
+ }
  showCable(parking,player)
  if(shoot)capture()
- rails(sim,C.position,overview);scans(clock,C.position.x,C.position.z)
+ scans(clock,C.position.x,C.position.z)
  R.render(S,C)
  for(let [g,a,b,r] of save){g.position.x=a;g.position.z=b;g.rotation.y=r}
  requestAnimationFrame(frame)
