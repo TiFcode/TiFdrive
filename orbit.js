@@ -55,7 +55,7 @@ export function orbit(enabled,inside,delay){
  reset={elapsed:0,dx,dy,pan:Math.atan2(Math.sin(pan),Math.cos(pan)),tilt,az:Math.atan2(Math.sin(az),Math.cos(az)),el,zoom}
 
  }
- return (camera,center,dt,walk)=>{
+ function apply(camera,center,dt,walk){
  if(reset){
  reset.elapsed+=dt
  const u=clamp(reset.elapsed/2,0,1),k=1-u*u*(3-2*u)
@@ -93,4 +93,6 @@ export function orbit(enabled,inside,delay){
  camera.position.add(offset)
  camera.lookAt(aim.lerp(focus,blend*(reset?Math.min(1,(2-reset.elapsed)*1.5):1)).add(offset))
  }
+ apply.home=()=>{contacts.clear();paired=false;reset=null;dx=dy=pan=tilt=az=el=blend=last=0;zoom=1}
+ return apply
 }

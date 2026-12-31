@@ -117,7 +117,7 @@ export function destinations(route,reset){
  const rows=[];all.set(id,rows);pending++
  load('prop'+id).then(model=>{
  model.updateMatrixWorld(true)
- const bounds=new T.Box3().setFromObject(model),s=bounds.getSize(new T.Vector3()),c=bounds.getCenter(new T.Vector3())
+ const bounds=new T.Box3().setFromObject(model,id===128),s=bounds.getSize(new T.Vector3()),c=bounds.getCenter(new T.Vector3())
  const center=new T.Matrix4().makeTranslation(-c.x,-bounds.min.y,-c.z)
  model.traverse(o=>{
  if(!o.isMesh||!o.geometry.attributes.position||o.geometry.attributes.position.count<3)return
@@ -191,7 +191,7 @@ export function destinations(route,reset){
  if(trails.some(p=>Math.hypot(p.x-sign*u,p.z-z)<4.4)||abs(u-80)<6||abs(z-80)<9||nearCircle(sign*u,z,17)||sign>0&&u>42&&u<118&&z>38&&z<74)continue
  if(Math.hypot((u-pondX)/15,(z-pondZ)/9)<lake+.24)continue
  const h=j?4+rnd()*5:10+rnd()*5
- scan(128,sign*u,z,h,-h*.19,t);trunks.push([sign*u,z,h]);canopies.push([sign*u,z,h])
+ scan(128,sign*u,z,h,-h*.165,t);trunks.push([sign*u,z,h]);canopies.push([sign*u,z,h])
  block(sign*u,z,h*.23,h*.23)
  shadows.push([sign*u,z,h*.95])
  if(!j)for(let k=0;k<3;k++){

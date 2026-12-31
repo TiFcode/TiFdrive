@@ -372,12 +372,7 @@ function clearAssist(){target=pending=null;queued=0;recover=uRequest=false;check
 function requestTurn(side){
  if(visit.active)return
  if(!active||parking)return
- if(walk?.garden)return
- if(walk){
- const gate=gateAngle()
- if(gate!==null&&cos(yaw+side*pi/2-gate)>.95){enterGarden(gate);return}
- walk.turn=walk.turn===side?0:side;return
- }
+ if(walk)return
  if(manual)return
  if(pilot.align||pilot.pass){queued=side;return}
  if(outside(x,z)){pilot.exit=pilot.exit===side?0:side;return}
@@ -935,7 +930,8 @@ function finishWalk(dest){
  ;[x,z,yaw]=sidewalk(walk);me.visible=true;stride=0;lastStep=-.46;choice=0
  options=fleet.filter(g=>!g.bike).sort((a,b)=>a.position.distanceToSquared(me.position.set(x,0,z))-b.position.distanceToSquared(me.position))
  if(!player.removed){options.splice(options.indexOf(player),1);options.unshift(player)}
- walk.speed=4/3.6;walk.turn=0;walk.path=segment(x,z,yaw);if(!walk.path){yaw+=pi;walk.path=segment(x,z,yaw)};prioritize(null);tell('W accelerează · S frânează · A/D viraj')
+ ;[x,z]=footPoint(x,z)
+ walk.speed=0;walk.turn=0;walk.path=null;prioritize(null);tell('▲ înainte · ▼ înapoi · ◀ ▶ rotire')
  resetBody();ui()
 }
 function change(){
@@ -1016,17 +1012,9 @@ function displayGear(){
 }
 let turning=null
 $('uturn').onclick=()=>{
- if(walk?.garden){yaw+=pi;camYaw=yaw;return}
+ if(active&&walk){yaw+=pi;camYaw=walk.facing=yaw;return}
  if(pilot.pass)return
  if(outside(x,z)){tell('Întoarce la giratoriu');return}
- if(active&&walk){
- const back=segment(x,z,yaw+pi)
- if(!back){tell('Capăt de trotuar');return}
- if(back.cross&&walk.path?.cross&&walk.path.clear)back.clear=true
- walk.turn=0;walk.path=back;yaw=back.y;walk.facing=(walk.facing??(yaw-pi))+pi
- protect(back.cross?back:null)
- return
- }
  cancelWalk()
  if(!active||walk||turning||parking)return
  routePower=false
@@ -1312,52 +1300,8 @@ function simulate(dt){
  if(parking)parkingStep(dt)
  else if(turning)turnStep(dt)
  else if(walk?.garden)gardenStep(dt,turn)
- else if(walk){
- walk.speed=accelerate(walk.speed,keys.w,keys.s||keys[' '],dt)
- let path=walk.path
- if(!path||path.d<.001){
- const next=segment(x,z,yaw,walk.turn)||segment(x,z,yaw)||segment(x,z,yaw,1)||segment(x,z,yaw,-1)
- path=walk.path=next;walk.turn=0;protect(null)
- }
- let dist=Math.min(path.d,walk.speed*dt)
- const ringCross=path.cross&&junction(path.i,path.j)
- const [startX,startZ]=footPoint(x,z)
- if(walk.speed&&nearCircle(x,z,16)){
- const l=Math.min(.04,path.d),[a,b]=footPoint(x+l*path.a,z+l*path.b)
- const [u,w]=warp(a,b),[sx,sz]=warp(startX,startZ)
- dist=Math.min(path.d,walk.speed*dt*l/Math.max(.001,hypot(u-sx,w-sz)))
- }
- const crossing=ringCross&&crossingAt(x,z)
- if(path.cross&&(!ringCross||crossing?.t<=12.6)){
- protect(path)
- if(!path.clear){
- path.wait=(path.wait||0)+dt
- path.clear=path.wait>.45
- if(crossing){
- const {horizontal,n,h,side}=crossing
- for(let l=-10;l<=10;l+=.4){
- const a=n.x+(horizontal?l:side*h),b=n.z+(horizontal?side*h:l)
- if(streets.hit(robotBox(a,b),footBox)){path.clear=false;break}
- }
- }else{
- for(let l=0;l<=path.d;l+=.4)if(streets.hit(robotBox(...footPoint(x+path.a*l,z+path.b*l)),footBox)){path.clear=false;break}
- if(path.clear&&localCars.some(g=>!g.park&&abs(g.v)>.2&&Math.max(abs(g.position.x-path.i),abs(g.position.z-path.j))<16&&abs((g.position.x-x)*path.b-(g.position.z-z)*path.a)<6))path.clear=false
- }
- if(!path.clear)dist=0
- }}
- const nextBox=robotBox(...footPoint(x+path.a*dist,z+path.b*dist))
- if(streets.hit(nextBox,footBox))dist=0
- else{streets.remove(footBox);footBox=streets.add(nextBox)}
- yaw=path.y;x+=path.a*dist;z+=path.b*dist;path.d-=dist
- if(path.d<.001){x=path.u;z=path.w}
- const [fx,fz]=footPoint(x,z),actual=hypot(fx-startX,fz-startZ)
- stride+=actual/1.53
- if(dist&&stride-lastStep>.46){audio.tread();lastStep=stride}
- if(!dist)lastStep=stride-.45
- if(actual>.0001)walk.facing=Math.atan2(fx-startX,startZ-fz)
- me.position.set(fx,path.cross&&(!crossing||crossing.t<=10)?.04:.19,fz);me.rotation.y=-(walk.facing??yaw);pose(me,dist?sin(stride*6.83):0)
- camYaw+=Math.atan2(sin((walk.facing??yaw)-camYaw),cos((walk.facing??yaw)-camYaw))*(1-Math.exp(-9*dt))
- }else{
+ else if(walk)pedestrianStep(dt,turn)
+ else{
  if(queued&&!pilot.pass&&!pilot.align&&!pilot.arc&&pending===null&&!uRequest){const side=queued;queued=0;requestTurn(side)}
  if(!pilot.arc)prioritize(approach(x,z,yaw))
  Object.assign(pilot,{x,z,y:yaw})
@@ -1440,7 +1384,7 @@ function simulate(dt){
  }
  const exits=localCars.filter(o=>o.pull&&(o.pull.stage===3||o.pull.stage===2&&o.pull.clock>=3.2))
  const moving=localCars.filter(g=>!g.curb)
- const yielding=walk?.path?.cross&&crossingAt(x,z)
+ const yielding=walk?.path?.n&&walk.path
  // A cruising vehicle checks at most 32 m ahead. Include adjacent cells
  // so vehicles crossing a cell edge within this step remain visible.
  const bins=new Map()
@@ -1682,7 +1626,7 @@ function draw(){
  const full=sheet.open,canvas=full?big:mini,f=canvas.width/300
  m=canvas.getContext('2d')
  m.setTransform(f,0,0,f,0,0)
- m.fillStyle='#111833';m.fillRect(0,0,300,300);m.save();m.translate(150,150);const angle=heading(x,z,yaw);if(!full)m.rotate(-angle);const scale=full?300/span:.46;m.scale(scale,scale);let [u,w]=walk?warp(...footPoint(x,z)):warp(x,z);if(!full)m.translate(-u,-w)
+ m.fillStyle='#111833';m.fillRect(0,0,300,300);m.save();m.translate(150,150);const angle=heading(x,z,yaw);if(!full)m.rotate(-angle);const scale=full?300/span:.46;m.scale(scale,scale);let [u,w]=warp(x,z);if(!full)m.translate(-u,-w)
  if(!mapLayer){
  mapLayer=document.createElement('canvas');mapLayer.width=mapLayer.height=1800
  const ctx=m;m=mapLayer.getContext('2d');m.translate(900,900)
@@ -1797,10 +1741,55 @@ const parkGate=()=>gateAngle()!==null
 const cityMenu=$('places').onclick
 function enterGarden(angle,steering=false){
  walk.garden=Math.sign(x);walk.turn=0;walk.speed=0;walk.path=null;protect(null)
- yaw=steering?yaw:angle;camYaw=yaw;glide.ready=false
+ yaw=steering?yaw:angle;camYaw=yaw;glide.ready=false;freeLook.home()
  tell('▲ înainte · ▼ înapoi · ◀ ▶ rotire · ieși pe trotuar')
 }
 $('places').onclick=()=>parkGate()?enterGarden(gateAngle()):cityMenu()
+function pedestrianStep(dt,turn){
+ yaw+=turn*dt*2.15
+ const d=(Number(!!keys.w)-Number(!!keys.s))*4.45*dt,dx=sin(yaw)*d,dz=-cos(yaw)*d
+ const oldX=x,oldZ=z
+ let waiting=false
+ function free(a,b){
+ if(Math.max(abs(a),abs(b))>790)return false
+ const i=round(a/160)*160,j=round(b/160)*160
+ const ax=abs(a-i),az=abs(b-j),n=junction(i,j)
+ const side=Math.min(ax,az),rad=n?hypot(ax,az)-n.r:Infinity
+ if(rad<8.9)return false
+ if(side<10.35){
+ const horizontal=ax<az,h=n?n.r+16:12
+ if(abs(Math.max(ax,az)-h)>1.55)return false
+ const sign=Math.sign(horizontal?b-j:a-i)
+ let q=walk.path
+ if(!q||q.i!==i||q.j!==j||q.horizontal!==horizontal||q.side!==sign){
+ q=walk.path={cross:true,i,j,n,h,horizontal,side:sign,t:side,wait:0,clear:false}
+ }
+ protect(q)
+ if(!q.clear){
+ q.wait+=dt
+ q.clear=q.wait>.45
+ for(let l=-10;l<=10&&q.clear;l+=.4){
+ const u=horizontal?i+l:a,w=horizontal?b:j+l
+ if(streets.hit(robotBox(u,w),footBox))q.clear=false
+ }
+ if(!q.clear){waiting=true;return false}
+ }
+
+ }else if(side>17.5&&rad>17.5)return false
+ return !streets.hit(robotBox(a,b),footBox)
+ }
+ if(dx&&free(x+dx,z))x+=dx
+ if(dz&&free(x,z+dz))z+=dz
+ const edge=Math.min(abs(x-round(x/160)*160),abs(z-round(z/160)*160))
+ if(edge>=10.35&&!waiting){walk.path=null;protect(null)}
+ if(abs(x)>12&&abs(x)<148&&z>12&&z<148&&!nearCircle(x,z,11)&&visit.free(Math.sign(x),x,z))enterGarden(yaw,true)
+ const actual=hypot(x-oldX,z-oldZ)
+ walk.speed=actual/dt;walk.facing=yaw;camYaw=yaw
+ streets.remove(footBox);footBox=streets.add(robotBox(x,z))
+ stride+=actual/1.53
+ if(actual&&stride-lastStep>.46){audio.tread();lastStep=stride}
+ me.position.set(x,edge<10.35?.04:.19,z);me.rotation.y=-yaw;pose(me,actual?sin(stride*6.83):0)
+}
 function gardenStep(dt,turn){
  const side=walk.garden
  yaw+=turn*dt*2.15
@@ -1810,15 +1799,14 @@ function gardenStep(dt,turn){
  if((u<12||u>148||w<12||w>148)&&!nearCircle(x,z,11.1)){
  const vertical=u<12||u>148
  if(vertical)x=side*(u<12?12:148);else z=w<12?12:148
- yaw=vertical?(cos(yaw)>=0?0:pi):(sin(yaw)>=0?pi/2:-pi/2)
- walk.garden=0;walk.path=segment(x,z,yaw);walk.facing=yaw;walk.speed=0;walk.turn=0;glide.ready=false
+ walk.garden=0;walk.path=null;walk.facing=yaw;walk.speed=0;walk.turn=0;glide.ready=false
  tell('Trotuar · ▲ pentru mers')
  }else{
  if(free(x+dx,z))x+=dx
  if(free(x,z+dz))z+=dz
  }
  streets.remove(footBox);footBox=streets.add(robotBox(x,z))
- stride+=abs(d)/1.53;me.position.set(x,.28,z);me.rotation.y=-yaw;pose(me,d?sin(stride*6.83):0)
+ walk.speed=abs(d)/dt;stride+=abs(d)/1.53;me.position.set(x,.28,z);me.rotation.y=-yaw;pose(me,d?sin(stride*6.83):0)
  camYaw=yaw
 }
 const showRing=visit.install(S)
@@ -1829,7 +1817,7 @@ function frame(now){
  if($('placesMenu').open){requestAnimationFrame(frame);return}
  if(active&&conversation.hidden){notice-=dt;if(notice<=0)$('msg').textContent='';let t=Math.min(dt,.12);while(t>1e-8&&active){step(Math.min(t,1/60));t-=1/60}}
  updateShiftVisibility()
- let p=new V(x,0,z),[wx,wz]=walk?warp(...footPoint(x,z)):warp(x,z)
+ let p=new V(x,0,z),[wx,wz]=warp(x,z)
  updateSignals(sim,walk?.path,wx,wz)
  ribbon(x,z,yaw,pilot,v,started&&!rescue&&!walk&&(!parking||parking.phase===4),manual,body.steer,reverse||recover,parking?.phase===4?player.pull:null)
  for(const g of S.children)if(g.userData.garden)g.visible=g.boundingSphere.center.distanceTo(C.position)<190
@@ -1992,7 +1980,7 @@ function frame(now){
  if(walk?.garden){
  const dx=sin(yaw),dz=-cos(yaw)
  let arm=3.6
- while(arm>.15&&!visit.free(walk.garden,x-dx*arm,z-dz*arm))arm-=.15
+ while(arm>.15&&visit.indoors(x,z)&&!visit.free(walk.garden,x-dx*arm,z-dz*arm))arm-=.15
  const [cx,cz]=warp(x-dx*arm,z-dz*arm),[tx,tz]=warp(x+dx*3,z+dz*3)
  C.position.set(cx,2.1+arm*.26,cz)
  C.lookAt(tx,1.63,tz)
