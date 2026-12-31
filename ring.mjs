@@ -55,7 +55,12 @@ export function route(a,from,choice=0){
  add(point(t,r+16,4))
  ramp(t,1)
  const length=t-end-2*d,n=Math.ceil(length*r*2)
- for(let k=1;k<=n;k++)add(point(t-d-length*k/n,r,0))
+ // Merge from the middle lane and return to it before the exit ramp.
+ for(let k=1;k<=n;k++){
+ const u=k/n,blend=min(1,min(u,1-u)*length*r/19)
+ const offset=choice*4.25*blend*blend*(3-2*blend)
+ add(point(t-d-length*u,r+offset,0))
+ }
  const lock=pts[pts.length-1].s
  ramp(end,-1)
  add(point(end,r+16,-4))

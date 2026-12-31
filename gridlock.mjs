@@ -176,7 +176,7 @@ function clearJunctions(cars,now,player,cop,grid){
  const target=axis==='x'?dir*Math.PI/2:dir<0?0:Math.PI
  const diff=Math.atan2(Math.sin(target-angle),Math.cos(target-angle))
  const ex=i+(axis==='x'?dir*19:-dir*4),ez=j+(axis==='z'?dir*19:dir*4)
- if(abs(ex)>326||abs(ez)>326)continue
+ if(abs(ex)>806||abs(ez)>806)continue
  const length=hypot(ex-p.x,ez-p.z)
  if(length<3)continue
  for(const offset of [0,-2,2,-4,4]){

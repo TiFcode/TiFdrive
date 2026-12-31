@@ -18,9 +18,9 @@ function chain(count,at,both){
  }
 }
 for(const {x,z,r} of nodes)chain(4*Math.ceil(r/3),t=>[x+r*Math.cos(t*2*Math.PI),z-r*Math.sin(t*2*Math.PI)],false)
-for(let x=-320;x<=320;x+=160)for(let z=-320;z<=320;z+=160)
+for(let x=-800;x<=800;x+=160)for(let z=-800;z<=800;z+=160)
 for(const [a,b] of [[1,0],[0,1]]){
- if(x+a*160>320||z+b*160>320)continue
+ if(x+a*160>800||z+b*160>800)continue
  const start=junction(x,z)?.r||0,end=160-(junction(x+a*160,z+b*160)?.r||0)
  chain(Math.ceil((end-start)/4),t=>[x+a*(start+t*(end-start)),z+b*(start+t*(end-start))],true)
 }

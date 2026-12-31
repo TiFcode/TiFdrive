@@ -9,3 +9,13 @@ export function footPoint(x,z,lane=0){
  const dx=x-n.x,dz=z-n.z,k=(n.r+11+lane)/Math.max(.01,hypot(dx,dz))
  return [n.x+dx*k,n.z+dz*k]
 }
+// Alternate plazas with conventional intersections in the outer districts.
+const outer=[]
+for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){
+ if(Math.max(abs(a),abs(b))<=1)continue
+ outer.push({x:a*160,z:b*160,rank:((a+b)&1)*101+((a+5)*47+(b+5)*31)%97})
+}
+for(const {x,z} of outer.sort((a,b)=>a.rank-b.rank).slice(0,42)){
+ const i=nodes.length
+ nodes.push({x,z,i,r:28+i*7%11,arms:[]})
+}

@@ -115,7 +115,7 @@ export function robotVoice(text,distance,role,key){
  const src=line.source=ctx.createBufferSource()
  src.buffer=buffer;src.playbackRate.value=role?1.055:.96
  src.connect(gain);gain.connect(bus)
- src.onended=()=>{src.disconnect();gain.disconnect();line.source=null}
+ src.onended=()=>{src.disconnect();gain.disconnect();line.source=null;line.finished=true}
  src.start()
  }).catch(()=>{if(speaking===line)speaking=null})
 }
@@ -137,4 +137,10 @@ export function rotorSound(distance){
  rotorGain.gain.value=0;rotorSource.connect(rotorGain);rotorGain.connect(bus);rotorSource.start()
  }
  rotorGain.gain.setTargetAtTime(.94/(1+(distance/29)**2),ctx.currentTime,.075)
+}
+const stories=Object.keys(speech).filter(t=>t.length>26)
+let chapter=0
+export function monologue(inside){
+ if(speaking?.finished)chapter=(chapter+1)%stories.length
+ robotVoice(stories[chapter],inside?0:14,0,'ride'+chapter)
 }

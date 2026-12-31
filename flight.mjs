@@ -1,3 +1,4 @@
+import {outside,guideRing} from './ring.mjs'
 import {warp,move,approach} from './pilot.mjs'
 const {abs,round,PI,sin,cos,hypot,min,max}=Math
 export function launch(x,z,yaw,cruise){
@@ -6,16 +7,23 @@ export function launch(x,z,yaw,cruise){
  if(abs(z-round(z/160)*160)>14)y=cos(yaw)>0?0:PI
  const a=round(sin(y)),b=-round(cos(y)),road=round((-b*x+a*z)/160)*160
  let s=x*a+z*b-24
- if(s< -304)s=-304
+ if(s< -784)s=-784
  const next=Math.ceil((s-.01)/160)*160
  if(next-s<14)s=next-14
+ while(outside(a*s-b*(road+4),b*s+a*(road+4)))s-=1
  return {x:a*s-b*(road+4),z:b*s+a*(road+4),y,cruise,v:cruise,turns:0}
 }
 export function tickFlight(p,dt){
+ if(p.ring||outside(p.x,p.z)){
+ p.arc=p.plan=null;p.exit=0
+ guideRing(p,p.v*dt)
+ if(!p.ring)p.turns++
+ return
+ }
  if(!p.arc&&!p.plan){
  const {a,b,i,j}=approach(p.x,p.z,p.y)
  let side=p.turns%3===0?1:-1
- if(max(abs(i-side*b*160),abs(j+side*a*160))>320)side=-side
+ if(max(abs(i-side*b*160),abs(j+side*a*160))>800)side=-side
  p.plan={i,j,y:p.y,side,r:13-side*4,limit:Infinity}
  }
  const q=p.arc||p.plan

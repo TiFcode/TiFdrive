@@ -10,7 +10,7 @@ export function selectVehicle(camera,cars,choose,other){
  const ray=new T.Raycaster(),inv=new T.Matrix4(),local=new T.Ray(),hit=new T.Vector3()
  const body=new T.Box3(new T.Vector3(-1,0,-2.36),new T.Vector3(1,1.52,2.36))
  document.addEventListener('pointerdown',e=>{
- if(!e.isPrimary||e.button!==0||e.target.closest('button,input,dialog,#panel,#reverse,header,nav')){touch=null;return}
+ if(!e.isPrimary||e.button!==0||e.target.closest('button,input,dialog,#map,#panel,#reverse,header,nav')){touch=null;return}
  touch={x:e.clientX,y:e.clientY,id:e.pointerId}
  })
  document.addEventListener('pointermove',e=>{if(touch&&hypot(touch.x-e.clientX,touch.y-e.clientY)>8)touch=null})

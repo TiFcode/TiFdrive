@@ -2,6 +2,7 @@ import models from './city-models.json'
 const lookup=new Map(models.map(g=>[g.country+g.slot,g]))
 export const cityName=code=>lookup.get(code+0).city
 import * as T from 'three'
+import {nearCircle} from './circles.mjs'
 import {warp} from './pilot.mjs'
 const roofs=[require('./surfaces/clay_roof_tiles.jpg'),require('./surfaces/grey_roof_tiles.jpg'),require('./surfaces/red_slate_roof_tiles_01.jpg')]
 
@@ -93,12 +94,21 @@ export function skyline(scene){
  const batches=masonry.map(()=>[]),dummy=new T.Object3D()
  let n=0
  for(const sign of [-1,1])for(const axis of [0,1])for(let row=0;row<2;row++){
- for(let i=-16;i<=16;i++){
- const t=i*24+row*12,d=sign*(380+row*35)
- if(Math.abs(t)<40)continue
+ for(let i=-36;i<=36;i++){
+ const t=i*24+row*12,d=sign*(860+row*35)
+
  const [x,z]=warp(axis?t:d,axis?d:t)
  const h=14+row*21+((n*17)%23)
  dummy.position.set(x,h/2,z);dummy.scale.set(23,h,23);dummy.rotation.y=.07*Math.sin(n)
+ dummy.updateMatrix();batches[n++%9].push(dummy.matrix.clone())
+ }}
+ for(let i=-720;i<=720;i+=160)for(let j=-720;j<=720;j+=160){
+ if(Math.max(Math.abs(i),Math.abs(j))<320)continue
+ for(let a=-48;a<=48;a+=32)for(let b=-48;b<=48;b+=32){
+ const x=i+a,z=j+b
+ if(nearCircle(x,z,29))continue
+ const [u,w]=warp(x,z),h=10+(n*17)%30
+ dummy.position.set(u,h/2,w);dummy.scale.set(22,h,22);dummy.rotation.y=0
  dummy.updateMatrix();batches[n++%9].push(dummy.matrix.clone())
  }}
  batches.forEach((list,k)=>{

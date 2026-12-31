@@ -5,13 +5,13 @@ import rough from './surfaces/asphalt_rough.jpg'
 import town from './surfaces/urban.jpg'
 function surface(url,color=false){
  const t=new T.TextureLoader().load(url)
- t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(139,139);t.anisotropy=8
+ t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(298,298);t.anisotropy=8
  if(color)t.colorSpace=T.SRGBColorSpace
  return t
 }
 export function asphalt(scene){
  const mat=new T.MeshStandardMaterial({map:surface(ground,true),normalMap:surface(normal),roughnessMap:surface(rough),normalScale:new T.Vector2(.65,.65),roughness:.93})
- const road=new T.Mesh(new T.PlaneGeometry(840,840),mat)
+ const road=new T.Mesh(new T.PlaneGeometry(1800,1800),mat)
  road.rotation.x=-Math.PI/2;road.position.y=-.018;scene.add(road)
 }
 const env=new T.TextureLoader().load(town)

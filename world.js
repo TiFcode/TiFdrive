@@ -8,13 +8,18 @@ import {signal,warp} from './pilot.mjs'
 export function district(x,z){return regions[Math.min(7,Math.max(0,Math.floor((x+320)/80)))*8+Math.min(7,Math.max(0,Math.floor((z+320)/80)))][0]}
 export function world(S,box,rnd){
  skyline(S)
+ for(let i=-720;i<=720;i+=160)for(let j=-720;j<=720;j+=160)
+ if(Math.max(Math.abs(i),Math.abs(j))>320){
+ box(i,.09,j,140,.2,140,0xc3b5a4)
+ box(i,.19,j,124,.05,124,0x72a249)
+ }
  const flags=[],lights=[]
  function flag(x,y,z,angle,id){
  const g=new T.PlaneGeometry(7.6,5.7,4,1).rotateY(angle).translate(x,y,z),uv=g.attributes.uv
  for(let k=0;k<uv.count;k++)uv.setXY(k,(id%8+.006+.988*uv.getX(k))/8,(7-Math.floor(id/8)+.006+.988*uv.getY(k))/8)
  flags.push(g)
  }
- for(let x=-320;x<=320;x+=160)for(let z=-320;z<=320;z+=160){
+ for(let x=-800;x<=800;x+=160)for(let z=-800;z<=800;z+=160){
  if(junction(x,z))continue
  for(let side of [-1,1])for(let across of [0,1]){
  const at=(l,y,d,w,h,b,c)=>across?box(x+d*side,y,z-l*side,b,h,w,c):box(x+l*side,y,z+d*side,w,h,b,c)
@@ -37,11 +42,11 @@ export function world(S,box,rnd){
  function outside(x,z){
  const cell=t=>Math.max(0,Math.min(7,Math.floor((t+320)/80)))
  const a=cell(x),b=cell(z),id=Math.floor(a/2)*16+Math.floor(b/2)*4+a%2*2+b%2
- place(x,z,id,extra[id]++)
+ place(x,z,id,extra[id]++%4)
  }
- for(let side of [-1,1])for(let t=-304;t<=304;t+=32){
- if(Math.abs(t)<24)continue
- outside(side*350,t);outside(t,side*350)
+ for(let side of [-1,1])for(let t=-784;t<=784;t+=32){
+
+ outside(side*830,t);outside(t,side*830)
  }
  for(let i=-240,id=0;i<=240;i+=160)for(let j=-240;j<=240;j+=160){
  box(i,.09,j,140,.2,140,0xc3b5a4)

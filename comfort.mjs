@@ -4,7 +4,7 @@ export function plan(x,z,y,side,back){
  const f=y+(back?PI:0),a=round(sin(f)),b=-round(cos(f))
  const s=x*a+z*b,k=Math.ceil((s-10.00001)/160)*160
  const i=a?k*a:round(x/160)*160,j=b?k*b:round(z/160)*160
- if(max(abs(i),abs(j),abs(i-side*b*160),abs(j+side*a*160))>320)return null
+ if(max(abs(i),abs(j),abs(i-side*b*160),abs(j+side*a*160))>800)return null
  // Largest tangent arc still available; recover only to the tightest viable entry.
  const offset=back?-4:4,d=k-s,start=max(4+side*offset,min(13,d))
  return {i,j,side,y:f,offset,start,r:start-side*offset,limit:Infinity,late:d<start-.0001}

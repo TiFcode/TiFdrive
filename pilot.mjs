@@ -1,6 +1,14 @@
 import {junction} from './circles.mjs'
 const {abs,sin,cos,round,PI,min,max,hypot}=Math
-export const warp=(x,z)=>[x,z]
+// A lateral bend fades to zero before each junction and across the block.
+function bend(a,b){
+ const row=round(a/160),mid=round((b-80)/160)*160+80
+ const off=abs(a-row*160),u=(b-mid)/37
+ if(!row||off>=63||abs(u)>=1||abs(row)===5)return 0
+ if(row===1&&abs(mid+160)<85||row===-1&&abs(mid-160)<85)return 0
+ return 6*sin(row*5+mid*.021)*(1-u*u)**2*min(1,(63-off)/46)
+}
+export const warp=(x,z)=>[x+bend(x,z),z+bend(z,x)]
 export function heading(x,z,y){
  const [a,b]=warp(x,z),[c,d]=warp(x+sin(y)*.1,z-cos(y)*.1)
  return Math.atan2(c-a,b-d)
@@ -26,7 +34,7 @@ export function approach(x,z,y){
 export function turnPlan(x,z,y,side){
  let {a,b,d,i,j}=approach(x,z,y)
  if(d<12.99){d+=160;i+=a*160;j+=b*160}
- if(abs(i)>320||abs(j)>320||abs(i-side*b*160)>320||abs(j+side*a*160)>320)return null
+ if(abs(i)>800||abs(j)>800||abs(i-side*b*160)>800||abs(j+side*a*160)>800)return null
  return {i,j,side,y,r:13-side*4,limit:50}
 }
 export function move(p,ds,speed){
@@ -53,13 +61,13 @@ export function hazard(p,speed,back,others,time){
  const sign=back?-1:1,s=abs(speed),f=p.y+(back?PI:0),a=sin(f),b=-cos(f)
  let stop=s*s/15+1.1+s*.23,reason='',distance=Infinity
  function danger(d,what){if(d<distance){reason=what;distance=d}}
- let edge=min((327-Math.sign(a)*p.x)/max(.0001,abs(a)),(327-Math.sign(b)*p.z)/max(.0001,abs(b)))
+ let edge=min((807-Math.sign(a)*p.x)/max(.0001,abs(a)),(807-Math.sign(b)*p.z)/max(.0001,abs(b)))
  if(!p.arc)danger(edge,'LIMITĂ DRUM')
  if(!p.arc&&!back){
  let j=approach(p.x,p.z,f)
  if(j.d<15){j.i+=160*j.a;j.j+=160*j.b;j.d+=160}
  const phase=signal(j.i,j.j,j.a,time)
- if(abs(j.i)<=320&&abs(j.j)<=320&&phase!==2&&j.d>=15&&(phase===0||j.d-18>stop-1))danger(j.d-18,'SEMAFOR')
+ if(abs(j.i)<=800&&abs(j.j)<=800&&phase!==2&&j.d>=15&&(phase===0||j.d-18>stop-1))danger(j.d-18,'SEMAFOR')
  }
  for(const g of others){
  let dx=g.x-p.x,dz=g.z-p.z,forward=dx*a+dz*b,side=abs(dx*b-dz*a)

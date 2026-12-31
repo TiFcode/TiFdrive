@@ -19,6 +19,8 @@ export const sights=[
  ['Arcul de Triumf','Paris · Franța','fr','arc-de-triomphe',50,45,22],
  ['Monumentul Washington','Washington · SUA','us','washington-monument-obelisk',169.3,16.8,16.8]
 ]
+import {titles,sculpture} from './plazas.js'
+for(const title of titles)sights.push([title,'Aurora · România','ro'])
 const names=['Parcul Aurora','Restaurant','Bowling','Bibliotecă']
 const cache=new Map(),loader=new GLTFLoader()
 function load(name){
@@ -157,12 +159,15 @@ export function destinations(R,environment,robot,pose,car,reset,rate){
  const r=n.r
  function disk(size,y,c){mesh(new T.CylinderGeometry(size,size,.1,128),c,0,y,0)}
  disk(r+8,-.012,0x464955);disk(r-7,.065,0xe6d5bd);disk(r-8,.15,0x74a84f)
+ for(const lane of [-2.2,2.2]){
  const dash=new T.InstancedMesh(new T.BoxGeometry(1,.02,.2),new T.MeshBasicMaterial({color:0xffffff}),72)
  for(let j=0;j<72;j++){
  const t=j*PI/36
- dash.setMatrixAt(j,new T.Matrix4().makeRotationY(t).scale(new T.Vector3(r*.043,1,1)).setPosition((r-3.5)*sin(t),.056,(r-3.5)*cos(t)))
+ dash.setMatrixAt(j,new T.Matrix4().makeRotationY(t).scale(new T.Vector3(r*.043,1,1)).setPosition((r+lane)*sin(t),.056,(r+lane)*cos(t)))
  }
  root.add(dash)
+ }
+ if(n.i>=8)sculpture(root,n.i-8)
  if(!n.i)arch()
  }
  resources=[];scene=null
@@ -172,7 +177,7 @@ export function destinations(R,environment,robot,pose,car,reset,rate){
  const root=groups[n.i],distance=Math.hypot(n.x-x,n.z-z)
  root.visible=distance<490
  if(distance<n.r+30&&(!near||distance-n.r<Math.hypot(near.x-x,near.z-z)-near.r))near=n
- if(distance<480&&n.i&&!root.userData.loading){
+ if(distance<480&&n.i&&n.i<8&&!root.userData.loading){
  const [,,,file,h,w,d]=sights[n.i]
  root.userData.loading=true
  load(file).then(g=>{

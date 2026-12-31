@@ -15,7 +15,7 @@ export function requestSpace(g,fleet,backup,reserved,chargers=[]){
  if(reserved)busy.push(reserved)
  for(let d=Math.max(backup?3:12,g.v*g.v/13-(backup?10:0));d<165;d+=1.25){
  const t=origin+d
- if(t>299)break
+ if(t>779)break
  const spot=bay(k,road,dir,t*dir,busy)
  if(!spot||chargers.some(p=>hypot(spot.x-p.x,spot.z-p.z)<13))continue
  if(backup&&busy.some(b=>hypot(spot.u-b.u,spot.w-b.w)<7.2))continue
@@ -34,7 +34,7 @@ export function parkingTraffic(g,dt,fleet){
  if(p.stage===0){
  const left=t+(backup?10:-10)-along
  if(left>.08){
- if(pos[k]*dir>=306){g.pull=null;return false}
+ if(pos[k]*dir>=786){g.pull=null;return false}
  g.cruiseLimit=Math.sqrt(10*left)
  return false
  }

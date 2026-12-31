@@ -31,12 +31,12 @@ export class Streets{
  }
  constructor(){
  // Match the four-metre mesh subdivisions of the sidewalk and perimeter.
- for(let i=-240;i<=240;i+=160)for(let j=-240;j<=240;j+=160)
+ for(let i=-720;i<=720;i+=160)for(let j=-720;j<=720;j+=160)
  for(let t=-70;t<70;t+=4)for(const d of [-70,70]){
  this.wall(i+t,j+d,i+t+4,j+d)
  this.wall(i+d,j+t,i+d,j+t+4)
  }
- for(let t=-332;t<332;t+=4)for(const d of [-330,330]){
+ for(let t=-812;t<812;t+=4)for(const d of [-810,810]){
 
  this.wall(t,d,t+4,d);this.wall(d,t,d,t+4)
  }

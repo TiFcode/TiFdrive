@@ -22,3 +22,29 @@ export function circleSpeed(path,g,cars,grid){
  }
  return 8
 }
+// Look ahead far enough to change lanes before stopping at a queue.
+export function passInCircle(path,g,grid){
+ const {a,s,lock}=path
+ if(path.bypass||s<25||lock-s<42)return path
+ const blocked=p=>grid.hit(footprint(p.x,p.z,p.y,g.bike),g.bounds)
+ let d=1
+ while(d<=20&&!blocked(sample(path,s+d)))d++
+ if(d<9||d>20)return path
+ for(const sign of [1,-1]){
+ const pts=path.pts.map(p=>{
+ const forward=p.s-s
+ if(forward<=0||forward>=40)return p
+ const u=Math.min(1,forward/10,(40-forward)/12),r=Math.hypot(p.x-a.x,p.z-a.z)
+ const offset=sign*4.25*u*u*(3-2*u)/r
+ return {...p,x:p.x+(p.x-a.x)*offset,z:p.z+(p.z-a.z)*offset}
+ })
+ const candidate={...path,pts,bypass:true}
+ let ok=true
+ for(let k=0;k<=40;k+=.4){
+ const p=sample(candidate,s+k)
+ if(Math.abs(Math.hypot(p.x-a.x,p.z-a.z)-a.r)>4.65||blocked(p)){ok=false;break}
+ }
+ if(ok)return candidate
+ }
+ return path
+}

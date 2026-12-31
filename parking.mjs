@@ -3,7 +3,7 @@ import {warp,heading} from './pilot.mjs'
 const {abs,round,sin,cos,hypot}=Math
 // Test a 5.2 x 2.4 m footprint in rendered space, including both ends.
 export function bay(axis,road,dir,t,occupied){
- if(abs(t)>299||abs(t-round(t/160)*160)<21)return
+ if(abs(t)>779||abs(t-round(t/160)*160)<21)return
  const horizontal=axis==='x',sign=horizontal?dir:-dir
  const point=(s,r)=>horizontal?[s,road+sign*r]:[road+sign*r,s]
  const [x,z]=point(t,8.55),[u,w]=warp(x,z)
