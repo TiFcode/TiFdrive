@@ -1,3 +1,35 @@
+import {departure} from './departure.mjs'
+function takeOver(prefs=false){
+ if(!active&&!prefs||parking?.phase!==4)return
+ const r=reverse
+ parking=player.pull=null;player.curb=player.park=false
+ v=player.v=0;resetBody();reverse=r;manual=true;displayGear()
+}
+function pullAway(dt){
+ const p=player.pull
+ if(p.stage===2){
+ parkingTraffic(player,dt,fleet)
+ if(p.stage!==3)return
+ player.position.copy(p.spot);player.rotation.y=-p.base;player.v=0
+ }
+ if(!p.path){
+ if(sim<(p.retryAt||0))return
+ p.path=departure(player,streets);p.cursor=0
+ if(!p.path){
+ roomUntil=sim+2;p.retryAt=sim+.45
+ if(!p.waiting){tell('Aștept spațiu · D/R pentru control manual');p.waiting=true}
+ return
+ }
+ }
+ p.cursor=Math.min(p.path.length-1,p.cursor+dt*26)
+ const a=p.path[Math.floor(p.cursor)]
+ player.position.set(a.a,0,a.z);player.rotation.y=-a.y
+ reverse=a.reverse;displayGear();player.v=reverse?-2:2
+ if(p.cursor>=p.path.length-1){player.pull=null;player.v=player.trip=0}
+}
+document.addEventListener('click',e=>{
+ if(e.target.closest?.('#enter,#charge,#uturn,#places,#pick'))takeOver()
+},true)
 import {circleSpeed} from './merge.mjs'
 import {junction,nearCircle,footPoint} from './circles.mjs'
 import {asphalt,polish,birds} from './citylife.js'
@@ -665,7 +697,7 @@ function parkingStep(dt){
  return
  }
  if(q.phase===4){
- parkingTraffic(player,dt,fleet)
+ pullAway(dt)
  x=player.position.x;z=player.position.z;yaw=-player.rotation.y;v=player.v
  camYaw=ease(camYaw,yaw,4,dt)
  if(!player.pull){const gas=q.station&&keys.w;parking=null;resetBody();if(gas)keys.w=1;ui();tell('Pe bandă · ▲ accelerează')}
@@ -739,7 +771,7 @@ function play(run){
  for(const g of removedCars.splice(0)){g.removed=false;fleet.push(g)}
  fleet.sort((a,b)=>a.idNo-b.idNo)
  guest=null;dismiss();for(const g of fleet)if(g.passenger){g.passenger.b.passenger=false;g.remove(g.passenger.seat);g.passenger=null}
-manual=manualChoice;roomUntil=stoppedFor=nextReview=nextExit=0;routePower=false;nextPark=8;parking=null;walkQueued=false;redStop=null;skidAt=0;tracking.reset();cabin=false;view=0;
+navigatorMap.clear();manual=manualChoice;roomUntil=stoppedFor=nextReview=nextExit=0;routePower=false;nextPark=8;parking=null;walkQueued=false;redStop=null;skidAt=0;tracking.reset();cabin=false;view=0;
  flight=null;nextLaunch=10;airTime=0
  turning=null
  protect(null);prioritize(null)
@@ -794,8 +826,9 @@ const strip=$('reverse'),thumb=strip.querySelector('i')
 let drag=null,parked=false,holdTimer
 setInterval(()=>{if(active&&!walk&&reverse&&!parked)audio.reversePulse()},1000)
 function updateShiftVisibility(){
- $('uturn').hidden=!active||(!walkPending()&&(!!parking||!!turning))
- const hide=!!parking||!!turning||!active||!!walk
+ const busy=!!parking&&parking.phase!==4
+ $('uturn').hidden=!active||(!walkPending()&&(busy||!!turning))
+ const hide=busy||!!turning||!active||!!walk
  if(hide&&drag)cancelDrag()
  if(strip.hidden!==hide)strip.hidden=hide
 }
@@ -859,6 +892,7 @@ function turnStep(dt){
  if(q.t===1){turning=null;cool=2;body=state();checkAt=0;v=Math.min(v,target??0);player.v=v}
 }
 function shift(toReverse){
+ takeOver()
  if(turning)return
  if(parking||!active||walk||(!parked&&toReverse===reverse))return
  if(pilot.arc){if(abs(v)>1){tell('Finalizează virajul');return}pilot={};manual=true}
@@ -877,7 +911,7 @@ strip.onpointerdown=e=>{
  strip.classList.add('drag')
  holdTimer=setTimeout(()=>{
  if(!drag||!active||walk||turning||!canShift(v))return
- cancelDrag();clearAssist();parked=true;reverse=false;player.v=v=body.acc=0;pilot.plan=null;keys={};displayGear();tell('P · Parcare')
+ takeOver();cancelDrag();clearAssist();parked=true;reverse=false;player.v=v=body.acc=0;pilot.plan=null;keys={};displayGear();tell('P · Parcare')
  },1000)
 }
 strip.onpointermove=e=>{
@@ -904,6 +938,7 @@ $('mute').onclick=()=>{$('mute').textContent=audio.mute()?'Sunet OFF':'Sunet ON'
 $('resume').onclick=resumeGame;$('go').onclick=()=>play(true);$('free').onclick=()=>play(false);$('menu').onclick=()=>active?pause():started&&resumeGame();$('cam').onclick=()=>{cabin=!cabin&&view===0;if(!cabin){view=(view+1)%3;tracking.manual(view)}}
 const aliases={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'}
 function departOnGas(key){
+ if(['a','d','s','w',' '].includes(key))takeOver()
  if(active&&key==='w'&&parking?.phase===8)$('charge').click()
 }
 onkeydown=e=>{if(rescue&&e.key!=='Escape')return;let k=e.key.toLowerCase();if(visit.active){keys[aliases[k]||k]=1;if(k==='escape')$('homeCity').click();return}if($('placesMenu').open)return;if(!e.repeat)departOnGas(aliases[k]||k);if(!e.repeat&&["w","s","a","d"," "].includes(aliases[k]||k))cancelWalk();keys[aliases[k]||k]=1;if(!e.repeat){if(['a','d'].includes(aliases[k]||k))requestTurn((aliases[k]||k)==='a'?-1:1);if(k==='b')shift(!reverse);if(k==='escape')$('menu').click();if(k==='c')$('cam').click();if(k==='tab')e.preventDefault();let action={h:'horn',e:'enter',tab:'pick',m:'mute',q:'power'}[k];if(active&&action)$(action).click();if(k==='r'&&active&&!walk&&!parking){x=round(x/L)*L;z=round(z/L)*L;x+=4;v=yaw=0;resetBody()}if(k==='enter'&&!started)$('go').click()}}
@@ -1023,6 +1058,7 @@ function step(dt){
  v=body.acc=body.rate=0;camYaw=yaw
  pilot=prevPilot;turning=prevTurn;parking=prevPark
  warning='STOP · OBSTACOL'
+ if(parking?.phase===4&&player.pull){player.pull.path=null;player.pull.retryAt=sim+.25;roomUntil=sim+2}
  if(parking?.station&&parking.phase<2){
  parking.blockedFor=(parking.blockedFor||0)+dt;roomUntil=sim+2
  if(parking.blockedFor>4){parking=null;manual=true;clearAssist();tell('Intrarea la stație este blocată')}
@@ -1281,7 +1317,22 @@ function simulate(dt){
  $('info').textContent=(win?'Cursă terminată!':'Timp expirat.')+' '+money+' lei · Record: '+record+' lei';started=false;mode=false;pause()
  }}
 }
-const m=$('map').getContext('2d')
+let m=$('map').getContext('2d')
+import {gps,span} from './gps.mjs'
+const navigatorMap=gps(),mini=$('map'),sheet=document.createElement('dialog')
+sheet.innerHTML='<canvas aria-label="Alege destinația" width="1000" height="1000" style="display:block;width:90vmin;width:min(90vw,90dvh);height:auto"></canvas>'
+sheet.style.cssText='padding:0;border:none;max-width:none;max-height:none;background:#111833;border-radius:14px'
+document.body.append(sheet)
+const big=sheet.firstChild
+mini.style.pointerEvents='auto'
+mini.onclick=()=>{if(active){sheet.showModal();draw()}}
+sheet.onclick=e=>{
+ if(e.target===big){
+ const r=big.getBoundingClientRect()
+ navigatorMap.select(((e.clientX-r.left)/r.width-.5)*span,((e.clientY-r.top)/r.height-.5)*span)
+ }
+ sheet.close();draw()
+}
 import regions from './regions.cjs'
 import {cityName} from './buildings.js'
 import atlas from './atlas.png'
@@ -1356,8 +1407,10 @@ function capture(){
 }
 
 function draw(){
- m.setTransform(2,0,0,2,0,0)
- m.fillStyle='#111833';m.fillRect(0,0,300,300);m.save();m.translate(150,150);m.rotate(-heading(x,z,yaw));const scale=.46;m.scale(scale,scale);let [u,w]=warp(x,z);m.translate(-u,-w)
+ const full=sheet.open,canvas=full?big:mini,f=canvas.width/300
+ m=canvas.getContext('2d')
+ m.setTransform(f,0,0,f,0,0)
+ m.fillStyle='#111833';m.fillRect(0,0,300,300);m.save();m.translate(150,150);const angle=heading(x,z,yaw);if(!full)m.rotate(-angle);const scale=full?300/span:.46;m.scale(scale,scale);let [u,w]=warp(x,z);if(!full)m.translate(-u,-w)
  m.strokeStyle='#7687aa';m.lineWidth=22
  for(let i=-320;i<=320;i+=160)for(let k of [0,1]){
  m.beginPath();for(let j=-330;j<=330;j+=5)m.lineTo(...warp(k?i:j,k?j:i));m.stroke()}
@@ -1374,7 +1427,10 @@ function draw(){
  const [a,b]=warp(...locate(job)),k=Math.min(1,245/hypot(a-u,b-w))
  m.beginPath();m.arc(u+(a-u)*k,w+(b-w)*k,18,0,2*pi);m.fillStyle='#ff2988';m.fill();m.strokeStyle='white';m.lineWidth=4;m.stroke()
  }
- m.restore();m.fillStyle='white';m.beginPath();m.moveTo(150,122);m.lineTo(169,171);m.lineTo(150,162);m.lineTo(131,171);m.closePath();m.strokeStyle='#102536';m.lineWidth=6;m.stroke();m.fill()
+ navigatorMap.draw(m,u,w)
+ m.restore();m.save()
+ if(full){m.translate(150+u*scale,150+w*scale);m.rotate(angle);m.scale(.45,.45);m.translate(-150,-150)}
+ m.fillStyle='white';m.beginPath();m.moveTo(150,122);m.lineTo(169,171);m.lineTo(150,162);m.lineTo(131,171);m.closePath();m.strokeStyle='#102536';m.lineWidth=6;m.stroke();m.fill();m.restore()
 }
 import {launch,tickFlight} from './flight.mjs'
 import roadster from './roadster.glb'
@@ -1404,7 +1460,7 @@ function fly(){
  plane.rotation.set(0,-heading(flight.x,flight.z,flight.y),0)
 }
 $('settings').onclick=()=>{
- if(!active||parking&&parking.phase!==8)return
+ if(!active||parking&&parking.phase!==8&&parking.phase!==4)return
  $('manual').checked=manualChoice
  $('consumption').value=consumption
  $('battery').value=+player.soc.toFixed(2);$('delay').value=returnDelay
@@ -1421,6 +1477,7 @@ $('manual').onchange=e=>{
  manualChoice=e.target.checked
  try{localStorage.tifManual=manualChoice?'1':'0'}catch{}
  routePower=false
+ takeOver(true)
  if(turning||parking)return
  manual=manualChoice;clearAssist();pilot={}
  if(!manual&&!walk){
