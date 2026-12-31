@@ -194,17 +194,17 @@ function sit(g,lotus){
 }
 driver.position.set(-.37,-.47,-.05);sit(driver,false)
 const spots=[[.4,-.47,-.05],[-.5,-.47,.81],[0,-.47,.81],[.5,-.47,.81],[-.42,.51,-.47],[.42,.51,-.47],[-.42,.51,.51],[.42,.51,.51],[-.41,-.09,-1.49],[.41,-.09,-1.49]]
-function board(b){
- const n=crew.length,seat=robot()
+function board(b,n=crew.length){
+ const seat=robot()
  seat.traverse(o=>{if(o.isMesh&&o.material.color.getHex()===0xe6eaf2)o.material.color.copy(b.colors[0])})
  if(n<10){seat.position.set(...spots[n]);sit(seat,n>=4);player.add(seat)}
  else seat.position.copy(player.position)
- crew.push({seat,b});b.passenger=true
+ crew.push({seat,b,n});b.passenger=true
 }
 function company(dt,inside){
  if(driver.parent!==player)player.add(driver)
  driver.visible=started&&!inside&&!walk&&!me.visible&&!player.removed
- crew.forEach(({seat},i)=>{
+ crew.forEach(({seat,n:i})=>{
  if(i<10){if(seat.parent!==player)player.add(seat);return}
  const j=i-10,l=(j%2?1:-1)*2.1,d=Math.floor(j/2)*1.3
  const a=player.position.x+cos(yaw)*l-sin(yaw)*d,c=player.position.z+sin(yaw)*l+cos(yaw)*d
@@ -562,6 +562,8 @@ function cancelWalk(){
 }
 import {selectVehicle,runPath,robotBox,doors} from './transfer.js'
 import {lines} from './dialogue.mjs'
+import {pursuit as passengerPursuit} from './pursuit.js'
+const chase=passengerPursuit()
 let guest=null,visiblePeople=[],talkLine=null
 const conversation=$('conversation')
 function dismiss(){
@@ -582,36 +584,37 @@ function chat(n){
  speak(a,[[b,()=>speak(c,[[d,more],['Mai povestește!',()=>chat(n+2)],bye])],['Schimbăm subiectul?',more],bye])
 }
 function invite(b){
- if(!active||visit.active||parking||turning||routePower||!b.last)return
- if(guest){tell('Un robot vine deja');return}
- if(b.passenger)return
- if(walk)walk.speed=0
- else{v=player.v=body.acc=0;clearAssist()}
- keys={}
+ if(!active||visit.active||rescue||parking?.to||!b.last||b.passenger||chase.runners.has(b))return
+ if(!walk){
+ chase.invite(b,crew.length+chase.runners.size)
+ tell('Spre mașină · '+chase.runners.size)
+ return
+ }
+ if(guest||parking)return
+ walk.speed=0;keys={}
  const [a,c,r]=b.last
- guest={b,a,c,r,car:walk?null:player,home:{x:a,z:c},retry:0,started:sim}
- tell(walk?'Vine să vorbiți':'Robotul vine la portieră')
+ guest={b,a,c,r,home:{x:a,z:c},retry:0,started:sim}
+ tell('Vine să vorbiți')
 }
 function meet(dt){
+ if(!walk&&!parking?.to&&!rescue)chase.update(dt,sim,player,streets,(b,n)=>{
+ board(b,n);tell('Grup · '+crew.length)
+ })
  if(!guest)return
  const g=guest,b=g.b
- if(!g.returning&&(!!walk===!!g.car||g.car&&g.car!==player||parking||abs(v)>1&&!walk||walk?.speed>1))dismiss()
+ if(!g.returning&&(!walk||parking||walk.speed>1))dismiss()
  if(!conversation.hidden)return
  if(!g.path&&sim>=g.retry){
  g.retry=sim+1.5
- const ends=g.returning?[g.home]:g.car?null:Array.from({length:12},(_,i)=>({x:x+1.85*cos(i*pi/6),z:z+1.85*sin(i*pi/6)}))
- const seat=[0,1,2,3,1,3,1,3,0,0][crew.length]??0
- g.path=runPath(streets,null,g.car,{x:g.a,z:g.c},null,ends,true,seat)
- if(!g.path&&g.car&&!g.returning){
- g.path=[doors(g.car,()=>true,seat)[0]];g.hop=true
- }
- if(!g.path){if(!g.returning&&sim-g.started>9){tell('Drum blocat · încearcă din nou');dismiss()}return}
+ const ends=g.returning?[g.home]:Array.from({length:12},(_,i)=>({x:x+1.85*cos(i*pi/6),z:z+1.85*sin(i*pi/6)}))
+ g.path=runPath(streets,null,null,{x:g.a,z:g.c},null,ends,true)
+ if(!g.path){if(!g.returning&&sim-g.started>9)dismiss();return}
  }
  if(!g.path)return
  if(g.path.length){
  const end=g.path[0],dx=end.x-g.a,dz=end.z-g.c,d=hypot(dx,dz),f=Math.min(1,dt*3.4/(d||1))
  const a=g.a+dx*f,c=g.c+dz*f
- if(!g.hop&&streets.hit(robotBox(a,c))){g.path=null;g.retry=sim+.35;return}
+ if(streets.hit(robotBox(a,c))){g.path=null;g.retry=sim+.35;return}
  if(d>.001)g.r=Math.atan2(dx,-dz)
  g.a=a;g.c=c
  if(d<.01||f===1)g.path.shift()
@@ -619,10 +622,7 @@ function meet(dt){
  }
  if(g.returning){guest=null;return}
  g.r=Math.atan2(x-g.a,g.c-z)
- if(!g.car){chat(b.serial);return}
- if(!g.boarding){g.boarding=sim;return}
- if(sim-g.boarding<.65)return
- board(b);guest=null;tell('Grup · '+crew.length)
+ chat(b.serial)
 }
 function tapWorld(ray,limit){
  if(rescue||!active||visit.active||!conversation.hidden)return false
@@ -883,7 +883,7 @@ function play(run){
  lift.stop();rescue=null;document.body.classList.remove('lifting')
  for(const g of removedCars.splice(0)){g.removed=false;fleet.push(g)}
  fleet.sort((a,b)=>a.idNo-b.idNo)
- guest=null;dismiss();for(const {b,seat} of crew.splice(0)){b.passenger=false;seat.removeFromParent()}
+ chase.runners.clear();guest=null;dismiss();for(const {b,seat} of crew.splice(0)){b.passenger=false;seat.removeFromParent()}
 navigatorMap.clear();manual=manualChoice;roomUntil=stoppedFor=nextReview=nextExit=0;routePower=false;nextPark=8;parking=null;walkQueued=false;redStop=null;skidAt=0;tracking.reset();cabin=false;view=0;
  flight=null;nextLaunch=10;airTime=0
  turning=null
@@ -1677,7 +1677,7 @@ function frame(now){
  let people=[]
  if(active)meet(dt)
  for(let b of walkers){
- if(b.passenger||b===guest?.b)continue
+ if(b.passenger||b===guest?.b||chase.runners.has(b))continue
  if(abs(b.cx-x)>180||abs(b.cz-z)>180){b.last=null;continue}
  const old=b.s
  if(active&&!rescue&&conversation.hidden)b.s+=b.vel*dt
@@ -1696,13 +1696,16 @@ function frame(now){
  if(guest){
  const {a,c,r,b}=guest
  crowdBoxes.push(streets.add(robotBox(a,c)))
- const k=guest.boarding&&!guest.returning?smooth(clamp((sim-guest.boarding)/.65,0,1)):0
- people.push({a:a+(x-a)*k*.47,c:c+(z-c)*k*.47,r,d:hypot(a-x,c-z),b,lift:guest.hop&&guest.path?.length?2:0,step:guest.path?.length?sin(sim*10):0})
+ people.push({a,c,r,d:hypot(a-x,c-z),b,step:guest.path?.length?sin(sim*10):0})
+ }
+ for(const {a,c,r,b,k=0,lift=0} of chase.runners.values()){
+ const f=smooth(k)*.47
+ people.push({a:a+(player.position.x-a)*f,c:c+(player.position.z-c)*f,r,b,d:hypot(a-x,c-z),lift,step:sin(sim*13)})
  }
  visiblePeople=people
  people.sort((a,b)=>a.d-b.d)
  renderCrowd(people);if(talkLine){$('speech').hidden=true;audio.robotVoice(talkLine,1,0,'guest'+talkLine)}
- else if(crew.length&&active&&!walk&&!rescue){$('speech').hidden=true;audio.monologue(inside)}
+ else if(crew.some(o=>o.n===0)&&active&&!walk&&!rescue){$('speech').hidden=true;audio.monologue(inside)}
  else talk(people,C,sim,active&&!parking,walk,x,z)
  beacon.visible=!!walk;gate.visible=mode&&!walk
  if(walk){let target=options[choice];beacon.position.copy(target.position);beacon.position.y=2.65
