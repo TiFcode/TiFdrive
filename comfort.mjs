@@ -34,3 +34,21 @@ export function ceiling(p,back,speed){
  }
  return limit
 }
+
+// Recover guidance after a driver override without snapping the vehicle sideways.
+export function alignment(x,z,y){
+ const angle=round(y/(PI/2))*PI/2,h=abs(sin(angle))>.5
+ const cross=h?z:x,sign=round(h?sin(angle):cos(angle))
+ const offset=(cross-round(cross/160)*160)*sign-4
+ return {angle,h,sign,offset}
+}
+export function rejoin(p,ds){
+ const {angle,h,sign,offset}=p.align
+ const d=abs(ds),turn=Math.atan2(sin(angle-p.y),cos(angle-p.y))
+ const shift=min(abs(offset),d*.46)*Math.sign(offset)
+ const forward=Math.sign(ds)*sqrt(max(0,d*d-shift*shift))
+ p.x+=sin(angle)*forward-(h?0:shift*sign)
+ p.z-=cos(angle)*forward+(h?shift*sign:0)
+ p.y+=Math.sign(turn)*min(abs(turn),d*.18)
+ p.align=abs(offset-shift)<.001&&abs(angle-p.y)<.001?null:{...p.align,offset:offset-shift}
+}

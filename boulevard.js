@@ -1,6 +1,8 @@
 import {nearCircle} from './circles.mjs'
 import * as T from 'three'
 import {warp,move} from './pilot.mjs'
+import {outside,guideRing} from './ring.mjs'
+import {rejoin} from './comfort.mjs'
 export function gardens(scene,box){
  let seed=8123
  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
@@ -70,19 +72,32 @@ export function pathRibbon(scene){
  }
  geo.setIndex(idx);geo.setAttribute('position',buf);geo.setAttribute('color',new T.Float32BufferAttribute(colors,4))
  const strip=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide}))
- scene.add(strip);strip.frustumCulled=false
- return (x,z,y,pilot,v,enabled)=>{
+ scene.add(strip);strip.frustumCulled=false;strip.name="guidance"
+ return (x,z,y,pilot,v,enabled,manual,steer,back,pull)=>{
  strip.visible=enabled
  if(!enabled)return
- const q={x,z,y,arc:pilot.arc&&{...pilot.arc},plan:v*3.6<=50?pilot.plan:null}
+ const q={...pilot,x,z,y,arc:pilot.arc&&{...pilot.arc},ring:pilot.ring&&{...pilot.ring}}
+ const ds=back?-1:1
  let count=0
  for(let i=0;i<=32;i++){
- if(Math.max(Math.abs(q.x),Math.abs(q.z))>327)break
+ if(Math.max(Math.abs(q.x),Math.abs(q.z))>809)break
  for(let j=0;j<2;j++){
  const t=(j?1:-1)*1.12,[a,b]=warp(q.x+t*Math.cos(q.y),q.z+t*Math.sin(q.y))
- buf.setXYZ(2*i+j,a,.06,b)
+ buf.setXYZ(2*i+j,a,.105,b)
  }
- count=i;move(q,1,Math.abs(v))
+ count=i
+ if(pull?.path){
+ const p=pull.path[Math.floor(pull.cursor)+(i+1)*6]
+ if(p){q.x=p.a;q.z=p.z;q.y=p.y;continue}
+ move(q,.5,0);continue
+ }
+ if(manual&&!pull){
+ q.y+=ds*Math.tan(steer)/2.875;move(q,ds,0)
+ }else if(outside(q.x,q.z)||q.ring){
+ q.align=null
+ for(let k=0;k<5;k++)guideRing(q,ds*.2)
+ }else if(q.align)rejoin(q,ds)
+ else move(q,ds,0)
  }
  geo.setDrawRange(0,count*6);buf.needsUpdate=true
  }
