@@ -1,3 +1,4 @@
+import {nearCircle} from './circles.mjs'
 import * as T from 'three'
 import {warp} from './pilot.mjs'
 const {abs,hypot,round}=Math
@@ -30,9 +31,11 @@ export function selectVehicle(camera,cars,choose,other){
  if(!other?.(ray.ray,best)&&car)choose(car)
  })
 }
-function doors(g,free){
+export function doors(g,free=()=>true,seat=-1){
  const result=[],b=g.bounds
- for(const side of [-1,1])for(const offset of [.55,0,-.55]){
+ const rear=seat>=1
+ const sides=seat===2?[-1,1]:[seat===-1||seat===1?-1:1]
+ for(const side of sides)for(const offset of (rear?[-.82,-.63,-1]:[.38,.2,.56])){
  let {x,z}=g.position
  const u=b.x+side*b.c*1.91+offset*b.s,w=b.z+side*b.s*1.91-offset*b.c
  // Invert the street warp near the rendered door.
@@ -48,8 +51,13 @@ function doors(g,free){
  }
  return result
 }
-export function runPath(grid,from,to,start,skip,goals,visitor=false){
- const free=(x,z)=>abs(x)<329&&abs(z)<329&&Math.min(abs(x-round(x/160)*160),abs(z-round(z/160)*160))<(visitor?18.5:13.7)&&!grid.hit(robotBox(x,z),skip)
+export function runPath(grid,from,to,start,skip,goals,visitor=false,seat=-1){
+ const free=(x,z)=>{
+ if(abs(x)>814||abs(z)>814)return false
+ const n=nearCircle(x,z,19)
+ const road=n?hypot(x-n.x,z-n.z)>n.r-6:Math.min(abs(x-round(x/160)*160),abs(z-round(z/160)*160))<18.5
+ return road&&!grid.hit(robotBox(x,z),skip)
+ }
  function clear(a,b){
  for(let i=1;i<8;i++){
  const t=i/8,box=robotBox(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t)
@@ -58,7 +66,7 @@ export function runPath(grid,from,to,start,skip,goals,visitor=false){
  }
  return true
  }
- const ends=goals?goals.filter(p=>free(p.x,p.z)):doors(to,free),starts=start?[start]:doors(from,free)
+ const ends=goals?goals.filter(p=>free(p.x,p.z)):doors(to,free,seat),starts=start?[start]:doors(from,free)
  if(!ends.length||!starts.length)return
  const queue=[],seen=new Map()
  const add=(x,z,parent,cost)=>{

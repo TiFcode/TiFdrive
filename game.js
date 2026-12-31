@@ -560,13 +560,13 @@ function cancelWalk(){
  }
  tell('WALK anulat')
 }
-import {selectVehicle,runPath,robotBox} from './transfer.js'
+import {selectVehicle,runPath,robotBox,doors} from './transfer.js'
 import {lines} from './dialogue.mjs'
 let guest=null,visiblePeople=[],talkLine=null
 const conversation=$('conversation')
 function dismiss(){
  conversation.hidden=true;talkLine=null
- if(guest){guest.returning=true;guest.path=null;guest.retry=0;keys={}}
+ if(guest){guest.returning=true;guest.hop=false;guest.path=null;guest.retry=0;keys={}}
 }
 function speak(text,options){
  talkLine=text;conversation.hidden=false
@@ -600,14 +600,18 @@ function meet(dt){
  if(!g.path&&sim>=g.retry){
  g.retry=sim+1.5
  const ends=g.returning?[g.home]:g.car?null:Array.from({length:12},(_,i)=>({x:x+1.85*cos(i*pi/6),z:z+1.85*sin(i*pi/6)}))
- g.path=runPath(streets,null,g.car,{x:g.a,z:g.c},null,ends,true)
+ const seat=[0,1,2,3,1,3,1,3,0,0][crew.length]??0
+ g.path=runPath(streets,null,g.car,{x:g.a,z:g.c},null,ends,true,seat)
+ if(!g.path&&g.car&&!g.returning){
+ g.path=[doors(g.car,()=>true,seat)[0]];g.hop=true
+ }
  if(!g.path){if(!g.returning&&sim-g.started>9){tell('Drum blocat · încearcă din nou');dismiss()}return}
  }
  if(!g.path)return
  if(g.path.length){
  const end=g.path[0],dx=end.x-g.a,dz=end.z-g.c,d=hypot(dx,dz),f=Math.min(1,dt*3.4/(d||1))
  const a=g.a+dx*f,c=g.c+dz*f
- if(streets.hit(robotBox(a,c))){g.path=null;g.retry=sim+.35;return}
+ if(!g.hop&&streets.hit(robotBox(a,c))){g.path=null;g.retry=sim+.35;return}
  if(d>.001)g.r=Math.atan2(dx,-dz)
  g.a=a;g.c=c
  if(d<.01||f===1)g.path.shift()
@@ -622,6 +626,11 @@ function meet(dt){
 }
 function tapWorld(ray,limit){
  if(rescue||!active||visit.active||!conversation.hidden)return false
+ if((!parking||parking.phase===4)&&!turning&&plane.visible&&flight&&ray.intersectsBox(new T.Box3().setFromObject(plane))){
+ chooseCar({position:new V(flight.x,0,flight.z),v:0,idNo:'Roadster'})
+ if(parking){parking.air=true;airTime=sim;cabin=false;tell('Roadster · te așteaptă')}
+ return true
+ }
  let best=limit,action
  const hit=new V(),box=new T.Box3()
  function test(u,w,height,width,cb){
@@ -642,34 +651,107 @@ selectVehicle(C,()=>fleet,chooseCar,tapWorld)
 function chooseCar(car){
  if(rescue)return
  if(visit.active)return
- if(!active||parking||turning||car===player||car.bike)return
+ if(!active||car===player&&!walk||car.bike)return
+ takeOver()
+ if(parking||turning)return
  routePower=false;walkQueued=false;clearAssist();keys={};stopPursuit()
  parking={to:car,phase:9,elapsed:0}
  tell('Spre Highland #'+car.idNo)
 }
+function runnerPath(q,from,start,skip,ends){
+ const path=runPath(streets,from,q.to,start,skip,ends)
+ if(path)return path
+ // Keep the seat-specific destination; hop over a closed row of vehicles.
+ q.vault=true
+ const loose=runPath({hit:()=>false},from,q.to,start,null,ends)
+ if(loose)return loose
+ return [start||doors(from)[0],ends?.[0]||doors(q.to)[0]]
+}
+function airborne(q,dt){
+ const h=roofHeight+2-2.1
+ if(q.phase===13){
+ tickFlight(flight,dt)
+ airTime=sim
+ }
+ let k=smooth(clamp(q.elapsed/.72,0,1))
+ if(q.phase===14){
+ const [a,b]=q.landing
+ x=q.release.x+(a-q.release.x)*k;z=q.release.z+(b-q.release.z)*k
+ me.position.set(x,h*(1-k)+.2*k+sin(pi*k)*.32,z)
+ pose(me,0);me.limbs[0].rotation.x=me.limbs[2].rotation.x=pi*(1-k)
+ if(k>=1){
+ streets.remove(q.pad)
+ parking=null;finishWalk(q.dest);walk.speed=0
+ me.position.set(a,.2,b);footBox=streets.add(robotBox(a,b))
+ glide.ready=false;camYaw=yaw;keys={};tell('Pe jos · Atinge o mașină')
+ }
+ return
+ }
+ if(q.phase===12&&k>=1){q.phase=13;q.elapsed=0;keys={};notice=0;$('msg').textContent=''}
+ if(q.phase===13)k=1
+ x=flight.x;z=flight.z;yaw=flight.y
+ camYaw=ease(camYaw,yaw,4,dt)
+ me.position.set(x,.04+(h-.04)*k,z);me.rotation.set(0,-yaw,0)
+ pose(me,0)
+ me.limbs[0].rotation.x=me.limbs[2].rotation.x=pi*k
+ me.limbs[1].rotation.x=-.25*k;me.limbs[3].rotation.x=-.39*k
+}
+function releaseRide(){
+ const q=parking
+ if(q?.phase!==13)return
+ let best=Infinity
+ for(const off of [0,2,-2,4,-4,7,-7,11,-11,16,-16,22,-22]){
+ const dest=footpath(x+off*sin(yaw),z-off*cos(yaw))
+ const [a,b]=footPoint(...sidewalk(dest)),d=hypot(a-x,b-z)
+ if(d>=best||streets.hit(robotBox(a,b)))continue
+ best=d;q.dest=dest;q.landing=[a,b]
+ }
+ if(!q.dest){
+ q.dest=footpath(x,z);q.landing=footPoint(...sidewalk(q.dest))
+ }
+ q.pad=streets.add(robotBox(...q.landing))
+ q.release={x,z};q.phase=14;q.elapsed=0
+}
+window.addEventListener('pointerdown',e=>{
+ if(active&&parking?.phase===13){
+ e.stopImmediatePropagation();e.preventDefault();releaseRide()
+ }
+},true)
+window.addEventListener('click',e=>{
+ if(parking?.phase===14){e.preventDefault();e.stopImmediatePropagation()}
+},true)
+
 function handoff(q,dt){
  const to=q.to
+ if(q.air&&q.phase>=12)return airborne(q,dt)
  if(q.phase===9){
+ if(to.curb)to.v=0
  if(!walk&&abs(v)>.01){
  v=Math.sign(v)*Math.max(0,abs(v)-dt*10)
  x+=sin(yaw)*v*dt;z-=cos(yaw)*v*dt
  player.position.set(x,0,z);player.v=v
  }
  if(abs(to.v)>.01||!walk&&abs(v)>.01)return
- const path=runPath(streets,player,to,walk?{x,z}:null,footBox)
- if(!path){parking=null;to.v=0;tell('Portieră blocată · alege altă mașină');return}
+ const startAt=walk?{x:me.position.x,z:me.position.z}:null
+ const ends=q.air?[{x:flight.x,z:flight.z}]:null
+ const path=runnerPath(q,walk?null:player,startAt,footBox,ends)
+ if(!path)return
  streets.remove(footBox);footBox=null
  q.path=path;q.elapsed=0;q.phase=walk?11:10
  walk=null;protect(null);me.visible=true;stride=0;lastStep=0
  const start=path.shift()
  x=start.x;z=start.z;v=player.v=0
- q.runner=streets.add(robotBox(x,z))
+ q.runner=q.vault?null:streets.add(robotBox(x,z))
  me.position.set(x,.04,z)
  me.rotation.y=-Math.atan2(x-player.position.x,player.position.z-z)
  }
  if(q.phase===10||q.phase===12){
  const u=smooth(clamp(q.elapsed/.83,0,1)),enter=q.phase===12
  const lean=enter?u:1-u
+ if(enter){
+ const b=to.bounds
+ me.position.x=x+b.c*.8*u;me.position.z=z+b.s*.8*u
+ }
  me.position.y=.04+.06*sin(pi*u)
  me.rotation.x=-.25*lean;pose(me,sin(u*pi))
  if(u<1)return
@@ -691,25 +773,27 @@ function handoff(q,dt){
  }
  const next=q.path[0]
  if(!next){
+ if(q.air){streets.remove(q.runner);q.runner=null}
  q.phase=12;q.elapsed=0;me.rotation.y=-Math.atan2(to.position.x-x,z-to.position.z);return
  }
  const dx=next.x-x,dz=next.z-z,len=hypot(dx,dz)
  const ratio=Math.min(1,dt*4.4/Math.max(.001,len)),a=x+dx*ratio,b=z+dz*ratio
  const box=robotBox(a,b)
- if(streets.hit(box,q.runner)){
+ if(!q.vault&&streets.hit(box,q.runner)){
  if(sim>=(q.retry||0)){
  q.retry=sim+.65
- const path=runPath(streets,null,to,{x,z},q.runner)
+ const path=runnerPath(q,null,{x,z},q.runner,q.air?[{x:flight.x,z:flight.z}]:null)
  if(path)q.path=path.slice(1)
  }
  return
  }
- streets.remove(q.runner);q.runner=streets.add(box)
+ streets.remove(q.runner);q.runner=q.vault?null:streets.add(box)
  x=a;z=b;stride+=ratio*len
  if(len>.001)yaw=Math.atan2(dx,-dz)
  camYaw=ease(camYaw,yaw,3,dt)
  me.rotation.y=ease(me.rotation.y,-yaw,14,dt)
- me.position.set(x,.045+.055*abs(sin(stride*3.4)),z)
+ const hop=q.vault?2.45*smooth(Math.min(1,stride/1.5,q.path.length>3?1:(len+(q.path.length-1)*.5)/1.5)):0
+ me.position.set(x,.045+.055*abs(sin(stride*3.4))+hop,z)
  pose(me,1.35*sin(stride*3.4))
  if(stride-lastStep>.95){audio.tread();lastStep=stride}
  if(ratio===1)q.path.shift()
@@ -792,21 +876,7 @@ function finishWalk(dest){
 function change(){
  if(!active||turning||parking)return
  if(!walk){routePower=false;parkStart();return}
- {
- streets.remove(footBox);footBox=null
- let prev=player;player=options[choice];player.circle=null;if(player===cop)stopPursuit()
- if(player.curb){
- const start=me.position.clone()
- player.pull=null;protect(null);walk=null
- x=player.position.x;z=player.position.z;yaw=-player.rotation.y;v=player.v=0
- resetBody();parked=true;displayGear()
- parking={phase:3,start,elapsed:0,duration:clamp(start.distanceTo(player.position)/3,1.4,3)}
- ui();return
- }
- player.pull=null;player.cruiseLimit=null;protect(null);player.park=false;x=player.position.x;z=player.position.z;yaw=-player.rotation.y;v=player.v
- walk=null;me.visible=false;cool=2;tell('Highland #'+player.idNo)
- }
- resetBody();if(!walk&&player.bend){pilot.arc=player.bend.arc;player.bend=null}ui()
+ chooseCar(options[choice])
 }
 function pause(){if(visit.active)$('homeCity').click();window.speechSynthesis?.cancel();cancelDrag();active=false;keys={};audio.quiet();$('panel').hidden=false;$('resume').hidden=!started}
 function play(run){
@@ -1507,9 +1577,10 @@ function fly(){
  flight=launch(x,z,yaw,average*1.1);airTime=sim
  }
  if(!flight)return
+ if(parking?.air&&parking.phase!==14)airTime=sim
  while(airTime<sim){const dt=Math.min(.01,sim-airTime);tickFlight(flight,dt);airTime+=dt}
  const [a,b]=warp(flight.x,flight.z)
- if(flight.turns&&hypot(flight.x-x,flight.z-z)>185){flight=null;nextLaunch=sim+30;return}
+ if(!parking?.air&&flight.turns&&hypot(flight.x-x,flight.z-z)>185){flight=null;nextLaunch=sim+30;return}
  plane.visible=true
  jets.forEach((jet,i)=>jet.scale.y=1.48+.31*sin(sim*35+i*2)+.16*cos(sim*61+i))
  plane.position.set(a,roofHeight+2+plane.userData.half,b)
@@ -1583,6 +1654,7 @@ function frame(now){
  const side=parking.phase===2?-.69:-.47
  offset.set(-sin(orbit+side)*8,4.6,cos(orbit+side)*8)
  aimAt.set(0,1,0)
+ if(parking.air&&parking.phase>=12){offset.y=3.1;aimAt.y=2.8}
  }
  glide.follow(C,focus,offset,aimAt,dt)
  if(!inSeat())freeLook(C,glide.center,dt,walk)}
@@ -1625,7 +1697,7 @@ function frame(now){
  const {a,c,r,b}=guest
  crowdBoxes.push(streets.add(robotBox(a,c)))
  const k=guest.boarding&&!guest.returning?smooth(clamp((sim-guest.boarding)/.65,0,1)):0
- people.push({a:a+(x-a)*k*.73,c:c+(z-c)*k*.73,r,d:hypot(a-x,c-z),b,step:guest.path?.length?sin(sim*10):0})
+ people.push({a:a+(x-a)*k*.47,c:c+(z-c)*k*.47,r,d:hypot(a-x,c-z),b,lift:guest.hop&&guest.path?.length?2:0,step:guest.path?.length?sin(sim*10):0})
  }
  visiblePeople=people
  people.sort((a,b)=>a.d-b.d)
@@ -1649,7 +1721,7 @@ function frame(now){
  $('level').style.background=pct<=10?'#ff424f':pct<=20?'#ff982e':'#32da83'
  $('soc').textContent=pct+'%'
  $('plug').textContent=phase===8?'↗':routePower?'×':'⚡'
- $('guide').textContent=!active?'':parking?.to?['OPRIRE','COBORÂRE','ALERG SPRE #'+parking.to.idNo,'URCARE'][phase-9]:phase>=5?['CONECTARE','⚡ ÎNCĂRCARE','DECONECTARE','▲ IEȘIRE ↗'][phase-5]:routePower?'⚡ SPRE STAȚIE':parking?[parking.station?'⚡ PARCARE':'WALK · '+Math.ceil(abs(parking.origin+parking.delta-player.position[parking.axis]*parking.dir))+' m',parking.front?'PARCARE · D':'PARCARE · R','COBORÂRE','URCARE',player.pull?.stage===2?'◀ AȘTEPT BANDA':'◀ IEȘIRE DIN PARCARE'][parking.phase]:pending!==null?(pending?'R':'D')+' → '+round(target*3.6)+' km/h · ▲▼':uRequest?'FRÂNARE · 180°':recover?'REVENIRE':parked?'P · PARCARE':turning?'↶ 180°':walk?(walk.path?.cross&&!walk.path.clear?'AȘTEAPTĂ · TRECERE':walk.turn?(walk.turn<0?'◀ STÂNGA':'DREAPTA ▶'):'WALK · ↑ ↓'):warning||(q?(q.side<0?'◀ STÂNGA':'DREAPTA ▶')+' · AUTO':pilot.arc?'VIRAJ ASISTAT':manual?'MANUAL':reverse?'◀ MARȘARIER':'↑ GHIDARE ACTIVĂ')
+ $('guide').textContent=!active?'':parking?.air?(phase===13?'ATINGE PENTRU COBORÂRE':phase===14?'COBORÂRE':'SPRE ROADSTER'):parking?.to?['OPRIRE','COBORÂRE','ALERG SPRE #'+parking.to.idNo,'URCARE'][phase-9]:phase>=5?['CONECTARE','⚡ ÎNCĂRCARE','DECONECTARE','▲ IEȘIRE ↗'][phase-5]:routePower?'⚡ SPRE STAȚIE':parking?[parking.station?'⚡ PARCARE':'WALK · '+Math.ceil(abs(parking.origin+parking.delta-player.position[parking.axis]*parking.dir))+' m',parking.front?'PARCARE · D':'PARCARE · R','COBORÂRE','URCARE',player.pull?.stage===2?'◀ AȘTEPT BANDA':'◀ IEȘIRE DIN PARCARE'][parking.phase]:pending!==null?(pending?'R':'D')+' → '+round(target*3.6)+' km/h · ▲▼':uRequest?'FRÂNARE · 180°':recover?'REVENIRE':parked?'P · PARCARE':turning?'↶ 180°':walk?(walk.path?.cross&&!walk.path.clear?'AȘTEAPTĂ · TRECERE':walk.turn?(walk.turn<0?'◀ STÂNGA':'DREAPTA ▶'):'WALK · ↑ ↓'):warning||(q?(q.side<0?'◀ STÂNGA':'DREAPTA ▶')+' · AUTO':pilot.arc?'VIRAJ ASISTAT':manual?'MANUAL':reverse?'◀ MARȘARIER':'↑ GHIDARE ACTIVĂ')
  $('guide').className=!walk&&warning?'danger':''
  $('region').textContent=started?'CITY TOUR'+' · PORT AURORA':'PORT AURORA'
  tour()
@@ -1667,6 +1739,10 @@ function frame(now){
  const dest=pilot.ring.b.i
  $('guide').textContent='↻ '+(pilot.ring.choice<0?'STÂNGA':pilot.ring.choice>0?'DREAPTA':'ÎNAINTE')+' · ◀ ▶'
  }
+ }
+ if(parking?.air&&parking.phase===13){
+ $('hud').textContent='ROADSTER · AUTO'
+ $('speed').textContent=round(flight.v*3.6)
  }
  draw();fly()
  const save=[]

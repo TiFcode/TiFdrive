@@ -1,3 +1,4 @@
+import {airCorridor} from './gps.mjs'
 import * as T from 'three'
 import {rotorSound} from './sound.js'
 const V=T.Vector3,up=new V(0,1,0),{sin,cos,PI}=Math
@@ -42,22 +43,30 @@ export function airlift(scene){
  box(arm,3.55,0,0,7,.1,.38,black);box(arm,6.85,0,0,.52,.11,.4,gold)
  }
  }
- let cargo
+ let cargo,route,anchor
  function stop(){
  rig.visible=false;rotorSound(null)
  if(cargo){rig.remove(cargo);cargo=null}
  }
  function show(t,car,camera,heading,side,origin){
- if(!cargo){cargo=car.shell.clone();cargo.visible=true;rig.add(cargo)}
- rig.visible=true;rig.position.copy(origin);rig.rotation.y=-heading
- const arrival=ease(t/5),rise=ease((t-8)/4),away=ease((t-11)/9)
- const y=rise*13+away*92,z=(1-arrival)*155-away*740
- heli.position.set(0,10+y+(1-arrival)*32+.13*sin(t*3),z)
- heli.rotation.x=-.07*sin(PI*away)
+ if(!cargo){
+ // Preserve the GLB pivot, scale and intrinsic orientation inside the sling.
+ cargo=new T.Group();cargo.add(car.shell.clone());cargo.children[0].visible=true;rig.add(cargo)
+ anchor=new V(car.bounds.x,0,car.bounds.z)
+ route=airCorridor(anchor.x,anchor.z)
+ rig.rotation.y=-car.bounds.y
+ }
+ const arrival=1-ease(t/5),rise=ease((t-8)/4),away=ease((t-12)/7)
+ const distance=arrival*Math.min(140,route.total)+route.total*away
+ const {u,w}=route.at(distance)
+ rig.visible=true;rig.position.set(u,0,w)
+ const y=rise*14+away*96
+ heli.position.set(0,10+y+arrival*42,0)
+ heli.rotation.x=0
  rotors.forEach((g,i)=>g.rotation.y=(i?1:-1)*t*9.5)
  cargo.visible=t>=8;car.visible=!cargo.visible
- cargo.position.set(.35*sin(t*2)*rise,y,-away*740)
- cargo.rotation.set(0,heading+car.rotation.y,.045*sin(t*2.7)*rise)
+ cargo.position.set(0,y,0)
+ cargo.rotation.set(0,0,0)
  cables.visible=t>5
  lines.forEach((m,i)=>{
  const k=i<2?-1:1,j=i%2?-1:1
@@ -67,9 +76,9 @@ export function airlift(scene){
  m.position.lerpVectors(a,b,.5);m.scale.y=a.distanceTo(b);m.quaternion.setFromUnitVectors(up,b.sub(a).normalize())
  })
  const dist=Math.max(24,16/camera.aspect)
- const eye=new V(-side*6,7,dist).applyQuaternion(rig.quaternion).add(origin)
+ const eye=new V(-side*6,7,dist).applyQuaternion(rig.quaternion).add(anchor)
  camera.position.copy(eye)
- camera.lookAt(origin.x,5+rise*9+away*3,origin.z)
+ camera.lookAt(anchor.x,5+rise*9+away*3,anchor.z)
  camera.fov=65;camera.updateProjectionMatrix()
  rotorSound(heli.getWorldPosition(new V()).distanceTo(camera.position))
  }

@@ -62,3 +62,28 @@ export function gps(){
  }
  }
 }
+
+// Shortest road corridor to the city perimeter; use the reverse for approach.
+export function airCorridor(u,w){
+ const start=nearest(u,w),seen=new Map([[start,null]]),queue=[start]
+ let end=start
+ for(const p of queue){
+ end=p
+ if(Math.max(Math.abs(p.u),Math.abs(p.w))>=800)break
+ for(const q of p.edges)if(!seen.has(q)){queue.push(q);seen.set(q,p)}
+ }
+ const path=[]
+ for(let p=end;p;p=seen.get(p))path.push({u:p.u,w:p.w})
+ path.reverse()
+ path.unshift({u,w})
+ const last=path[path.length-1]
+ path.push({u:last.u+(Math.abs(last.u)>=800?Math.sign(last.u)*16:0),w:last.w+(Math.abs(last.w)>=800?Math.sign(last.w)*16:0)})
+ let total=0
+ path.forEach((p,i)=>{if(i)total+=dist(path[i-1],p);p.s=total})
+ return {total,at(s){
+ const i=path.findIndex(p=>p.s>=s)
+ if(i<=0)return i===0?path[0]:path[path.length-1]
+ const a=path[i-1],b=path[i],k=(s-a.s)/(b.s-a.s)
+ return {u:a.u+(b.u-a.u)*k,w:a.w+(b.w-a.w)*k}
+ }}
+}

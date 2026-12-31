@@ -11,9 +11,9 @@ export function crowdRenderer(scene){
  part.position.set(x,y,z);part.scale.set(a,b,c);part.rotation.x=r;part.updateMatrixWorld()
  mesh.setMatrixAt(n,part.matrixWorld);mesh.setColorAt(n++,color)
  }
- for(let {a,c,r,b,step} of people.slice(0,480)){
+ for(let {a,c,r,b,step,lift=0} of people.slice(0,480)){
  const [x,z]=warp(a,c),s=step??(b.pair!=null?0:Math.sin(b.s*4))
- root.position.set(x,.19,z);root.rotation.y=-heading(a,c,r);root.updateMatrixWorld()
+ root.position.set(x,.19+lift,z);root.rotation.y=-heading(a,c,r);root.updateMatrixWorld()
  let [light,dark]=b.colors
  pod(0,1.66,0,.135,.17,.15,0,light);pod(0,1.66,-.064,.127,.148,.118,0,dark)
  pod(0,1.32,0,.231,.25,.145,0,light);pod(0,1.06,0,.18,.18,.11,0,dark)
