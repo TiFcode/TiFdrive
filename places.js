@@ -82,10 +82,6 @@ export function destinations(route,reset){
  box(center,.024,80,5,.02,96,0xcab696)
  label(sign>0?names[0]:'Parcul Fântânii',sign*24,3.8,80).rotation.y=-sign*PI/2
  for(const side of [-1,1]){box(sign*24,1.65,80+side*3.1,.2,3.3,.2,0x21384a);block(sign*24,80+side*3.1,.2,.2)}
- for(const x of [36,52,68,92,108,124])for(const z of [94,116]){
- if((x>110&&z>100)||x===68&&z===94)continue
- tree(sign*x,z)
- }
  for(const x of [40,64,96,120])for(const k of [-1,1]){
  const z=80+k*5
  asset('wooden-park-bench',sign*x,z,1,2.1,1,0,k>0?PI:0);block(sign*x,z,2.1,1)
@@ -93,7 +89,7 @@ export function destinations(route,reset){
  if(sign<0){
  mesh(new T.CylinderGeometry(11,11,.05,48),0xcab696,-80,.025,80)
  asset('stone-garden-fountain',-80,80,4.2,6,6,.05);block(-80,80,6,6)
- for(const x of [38,62,99,117])for(const z of [46,63])tree(-x,z)
+
  }else for(const x of [56,80,104]){
  box(x,.025,75,4,.02,11,0xe3ccac)
  const i=(x-32)/24
@@ -137,25 +133,79 @@ export function destinations(route,reset){
  }
  all.get(id).push([x,z,size,y,turn])
  }
- function tree(x,z){
- scan((x+z)%3?128:103,x,z,7.8,-.12,x*z);block(x,z,2.4,2.4)
- }
  function collection(sign){
- for(const [a,b] of [[37,37],[59,116],[108,114],[127,95],[29,62],[120,35],[96,101],[42,117]]){
- scan(128,sign*a,b,6.1,-.12,a);block(sign*a,b,2.1,2.1)
- for(let j=0;j<7;j++){
- const t=j*2.4,r=2+j*.24
- scan([127,49,135,127,163,50,127][j],sign*(a+r*Math.sin(t)),b+r*Math.cos(t),.45+j*.13,.01,t)
+ let seed=4235+sign
+ const rnd=()=>((seed=seed*16807%2147483647)/2147483647)
+ const shadows=[],pondX=sign>0?55:106,pondZ=105
+ // Soft contact at ground level, shared by every planting in this park.
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=64
+ const ctx=canvas.getContext('2d'),grad=ctx.createRadialGradient(32,32,1,32,32,32)
+ grad.addColorStop(0,'#051807dc');grad.addColorStop(.52,'#061a0c80');grad.addColorStop(1,'#061a0c00')
+ ctx.fillStyle=grad;ctx.fillRect(0,0,64,64)
+ const trails=[]
+ function trail(points,w){
+ const curve=new T.CatmullRomCurve3(points.map(([a,b])=>new T.Vector3(a*sign,.048,b)))
+ const verts=[],uv=[],idx=[]
+ for(let i=0;i<=96;i++){
+ const p=curve.getPointAt(i/96),t=curve.getTangentAt(i/96)
+ trails.push(p)
+ for(const k of [-1,1]){
+ const a=p.x+k*w*t.z,b=p.z-k*w*t.x
+ verts.push(a,p.y,b);uv.push(a/5,b/5)
+ }
+ const j=i*2;if(i)idx.push(j-2,j,j-1,j,j+1,j-1)
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals()
+ const m=path.clone();m.side=T.DoubleSide;const o=new T.Mesh(g,m);scene.add(o)
+ }
+ trail([[29,80],[33,99],[46,119],[65,120],[80,109],[98,118],[122,113],[132,95],[131,80]],1.65)
+ if(sign<0)trail([[29,80],[35,52],[60,37],[80,44],[105,37],[124,52],[131,80]],1.65)
+ const lake=sign>0?1:.72
+ const pool=mesh(new T.CircleGeometry(1,80),0x247f80,sign*pondX,.052,pondZ)
+ pool.rotation.x=-PI/2;pool.scale.set(15*lake,9*lake,1);pool.material.roughness=.68;pool.material.color.setHex(0x215e59)
+ for(let i=0;i<52;i++){
+ const t=i*PI/26,a=pondX+15*lake*cos(t),b=pondZ+9*lake*sin(t)
+ scan(i%4?135:163,sign*a,b,(1.6+rnd()*1.55)*lake,-.35*lake,t)
+ shadows.push([sign*a,b,3])
+ }
+ scan(57,sign*(pondX+10*lake),pondZ-5*lake,2.1,.05,1)
+ const waves=new T.InstancedMesh(new T.CircleGeometry(1,10),new T.MeshStandardMaterial({color:0x54968a}),40)
+ for(let i=0;i<waves.count;i++){
+ const x=(rnd()-.5)*21*lake,z=(rnd()-.5)*10*lake
+ waves.setMatrixAt(i,new T.Matrix4().makeRotationX(-PI/2).scale(new T.Vector3(.25+rnd()*1.1,.048,1)).setPosition(sign*pondX+x,.063,pondZ+z))
+ }
+ scene.add(waves)
+ const reeds=new T.InstancedMesh(new T.ConeGeometry(.053,1,4),new T.MeshStandardMaterial(),1250)
+ for(let i=0;i<reeds.count;i++){
+ const t=Math.floor(i/125)*2.4+rnd()*.41,r=.86+rnd()*.14,h=.35+rnd()*.87
+ reeds.setMatrixAt(i,new T.Matrix4().makeRotationZ((rnd()-.5)*.8).scale(new T.Vector3(1,h,1)).setPosition(sign*(pondX+15*lake*cos(t)*r),h*.43,pondZ+9*lake*sin(t)*r))
+ reeds.setColorAt(i,new T.Color().setHSL(.19+rnd()*.07,.51,.1+rnd()*.18))
+ }
+ scene.add(reeds)
+ const trunks=[];const groves=[[51,113],[61,114],[48,126],[69,129],[86,131],[40,108],[68,113],[96,110],[27,67],[35,49],[35,34],[58,32],[94,32],[124,40],[129,65],[26,100],[37,117],[58,128],[93,127],[128,118],[137,100],[43,89],[68,90],[91,89],[117,89]]
+ if(sign<0)groves.push([56,55],[101,57],[56,102])
+ for(const [a,b] of groves){
+ for(let j=0;j<4;j++){
+ const t=j*2.35+a,r=j?4+rnd()*3:0,u=a+r*cos(t),z=b+r*sin(t)
+ if(trails.some(p=>Math.hypot(p.x-sign*u,p.z-z)<4.4)||abs(u-80)<6||abs(z-80)<9||nearCircle(sign*u,z,14)||sign>0&&u>42&&u<118&&z>38&&z<74)continue
+ if(Math.hypot((u-pondX)/15,(z-pondZ)/9)<lake+.24)continue
+ const h=j?4+rnd()*5:10+rnd()*5
+ scan(128,sign*u,z,h,-h*.19,t);trunks.push([sign*u,z,h])
+ block(sign*u,z,h*.23,h*.23)
+ shadows.push([sign*u,z,h*.95])
+ if(!j)for(let k=0;k<3;k++){
+ const v=t+k*1.6
+ scan(135,sign*(u+2*cos(v)),z+2*sin(v),1.5,-.26,v)
  }
  }
- for(const [a,z,id,d] of [[38,106,27,3],[56,105,57,2.5],[104,105,41,2],[119,101,103,7],[37,53,128,7],[120,56,128,6],[91,120,163,4],[47,34,135,3],[82,32,27,3],[31,93,217,1.8],[119,65,217,1.7]]){
- scan(id,a*sign,z,d,0,a*.12);block(a*sign,z,d*.67,d*.67)
  }
- for(let i=0;i<32;i++){
- const x=(28+i%8*14)*sign,z= i<8?27:i<16?125:i<24?99:112
- const id=[127,49,50,163,135,127,49,50][(i*3+Math.floor(i/8))%8]
- scan(id,x,z,id===127?.8:1.55,0,i*1.7);block(x,z,.85,.85)
- }
+ const timber=new T.InstancedMesh(new T.CylinderGeometry(.017,.036,.52,9),new T.MeshStandardMaterial({color:0x493628}),trunks.length)
+ trunks.forEach(([a,b,h],i)=>timber.setMatrixAt(i,new T.Matrix4().makeScale(h,h,h).setPosition(a,h*.25,b)))
+ scene.add(timber)
+ const shade=new T.InstancedMesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas),transparent:true,depthWrite:false}),shadows.length)
+ shadows.forEach(([a,b,d],i)=>shade.setMatrixAt(i,new T.Matrix4().makeRotationX(-PI/2).scale(new T.Vector3(d,d,1)).setPosition(a,.058,b)))
+ scene.add(shade)
  }
  function exhibit(i){
  for(const side of [-1,1]){
@@ -191,6 +241,7 @@ export function destinations(route,reset){
  function free(side,x,z){
  if(x*side<12||x*side>148||z<12||z>148||nearCircle(x,z,10.99))return false
 
+ if(Math.hypot((x*side-(side>0?55:106))/15,(z-105)/9)<(side>0?1:.72)+.09)return false
  const r=indoors(x,z)
  if(r&&(abs(x-r.x)>9.35||z<42.65||z>69.35&&abs(x-r.x)>1.35))return false
  return !barriers.some(([a,b,c,d])=>abs(a-x)<c&&abs(b-z)<d)
