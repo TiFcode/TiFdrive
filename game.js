@@ -1833,7 +1833,7 @@ function frame(now){
  if(parking.air&&parking.phase>=12){offset.y=3.1;aimAt.y=2.8}
  }
  glide.follow(C,focus,offset,aimAt,dt)
- if(!inSeat())freeLook(C,glide.center,dt,walk)}
+ if(!inSeat()&&!walk?.garden)freeLook(C,glide.center,dt,walk)}
  const inside=cabin&&started&&!walk&&!parking
  company(dt,inside)
  const overview=!inside&&started?clamp((C.position.distanceTo(glide.center)-22)/100,0,1):0
@@ -1972,7 +1972,21 @@ function frame(now){
  while(arm>.15&&!visit.free(walk.garden,x-dx*arm,z-dz*arm))arm-=.15
  const [cx,cz]=warp(x-dx*arm,z-dz*arm),[tx,tz]=warp(x+dx*3,z+dz*3)
  C.position.set(cx,2.1+arm*.26,cz)
- C.lookAt(tx,1.63,tz);sky.position.copy(C.position)
+ C.lookAt(tx,1.63,tz)
+ const eye=new V(wx,1.48,wz)
+ freeLook(C,eye,dt,true)
+ // Trace from the walker to the requested camera, stopping at building walls.
+ const ray=C.position.clone().sub(eye),len=ray.length()
+ const interior=visit.indoors(x,z)
+ for(let t=.12;t<len;t+=.12){
+ const a=eye.x+ray.x*t/len,b=eye.z+ray.z*t/len,h=eye.y+ray.y*t/len
+ const room=visit.indoors(a,b)
+ if((room!==interior&&h<10.4)||(interior&&h>5.56)){
+ C.position.copy(eye).addScaledVector(ray,Math.max(.05,t-.15)/len)
+ C.lookAt(eye);break
+ }
+ }
+ sky.position.copy(C.position)
  }
  showCable(parking,player)
  if(shoot)capture()

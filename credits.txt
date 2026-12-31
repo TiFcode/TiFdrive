@@ -95,3 +95,30 @@ scan253.glb — Conisbrough Castle - medieval fortification — PGSimulation htt
 scan259.glb — Modlin, Modlin Fortness, Tower — zhenkoest https://sketchfab.com/3d-models/49a18052bde14741b8fd49495d08c890
 scan278.glb — Wild Atlantic Way in 3D - Clifden Castle — WildAtlanticWay https://sketchfab.com/3d-models/c875c39f2cea4052a065335b85e96ffd
 scan306.glb — Great Mosque at Kilwa Kisiwani — fuzzelhjb https://sketchfab.com/3d-models/0419ead5dab146388e49336ce9814ce7
+
+Photogrammetry and object scans via Objaverse. Meshes simplified, textures resized and objects scaled. CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ unless CC0. Bronze mouse and crane: Laurence de Maistre.
+prop1.glb — Decorative vase — Andrei Loghin — by https://sketchfab.com/3d-models/37653a61d50e4de3b06893347620cf41
+prop5.glb — cheesecake — i-maker — by https://sketchfab.com/3d-models/421f8eabd94e447c8f63711279221ac3
+prop8.glb — Sliced Marble Cake — Terrie Simmons-Ehrhardt — by https://sketchfab.com/3d-models/e9a56b5d4f344d5699ddb629f4b94ef8
+prop23.glb — Lasocki Shoe Black 3D Scan — grafi — by https://sketchfab.com/3d-models/0825f868a57a455c895e4f9b4613ca59
+prop27.glb — Lion sculpture — danielpett — cc0 https://sketchfab.com/3d-models/3d1956be9e724235817f03a1d570f408
+prop41.glb — Bronze mouse sculpture (1) - LdM — Emm (Scenario) — by https://sketchfab.com/3d-models/117e0039568c4a1cbca64ee2fa56eb5a
+prop49.glb — Flower pot with succulent plants — fuinur — by https://sketchfab.com/3d-models/acce0c2e1e5b4986b4ff18198eb90e3e
+prop50.glb — Bonsai tree — alban — by https://sketchfab.com/3d-models/85a06b2cfe434a4ebed80d932090a75c
+prop56.glb — Eagle Lamp — laguz — by https://sketchfab.com/3d-models/f7d1df3e0ba44f02ab8db6c429cd754c
+prop57.glb — Crane bronze sculpture (LdM) — Emm (Scenario) — by https://sketchfab.com/3d-models/3900f4cd73ed4dcd8d7ab20ce3aa2549
+prop76.glb — Kodak camera — Fuji — by https://sketchfab.com/3d-models/84a8514571034064862b36e61a026b61
+prop103.glb — Old Tree [Free Download] — Free 3D Models — by https://sketchfab.com/3d-models/02eeda0b18d745819e4b990cf7b8000a
+prop104.glb — Photo Scanned Bread #04 — Latecnocreativa Studios — by https://sketchfab.com/3d-models/0222b2e45aa64d2198af548ea107a64a
+prop109.glb — Canon AE-1 Program 35mm Film Camera — Marc Sawyer — by https://sketchfab.com/3d-models/03b0ac7d99c44197a09640179f360f3c
+prop119.glb — Home made burger by T & Q — alban — by https://sketchfab.com/3d-models/1c6f76f53e8a4f8ba29de91630e4cadc
+prop127.glb — Mushrooms — GrayFox — by https://sketchfab.com/3d-models/5785145bfb3a4c03a4632141a018496c
+prop128.glb — Pine tree — Marcin Gomulak (MaKiPL) — by https://sketchfab.com/3d-models/0ca5790e8b1445ee91b40c44245d7c38
+prop135.glb — Earth Sci boulder 9 — UTSC DPES — by https://sketchfab.com/3d-models/99a8f0bd196e4a5390f7ff49b086c875
+prop143.glb — Ceramic Bowl / Cuenco cerámico — Zoilo — by https://sketchfab.com/3d-models/e9fe300bd6814b309bb3f7d74decc159
+prop163.glb — Exposed Granite Boulders - Alabama Hills — shawnnnnnnnnnnnnnnn — by https://sketchfab.com/3d-models/4de10da4d6f54e538b928c7322ddb481
+prop175.glb — Old teapot — Zygomir.Fabricati.Diem — by https://sketchfab.com/3d-models/d36d5f58bc414eb9adab5637a22e967c
+prop217.glb — Wooden Stool / Bench — tomghodder — by https://sketchfab.com/3d-models/ede07bae4d91490ab804b99cc285902b
+prop268.glb — Salt Lamp Model — aaronmakar — by https://sketchfab.com/3d-models/d1b4c1662c334cf5b118574e16b3295e
+prop554.glb — Hunting Scene Mechanical Mantel Clock (Raw Scan) — Jordan F — by https://sketchfab.com/3d-models/e7e68d6e6a964759bfe7abfa45c71454
+prop623.glb — Pizza! #3DST6 — Victor — by https://sketchfab.com/3d-models/5b72a76136d547bf9789db41ac2323e2

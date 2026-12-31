@@ -75,6 +75,7 @@ export function destinations(route,reset){
  function layout(city){
  for(const sign of [1,-1]){
  scene=new T.Group();scene.position.set(0,.225,0);city.add(scene);parks.push({sign,root:scene})
+ collection(sign)
  const center=sign*80
  box(center,.005,80,112,.012,105,0x679443)
  box(sign*72,.024,80,116,.02,5,0xcab696)
@@ -110,11 +111,81 @@ export function destinations(route,reset){
  }
  }
  }
+ // Use a single instanced draw per mesh of each scan, local to its venue.
+ const batches=new WeakMap()
+ function scan(id,x,z,size,y=0,turn=0){
+ const parent=scene
+ if(!batches.has(parent))batches.set(parent,new Map())
+ const all=batches.get(parent)
+ if(!all.has(id)){
+ const rows=[];all.set(id,rows);pending++
+ load('prop'+id).then(model=>{
+ model.updateMatrixWorld(true)
+ const bounds=new T.Box3().setFromObject(model),s=bounds.getSize(new T.Vector3()),c=bounds.getCenter(new T.Vector3())
+ const center=new T.Matrix4().makeTranslation(-c.x,-bounds.min.y,-c.z)
+ model.traverse(o=>{
+ if(!o.isMesh||!o.geometry.attributes.position||o.geometry.attributes.position.count<3)return
+ if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals()
+ const mesh=new T.InstancedMesh(o.geometry,o.material,rows.length)
+ rows.forEach(([a,b,d,h,r],i)=>{
+ const k=d/Math.max(s.x,s.y,s.z)
+ mesh.setMatrixAt(i,new T.Matrix4().makeRotationY(r).scale(new T.Vector3(k,k,k)).setPosition(a,h,b).multiply(center).multiply(o.matrixWorld))
+ })
+ mesh.computeBoundingSphere();mesh.name='scan-'+id;parent.add(mesh)
+ })
+ }).catch(e=>{failed=true;console.warn(id,e)}).finally(()=>pending--)
+ }
+ all.get(id).push([x,z,size,y,turn])
+ }
  function tree(x,z){
- const t=mesh(new T.CylinderGeometry(.28,.44,4,7),0x6a462b,x,2,z)
- mesh(new T.IcosahedronGeometry(3.35,1),0x368653,x,5.8,z)
- mesh(new T.IcosahedronGeometry(2.35,1),0x72aa4a,x+.8,7.5,z)
- block(x,z,1.2,1.2)
+ scan((x+z)%3?128:103,x,z,7.8,-.12,x*z);block(x,z,2.4,2.4)
+ }
+ function collection(sign){
+ for(const [a,b] of [[37,37],[59,116],[108,114],[127,95],[29,62],[120,35],[96,101],[42,117]]){
+ scan(128,sign*a,b,6.1,-.12,a);block(sign*a,b,2.1,2.1)
+ for(let j=0;j<7;j++){
+ const t=j*2.4,r=2+j*.24
+ scan([127,49,135,127,163,50,127][j],sign*(a+r*Math.sin(t)),b+r*Math.cos(t),.45+j*.13,.01,t)
+ }
+ }
+ for(const [a,z,id,d] of [[38,106,27,3],[56,105,57,2.5],[104,105,41,2],[119,101,103,7],[37,53,128,7],[120,56,128,6],[91,120,163,4],[47,34,135,3],[82,32,27,3],[31,93,217,1.8],[119,65,217,1.7]]){
+ scan(id,a*sign,z,d,0,a*.12);block(a*sign,z,d*.67,d*.67)
+ }
+ for(let i=0;i<32;i++){
+ const x=(28+i%8*14)*sign,z= i<8?27:i<16?125:i<24?99:112
+ const id=[127,49,50,163,135,127,49,50][(i*3+Math.floor(i/8))%8]
+ scan(id,x,z,id===127?.8:1.55,0,i*1.7);block(x,z,.85,.85)
+ }
+ }
+ function exhibit(i){
+ for(const side of [-1,1]){
+ const x=side*8.6
+ for(const z of [-10,-5,0,5,10]){
+ scan(50,x,z,1.22);block(x,z,1,1)
+ }
+ }
+ if(i===1){
+ let n=0
+ for(const x of [-6,-2.8,2.8,6])for(const z of [-9,-3,3,8]){
+ scan([623,5,119,8,104,143][n%6],x,z,.44,.835,n)
+ scan(n%2?175:1,x-.64,z,.32,.81,n*.7)
+ scan(n%3?49:268,x+.63,z,.36,.81,n++)
+ }
+ }else{
+ const ids=i===2?[23,109,41,268,56,143]:[76,109,175,1,56,57,41,268]
+ for(const k of [-1,1])for(let j=0;j<3;j++){
+ const x=k*(3+j*2),z=10
+ asset('oak-dining-table',x,z,.9,1.85,.9);block(x,z,1.85,.9)
+ for(let t=-1;t<=1;t++)scan(ids[(j*3+t+1+(k>0?3:0))%ids.length],x+t*.57,z,.47,.91,t*.32)
+ }
+ if(i===3)for(const x of [-7,-4,-1.9,1.9,4,7])for(const z of [-10,-5,0,5]){
+ scan(268,x-.42,z,.4,2.71);scan(49,x+.42,z,.44,2.71)
+ }
+ }
+ for(const k of [-1,1]){
+ scan(554,k*7,12.6,2.3);block(k*7,12.6,1.1,1)
+ scan(57,k*8,-12.7,2.1);block(k*8,-12.7,1,1)
+ }
  }
  function indoors(x,z){return rooms.find(r=>abs(x-r.x)<10.3&&z>=41.7&&z<70.4)}
  function free(side,x,z){
@@ -136,6 +207,7 @@ export function destinations(route,reset){
  }
  }
  function room(i){
+ exhibit(i)
  box(0,-.1,0,20,.2,28,0xb47c51)
  for(let k=-19;k<20;k++)box(k*.5,.004,0,.015,.008,28,0x875334)
  for(let k of [-1,1]){
