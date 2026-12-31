@@ -183,6 +183,58 @@ for(const [i,p] of me.limbs.entries()){
  for(const o of p.children.slice(i%2?2:3)){o.position.y-=joint.position.y;joint.add(o)}
  p.add(joint);p.hinge=joint
 }
+import {ladder} from './climb.js'
+function groundAt(a,b){
+ const edge=Math.min(abs(a-round(a/160)*160),abs(b-round(b/160)*160))
+ const n=nearCircle(a,b,11)
+ if(n&&hypot(a-n.x,b-n.z)<n.r+8)return .038
+ if(edge<10)return onZebra(a,b)?.098:edge>6.58?.01:-.018
+ if(n)return -.018
+ if(abs(a)<148&&abs(a)>12&&b>12&&b<148){
+ if(visit.indoors(a,b))return .27
+ if(abs(b-80)<2.5||abs(abs(a)-80)<2.5)return .259
+ }
+ return .19
+}
+function plantFeet(floor){
+ me.updateMatrixWorld(true)
+ let low=Infinity
+ for(const i of [1,3]){
+ const shoe=me.limbs[i].hinge.children[1],e=shoe.matrixWorld.elements
+ low=Math.min(low,e[13]-hypot(e[1],e[5],e[9]))
+ }
+ me.position.y+=floor-low
+}
+$('climb').onclick=()=>{
+ if(!active||!walk||parking||walk.path?.cross)return
+ if(walk.ladder){if(!walk.ladder.t){walk.ladder.remove();walk.ladder=null}else tell('▼ Coboară până la sol');return}
+ const [a,b]=warp(x,z)
+ const q=ladder(S,new V(a,groundAt(x,z),b),heading(x,z,yaw))
+ if(!q){tell('Apropie-te și privește spre obiect');return}
+ walk.cruise=walk.speed=walk.motion=0;walk.ladder=q;freeLook.home()
+ tell('▲ Urcă · ▼ Coboară')
+}
+function climbStep(dt){
+ const q=walk.ladder,dir=Number(!!keys.w)-Number(!!keys.s)
+ q.t=clamp(q.t+dir*dt*1.6,0,q.length)
+ const phase=q.t/q.length*q.steps*pi
+ me.position.copy(q.base).addScaledVector(q.vector,q.t/q.length)
+ me.rotation.set(-.07,-q.angle,.032*sin(phase),'YXZ')
+ for(const [i,p] of me.limbs.entries()){
+ const lift=(i<2?1:-1)*cos(phase)
+ p.rotation.z=0;p.rotation.x=i%2?.59+.33*lift:2.55-.31*lift
+ p.hinge.rotation.x=i%2?-1.05-.46*lift:.32+.2*lift
+ }
+ walk.speed=dir&&q.t<q.length?1.6:0
+ if(dir<0&&!q.t){q.remove();walk.ladder=null;walk.speed=0;gait(0,dt,groundAt(x,z),0);glide.ready=false}
+}
+function ladderCamera(dt){
+ const q=walk.ladder,a=q.angle,focus=me.position.clone();focus.y+=1.15
+ if(walk.pov){C.position.copy(focus);C.position.y+=.32;C.rotation.set(.45,-a,0,'YXZ');C.near=.04;C.updateProjectionMatrix()}
+ else if(q.tree){C.position.copy(focus).add(new V(-sin(a)*2.1-cos(a)*2.6,-1.45,cos(a)*2.1-sin(a)*2.6));C.lookAt(focus)}
+ else{C.position.copy(focus).add(new V(-sin(a)*3.2+cos(a)*1.6,.85,cos(a)*3.2+sin(a)*1.6));C.lookAt(focus)}
+ freeLook(C,focus,dt,true);sky.position.copy(C.position)
+}
 function gait(distance,dt,floor,turn){
  const speed=distance/Math.max(.00001,dt)
  walk.motion=ease(walk.motion||0,Math.min(1,speed/1.5),9,dt)
@@ -199,6 +251,7 @@ function gait(distance,dt,floor,turn){
  p.rotation.z=side*(leg?.018:.09+.025*cos(phase)*m)
  p.hinge.rotation.x=leg?-.04-m*(.54+.7*run)*Math.max(0,cos(phase))**2:.22+.84*run+.09*sin(phase)*m+.03*sin(sim*2.1)
  }
+ plantFeet(groundAt(x,z))
 }
 function walkCamera(dt,wx,wz){
  const m=walk.motion||0,t=stride*2*pi,lean=walk.lean||0
@@ -708,6 +761,7 @@ function meet(dt){
  chat(b.serial)
 }
 function tapWorld(ray,limit){
+ if(walk?.ladder)return true
  if(rescue||!active||visit.active||!conversation.hidden)return false
  if((!parking||parking.phase===4)&&!turning&&plane.visible&&flight&&ray.intersectsBox(new T.Box3().setFromObject(plane))){
  chooseCar({position:new V(flight.x,0,flight.z),v:0,idNo:'Roadster'})
@@ -732,6 +786,7 @@ function tapWorld(ray,limit){
 }
 selectVehicle(C,()=>fleet,chooseCar,tapWorld)
 function chooseCar(car){
+ if(walk?.ladder)return tell("Coboară întâi")
  if(rescue)return
  if(visit.active)return
  if(!active||car===player&&!walk||car.bike)return
@@ -744,11 +799,7 @@ function chooseCar(car){
 function runnerPath(q,from,start,skip,ends){
  const path=runPath(streets,from,q.to,start,skip,ends)
  if(path)return path
- // Keep the seat-specific destination; hop over a closed row of vehicles.
- q.vault=true
- const loose=runPath({hit:()=>false},from,q.to,start,null,ends)
- if(loose)return loose
- return [start||doors(from)[0],ends?.[0]||doors(q.to)[0]]
+ return null
 }
 function airborne(q,dt){
  const h=roofHeight+2-2.1
@@ -832,13 +883,13 @@ function handoff(q,dt){
  const startAt=walk?{x:me.position.x,z:me.position.z}:null
  const ends=q.air?[{x:flight.x,z:flight.z}]:null
  const path=runnerPath(q,walk?null:player,startAt,footBox,ends)
- if(!path)return
+ if(!path){parking=null;tell("Drum ocupat · încearcă din nou");return}
  streets.remove(footBox);footBox=null
  q.path=path;q.elapsed=0;q.phase=walk?11:10
  for(const p of me.limbs){p.hinge.rotation.x=0;p.rotation.z=0}me.rotation.z=0;walk=null;protect(null);me.visible=true;stride=0;lastStep=0
  const start=path.shift()
  x=start.x;z=start.z;v=player.v=0
- q.runner=q.vault?null:streets.add(robotBox(x,z))
+ q.runner=streets.add(robotBox(x,z))
  me.position.set(x,.04,z)
  me.rotation.y=-Math.atan2(x-player.position.x,player.position.z-z)
  }
@@ -876,7 +927,7 @@ function handoff(q,dt){
  const dx=next.x-x,dz=next.z-z,len=hypot(dx,dz)
  const ratio=Math.min(1,dt*4.4/Math.max(.001,len)),a=x+dx*ratio,b=z+dz*ratio
  const box=robotBox(a,b)
- if(!q.vault&&streets.hit(box,q.runner)){
+ if(streets.hit(box,q.runner)){
  if(sim>=(q.retry||0)){
  q.retry=sim+.65
  const path=runnerPath(q,null,{x,z},q.runner,q.air?[{x:flight.x,z:flight.z}]:null)
@@ -884,14 +935,13 @@ function handoff(q,dt){
  }
  return
  }
- streets.remove(q.runner);q.runner=q.vault?null:streets.add(box)
+ streets.remove(q.runner);q.runner=streets.add(box)
  x=a;z=b;stride+=ratio*len
  if(len>.001)yaw=Math.atan2(dx,-dz)
  camYaw=ease(camYaw,yaw,3,dt)
  me.rotation.y=ease(me.rotation.y,-yaw,14,dt)
- const hop=q.vault?2.45*smooth(Math.min(1,stride/1.5,q.path.length>3?1:(len+(q.path.length-1)*.5)/1.5)):0
- me.position.set(x,.045+.055*abs(sin(stride*3.4))+hop,z)
- pose(me,1.35*sin(stride*3.4))
+ me.position.set(x,groundAt(x,z),z)
+ pose(me,1.35*sin(stride*3.4));plantFeet(groundAt(x,z))
  if(stride-lastStep>.95){audio.tread();lastStep=stride}
  if(ratio===1)q.path.shift()
 }
@@ -979,6 +1029,7 @@ function change(){
 }
 function pause(){if(visit.active)$('homeCity').click();window.speechSynthesis?.cancel();cancelDrag();active=false;keys={};audio.quiet();$('panel').hidden=false;$('resume').hidden=!started}
 function play(run){
+ walk?.ladder?.remove()
  lift.stop();rescue=null;document.body.classList.remove('lifting')
  for(const g of removedCars.splice(0)){g.removed=false;fleet.push(g)}
  fleet.sort((a,b)=>a.idNo-b.idNo)
@@ -1050,6 +1101,7 @@ function displayGear(){
 }
 let turning=null
 $('uturn').onclick=()=>{
+ if(walk?.ladder)return
  if(active&&walk){yaw+=pi;camYaw=walk.facing=yaw;return}
  if(pilot.pass)return
  if(outside(x,z)){tell('Întoarce la giratoriu');return}
@@ -1337,6 +1389,7 @@ function simulate(dt){
  if(walkQueued&&!pilot.pass&&!outside(x,z)&&!pilot.ring&&!uRequest&&!turning&&!pilot.arc){walkQueued=false;parkStart()}
  if(parking)parkingStep(dt)
  else if(turning)turnStep(dt)
+ else if(walk?.ladder)climbStep(dt)
  else if(walk?.garden)gardenStep(dt,turn)
  else if(walk)pedestrianStep(dt,turn)
  else{
@@ -1767,7 +1820,7 @@ const visit=destinations((side,title)=>{
  tell(title+' · WALK pe trotuarul '+(side>0?'estic':'vestic')+' → PARC')
 },()=>{keys={}})
 function gateAngle(){
- if(!walk||parking||walk.garden||walk.path?.cross||nearCircle(x,z,11.3))return null
+ if(!walk||walk.ladder||parking||walk.garden||walk.path?.cross||nearCircle(x,z,11.3))return null
  const a=abs(x)
  if(z>=12&&z<=148&&abs(a-12)<.001)return Math.sign(x)*pi/2
  if(z>=12&&z<=148&&abs(a-148)<.001)return -Math.sign(x)*pi/2
@@ -1976,6 +2029,9 @@ function frame(now){
  const parkButton=parkGate()?'PARC':'LOCURI'
  if($('places').textContent!==parkButton)$('places').textContent=parkButton
  if(walk?.garden)$('guide').textContent=['','Restaurant','Bowling','Bibliotecă'][visit.indoors(x,z)?.i]||(walk.garden>0?'Parcul Aurora':'Parcul Fântânii')
+ $('climb').hidden=!active||!walk||!!parking||!!walk.path?.cross
+ $('climb').textContent=walk?.ladder?'SCARĂ':'CAȚĂRĂ'
+ if(walk?.ladder)$('guide').textContent='▲ Urcă · ▼ Coboară · '+walk.ladder.t.toFixed(1)+' m'
  const landmark=showRing(x,z)
  if(active&&landmark){
  $('quest').hidden=true;marker.visible=false
@@ -1999,6 +2055,7 @@ function frame(now){
  const save=[]
  for(let g of [...fleet,me,gate,beacon])if(g.visible){
  const {x:a,z:b}=g.position;save.push([g,a,b,g.rotation.y])
+ if(g===me&&walk?.ladder)continue
  const [u,w]=warp(a,b)
  g.rotation.y=-heading(a,b,-g.rotation.y);g.position.x=u;g.position.z=w}
  if(inside){
@@ -2038,7 +2095,8 @@ function frame(now){
  }
  sky.position.copy(C.position)
  }
- if(walk&&!parking)walkCamera(dt,wx,wz)
+ if(walk?.ladder)ladderCamera(dt)
+ else if(walk&&!parking)walkCamera(dt,wx,wz)
  showCable(parking,player)
  if(shoot)capture()
  scans(clock,C.position.x,C.position.z)

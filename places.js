@@ -74,7 +74,7 @@ export function destinations(route,reset){
  }
  function layout(city){
  for(const sign of [1,-1]){
- scene=new T.Group();scene.position.set(0,.225,0);city.add(scene);parks.push({sign,root:scene})
+ scene=new T.Group();scene.position.set(0,.225,0);scene.userData.climb=true;city.add(scene);parks.push({sign,root:scene})
  collection(sign)
  const center=sign*80
 
@@ -250,7 +250,7 @@ export function destinations(route,reset){
  }
  const timber=new T.InstancedMesh(new T.CylinderGeometry(.013,.023,.32,10),new T.MeshStandardMaterial({color:0x493628}),trunks.length)
  trunks.forEach(([a,b,h],i)=>timber.setMatrixAt(i,new T.Matrix4().makeScale(h,h,h).setPosition(a,h*.154,b)))
- scene.add(timber)
+ timber.name="pine-trunks";scene.add(timber)
  const shade=new T.InstancedMesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map:new T.CanvasTexture(canvas),transparent:true,depthWrite:false}),shadows.length)
  shadows.forEach(([a,b,d],i)=>shade.setMatrixAt(i,new T.Matrix4().makeRotationX(-PI/2).scale(new T.Vector3(d,d,1)).setPosition(a,.058,b)))
  scene.add(shade)
