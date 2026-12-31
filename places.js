@@ -193,7 +193,7 @@ export function destinations(R,environment,robot,pose,car,reset,rate){
  }
  function open(i,fromDoor=false){
  clear();index=i;pending=0;failed=false;scene=new T.Scene();scene.environment=environment;scene.environmentIntensity=.29
- scene.background=new T.Color(0x9ed9fa);scene.fog=new T.Fog(0xc0e2fd,180,750)
+ scene.background=new T.Color(0x9ed9fa)
  scene.add(new T.HemisphereLight(0xfffaff,0xffe0b0,1.12))
  const sun=new T.DirectionalLight(0xffefcf,i>0&&i<4?.9:1.55);sun.position.set(-30,60,30);scene.add(sun)
  angle=speed=step=0;loop=false;barriers=[];wide=false

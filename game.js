@@ -1,3 +1,5 @@
+import {skyrail,bridges,heritage} from "./skyrail.js"
+import {findPass,passMove} from './overtake.mjs'
 import {departure} from './departure.mjs'
 function takeOver(prefs=false){
  if(!active&&!prefs||parking?.phase!==4)return
@@ -56,8 +58,8 @@ import glb from './model.glb'
 const $=id=>document.getElementById(id),R=new T.WebGLRenderer({antialias:false}),S=new T.Scene,C=new T.PerspectiveCamera(63,1,.09,520),V=T.Vector3,pi=Math.PI,{sin,cos,abs,hypot,round}=Math
 R.domElement.id='world';document.body.append(R.domElement)
 onresize=()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setPixelRatio(Math.min(1.5,devicePixelRatio));R.setSize(innerWidth,innerHeight)};onresize()
-S.fog=new T.FogExp2(0xb3dbf2,.0052)
 S.environment=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture
+const rails=skyrail(S),scans=heritage(S);bridges(S)
 S.add(new T.HemisphereLight(0xe0f3ff,0x939485,1.8))
 const sun=new T.DirectionalLight(0xfff1d2,2.65);sun.position.set(-80,55,40);S.add(sun)
 let sky=new T.Mesh(new T.SphereGeometry(440,40,28),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 v;void main(){vec3 d=normalize(v);float h=max(d.y,0.);vec3 c=mix(vec3(.76,.89,.98),vec3(.12,.51,.89),smoothstep(.0,.38,h));float r=distance(d,normalize(vec3(-.82,.57,.4)));gl_FragColor=vec4(c+vec3(1.,.65,.24)*(.8*(1.-smoothstep(.069,.071,r))+.33*exp(-9.*r)),1.);}`}))
@@ -357,7 +359,7 @@ function requestTurn(side){
  if(!active||parking)return
  if(walk){walk.turn=walk.turn===side?0:side;return}
  if(manual)return
- if(pilot.align){queued=side;return}
+ if(pilot.align||pilot.pass){queued=side;return}
  if(outside(x,z)){pilot.exit=pilot.exit===side?0:side;return}
  if(turning||pilot.arc||pending!==null||uRequest){queued=side;return}
  if(pilot.plan?.side===side){pilot.plan=null;recover=false;return}
@@ -543,9 +545,9 @@ function chargeRoute(){
  }else target=Math.min(13,Math.sqrt(4*(left-7)))
 }
 function parkStart(station=null){
- if(outside(x,z)){tell('Parcare disponibilă în oraș');return}
+ if(!station&&(outside(x,z)||pilot.ring)){walkQueued=true;manual=false;reverse=parked=false;target=6;displayGear();tell("WALK · parchez după ieșirea din giratoriu");return}
  if(parking||walk||turning)return
- if(pilot.arc){tell('WALK · după viraj');walkQueued=true;return}
+ if(pilot.arc||pilot.pass){tell('WALK · după viraj');walkQueued=true;return}
  const horiz=abs(sin(yaw))>.7,axis=horiz?'x':'z',side=horiz?'z':'x'
  const dir=Math.sign(horiz?sin(yaw):-cos(yaw)),line=round((horiz?z:x)/160)*160
  const normal=dir*(horiz?1:-1),origin=(horiz?x:z)*dir
@@ -994,6 +996,7 @@ function displayGear(){
 }
 let turning=null
 $('uturn').onclick=()=>{
+ if(pilot.pass)return
  if(outside(x,z)){tell('Întoarce la giratoriu');return}
  if(active&&walk){
  const back=segment(x,z,yaw+pi)
@@ -1048,6 +1051,7 @@ function turnStep(dt){
  if(q.t===1){turning=null;cool=2;body=state();checkAt=0;v=Math.min(v,target??0);player.v=v}
 }
 function shift(toReverse){
+ if(pilot.pass)resumeSteering()
  takeOver()
  if(turning)return
  if(parking||!active||walk||(!parked&&toReverse===reverse))return
@@ -1260,7 +1264,7 @@ function resumeSteering(){
 }
 function simulate(dt){
  sim+=dt
- if(!turning&&!parking&&!routePower&&!walk&&manual!==manualChoice){
+ if(!turning&&!walkQueued&&!parking&&!routePower&&!walk&&manual!==manualChoice){
  if(manualChoice){manual=true;pilot={};clearAssist()}
  else resumeSteering()
  }
@@ -1270,10 +1274,11 @@ function simulate(dt){
  prepareExit(player);player.pull.clock=3.2;player.pull.base=a.angle
  player.v=v=0;pilot={};parking={phase:4,elapsed:0}
  }
+ if(walkQueued&&outside(x,z)&&!target)target=6
  if(routePower&&(keys.s||keys[' '])){routePower=false;target=0}
  if(routePower&&!turning&&!uRequest&&!parking&&!walk&&!pilot.arc)chargeRoute()
  let turn=(keys.d||0)-(keys.a||0)
- if(walkQueued&&!uRequest&&!turning&&!pilot.arc){walkQueued=false;parkStart()}
+ if(walkQueued&&!pilot.pass&&!outside(x,z)&&!pilot.ring&&!uRequest&&!turning&&!pilot.arc){walkQueued=false;parkStart()}
  if(parking)parkingStep(dt)
  else if(turning)turnStep(dt)
  else if(walk){
@@ -1304,10 +1309,19 @@ function simulate(dt){
  const [fx,fz]=footPoint(x,z);me.position.set(fx,path.cross?.04:.19,fz);me.rotation.y=-yaw;pose(me,dist?sin(stride*6.83):0)
  camYaw+=Math.atan2(sin(yaw-camYaw),cos(yaw-camYaw))*(1-Math.exp(-9*dt))
  }else{
- if(queued&&!pilot.align&&!pilot.arc&&pending===null&&!uRequest){const side=queued;queued=0;requestTurn(side)}
+ if(queued&&!pilot.pass&&!pilot.align&&!pilot.arc&&pending===null&&!uRequest){const side=queued;queued=0;requestTurn(side)}
  if(!pilot.arc)prioritize(approach(x,z,yaw))
  Object.assign(pilot,{x,z,y:yaw})
  const others=fleet.filter(g=>g!==player&&!g.curb&&abs(g.position.x-x)<155&&abs(g.position.z-z)<155).map(g=>({x:g.position.x,z:g.position.z,vx:-sin(g.rotation.y)*g.v,vz:-cos(g.rotation.y)*g.v}))
+ if(!manual&&!reverse&&!parking&&!turning&&!recover&&!uRequest&&!pilot.arc&&!pilot.align&&!pilot.plan&&!pilot.pass&&!parked&&!routePower){
+ if(pilot.ring&&sim>=(pilot.passCheck||0)){
+ pilot.passCheck=sim+.3;pilot.ring=passInCircle(pilot.ring,player,streets)
+ }else if(!outside(x,z)&&!pilot.ring&&keys.w&&v<8&&sim>=(pilot.passCheck||0)){
+ pilot.passCheck=sim+.3
+ const pass=findPass(pilot,player,fleet,streets)
+ if(pass&&(!pass.back||v<.5)){pilot.pass=pass;target=null;redStop=null}
+ }
+ }
  const risk=hazard(recover?{x,z,y:yaw}:pilot,v,recover?!reverse:reverse,others,sim)
  
  if(risk.brake&&risk.reason!=='TRAFIC LATERAL')pilot.hold=risk.reason
@@ -1326,14 +1340,19 @@ function simulate(dt){
  if(sim>=beepAt||lastTone!==tone&&urgent){audio.warning(urgent);beepAt=sim+(urgent?1:2);lastTone=tone}
  }else lastTone=''
  const previous=v
- v=lightBrake(dt,risk,others)??control(dt,risk,turn)
+ if(pilot.pass){
+ const back=pilot.pass.t<pilot.pass.back
+ v=keys.s||keys[' ']?0:back?-2:Math.min(4,Math.abs(v)+dt*3)
+ warning=back?'FAC LOC · R':'DEPĂȘIRE ASISTATĂ'
+ }else v=lightBrake(dt,risk,others)??control(dt,risk,turn)
  if(creep)v=clamp(v,-1.7,1.7)
  if(abs(previous)>6&&(abs(previous)-abs(v))/dt>7.4&&sim>skidAt){audio.skid();skidAt=sim+2}
 
  if(turning)return
  const [px,pz]=warp(x,z),[fx,fz]=warp(x+sin(yaw)*.1,z-cos(yaw)*.1)
  const rate=.1/hypot(fx-px,fz-pz)
- if(manual){pilot.ring=null;pilot.exit=null;pilot.y+=body.rate*dt;pilot.x+=sin(pilot.y)*v*dt*rate;pilot.z-=cos(pilot.y)*v*dt*rate}
+ if(pilot.pass)passMove(pilot,abs(v)*dt*rate)
+ else if(manual){pilot.ring=null;pilot.exit=null;pilot.y+=body.rate*dt;pilot.x+=sin(pilot.y)*v*dt*rate;pilot.z-=cos(pilot.y)*v*dt*rate}
  else if(outside(x,z)||pilot.ring){pilot.align=null;guideRing(pilot,v*dt*rate)}
  else if(pilot.align)rejoin(pilot,v*dt*rate)
  else if(recover){pilot.x+=sin(yaw)*v*dt*rate;pilot.z-=cos(yaw)*v*dt*rate}
@@ -1720,7 +1739,6 @@ function frame(now){
  const inside=cabin&&started&&!walk&&!parking
  company(dt,inside)
  const overview=!inside&&started?clamp((C.position.distanceTo(glide.center)-22)/100,0,1):0
- S.fog.density=outside(x,z)?.0018:.0052-.003*overview
  sky.position.copy(C.position);flock(sim,wx,wz);player.detail();polish(walk?null:player)
  let voices=[]
  for(let g of fleet){
@@ -1829,6 +1847,7 @@ function frame(now){
  }
  showCable(parking,player)
  if(shoot)capture()
+ rails(clock);scans(clock,C.position.x,C.position.z)
  R.render(S,C)
  for(let [g,a,b,r] of save){g.position.x=a;g.position.z=b;g.rotation.y=r}
  requestAnimationFrame(frame)

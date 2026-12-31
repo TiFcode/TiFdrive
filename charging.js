@@ -75,11 +75,11 @@ export function nearbyBay(grid,axis,line,dir,stop,skip,behind,reserved=[]){
  if(grid.hit(footprint(h?a:b,h?b:a,y),skip))break
  for(const entry of [10,7])for(const front of behind?[true]:[false,true]){
  const t=stop+d+(front?entry:-entry),along=t*dir
- if(Math.abs(t)>299||Math.abs(t-Math.round(t/160)*160)<21)continue
+ if(Math.abs(t)>779||Math.abs(t-Math.round(t/160)*160)<21)continue
  for(const depth of [8.4,8.15,7.9,8.6,7.75]){
  const lateral=line+normal*depth,x=h?along:lateral,z=h?lateral:along
  const [u,w]=warp(x,z)
- if(nearCircle(x,z,21))continue
+ if(nearCircle(x,z,15))continue
  if(reserved.some(p=>Math.hypot(p.u-u,p.w-w)<5.4))continue
  if(grid.hit(footprint(x,z,y),skip))continue
  if(clearBay(grid,axis,line,dir,t,skip,front,depth,entry))return {x,z,u,w,front,depth,d,entry}

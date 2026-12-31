@@ -1,3 +1,4 @@
+import {corridor} from "./skyrail.js"
 import models from './city-models.json'
 const lookup=new Map(models.map(g=>[g.country+g.slot,g]))
 export const cityName=code=>lookup.get(code+0).city
@@ -178,6 +179,7 @@ export function skyline(scene){
  const x=i+a,z=j+b
  if(nearCircle(x,z,29))continue
  const [u,w]=warp(x,z)
+ if(corridor(u,w)||(Math.abs(a)<30&&Math.abs(b)<30))continue
  palace(u,w,12+rand()*30,17+rand()*4)
  }}
  for(const {geo,mat,rows} of groups.values()){

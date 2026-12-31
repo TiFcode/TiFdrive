@@ -1,3 +1,4 @@
+import {passMove} from './overtake.mjs'
 import {nearCircle} from './circles.mjs'
 import * as T from 'three'
 import {warp,move} from './pilot.mjs'
@@ -91,7 +92,8 @@ export function pathRibbon(scene){
  if(p){q.x=p.a;q.z=p.z;q.y=p.y;continue}
  move(q,.5,0);continue
  }
- if(manual&&!pull){
+ if(q.pass)passMove(q,1)
+ else if(manual&&!pull){
  q.y+=ds*Math.tan(steer)/2.875;move(q,ds,0)
  }else if(outside(q.x,q.z)||q.ring){
  q.align=null

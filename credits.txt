@@ -81,3 +81,17 @@ https://www.visittuscany.com/en/attractions/leaning-tower/
 
 Recovery helicopter: "Chinook helicopter flying over Greenwich in London" (field recording, CC0), excerpt 38–61s, fades and MP3 conversion.
 https://commons.wikimedia.org/wiki/File:Chinook_helicopter_flying_over_Greenwich_in_London.ogg
+
+Heritage scans via Objaverse — CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ — simplified meshes, compressed textures, scaled for city lots.
+scan9.glb — Sopramonte's tower - Prato Sesia (IT) — andxet https://sketchfab.com/3d-models/109f2c70ce0b4036974ae1ec30a44e6c
+scan63.glb — Church of Santorini — fotini.striggli https://sketchfab.com/3d-models/a1e69e1c92b5424b840d2cbd245c6b99
+scan65.glb — Croatia Krka Chapel — Kai Christmann https://sketchfab.com/3d-models/92da10ab6c14489eb2dbe7c9644fb15f
+scan108.glb — Västanfjärd stone church in Kemiö, Finland — Lassi Kaukonen https://sketchfab.com/3d-models/8766d38950014c548bdbb0392171cdc0
+scan225.glb — Grangegorman Church — Conor_Phelan https://sketchfab.com/3d-models/547e0a3d30af4a0fad654431e661c1cf
+scan226.glb — Building - At Tin Mosque East Jakarta — dekahobby https://sketchfab.com/3d-models/27e86aa37da14e318eb4097a6359aa66
+scan227.glb — Paoay Church — harzilla https://sketchfab.com/3d-models/7f22e048fa63416991c6a4ebb00b99b9
+scan252.glb — Дом Советов, Калининград / House of Soviets — Mikhail Volkov https://sketchfab.com/3d-models/e7fa5f78056546c198928f788d436fa6
+scan253.glb — Conisbrough Castle - medieval fortification — PGSimulation https://sketchfab.com/3d-models/973fc2197bf54918aef76723387059bc
+scan259.glb — Modlin, Modlin Fortness, Tower — zhenkoest https://sketchfab.com/3d-models/49a18052bde14741b8fd49495d08c890
+scan278.glb — Wild Atlantic Way in 3D - Clifden Castle — WildAtlanticWay https://sketchfab.com/3d-models/c875c39f2cea4052a065335b85e96ffd
+scan306.glb — Great Mosque at Kilwa Kisiwani — fuzzelhjb https://sketchfab.com/3d-models/0419ead5dab146388e49336ce9814ce7
